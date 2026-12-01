@@ -13,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pl.nenko.client.gui.ClickGuiScreen;
+import pl.nenko.client.gui.HudEditorScreen;
 import pl.nenko.client.module.ModuleManager;
 
 public class NenkoClient implements ClientModInitializer {
@@ -26,14 +27,15 @@ public class NenkoClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES = new ModuleManager();
+        NenkoConfig.load(MODULES);
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
-        new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
-ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
-        new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+        OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+        ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_GUI_KEY.consumeClick()) {
@@ -48,9 +50,12 @@ ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
                 (graphics, deltaTracker) -> {
-                    if (Minecraft.getInstance().player != null) {
-                        MODULES.renderHud(graphics);
+                    Minecraft mc = Minecraft.getInstance();
+                    // w edytorze HUD elementy rysuje sam edytor
+                    if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
+                        return;
                     }
+                    MODULES.renderHud(graphics);
                 });
 
         LOGGER.info("Nenko Client zaladowany!");

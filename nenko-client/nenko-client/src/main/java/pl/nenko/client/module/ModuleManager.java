@@ -1,9 +1,14 @@
 package pl.nenko.client.module;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.item.Items;
+import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FullbrightModule;
-import pl.nenko.client.module.impl.HudInfoModule;
-import pl.nenko.client.module.impl.KeystrokesModule;
+import pl.nenko.client.module.impl.KeystrokesWidget;
+import pl.nenko.client.module.impl.TextWidget;
 import pl.nenko.client.module.impl.ZoomModule;
 
 import java.util.ArrayList;
@@ -12,16 +17,46 @@ import java.util.List;
 
 public class ModuleManager {
     private final List<Module> modules = new ArrayList<>();
+    private final List<HudWidget> widgets = new ArrayList<>();
 
     public ModuleManager() {
-        modules.add(new HudInfoModule());
-        modules.add(new KeystrokesModule());
-        modules.add(new ZoomModule());
-        modules.add(new FullbrightModule());
+        // elementy HUD (kazdy osobno); domyslne pozycje, mozna je zmienic w edytorze HUD
+        add(new TextWidget("logo", "Logo", Items.NETHER_STAR, true, 6, 6, () -> "Nenko Client"));
+        add(new TextWidget("fps", "FPS", Items.CLOCK, true, 6, 46,
+                () -> "FPS: " + Minecraft.getInstance().getFps()));
+        add(new CpsWidget(6, 86));
+        add(new TextWidget("ping", "Ping", Items.ENDER_PEARL, true, 6, 126,
+                () -> "Ping: " + getPing() + " ms"));
+        add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
+
+        // pozostale funkcje
+        add(new ZoomModule());
+        add(new FullbrightModule());
+    }
+
+    private void add(Module module) {
+        modules.add(module);
+        if (module instanceof HudWidget widget) {
+            widgets.add(widget);
+        }
+    }
+
+    private static int getPing() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        if (connection == null || mc.player == null) {
+            return 0;
+        }
+        PlayerInfo info = connection.getPlayerInfo(mc.player.getUUID());
+        return info == null ? 0 : info.getLatency();
     }
 
     public List<Module> getModules() {
         return Collections.unmodifiableList(modules);
+    }
+
+    public List<HudWidget> getWidgets() {
+        return Collections.unmodifiableList(widgets);
     }
 
     public void tick() {
@@ -33,9 +68,9 @@ public class ModuleManager {
     }
 
     public void renderHud(GuiGraphics graphics) {
-        for (Module module : modules) {
-            if (module.isEnabled()) {
-                module.onHud(graphics);
+        for (HudWidget widget : widgets) {
+            if (widget.isEnabled()) {
+                widget.draw(graphics);
             }
         }
     }
