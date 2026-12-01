@@ -23,11 +23,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build JAR
-        run: gradle build
+        run: cd nenko-client/nenko-client && gradle build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: Nenko-Client
-          path: '**/build/libs/*.jar'
+          path: 'nenko-client/nenko-client/**/build/libs/*.jar'
           
