@@ -30,10 +30,10 @@ public class NenkoClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-              OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(...));
-                "key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
-              ZOOM_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(...));
-                "key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
+        new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
+        new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_GUI_KEY.consumeClick()) {
