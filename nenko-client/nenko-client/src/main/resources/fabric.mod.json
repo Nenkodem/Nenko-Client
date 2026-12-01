@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "nenkoclient",
+  "version": "${version}",
+  "name": "Nenko Client",
+  "description": "Nenko Client - HUD, zoom, fullbright, keystrokes i wlasne menu (Right Shift).",
+  "authors": ["Nenko"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["pl.nenko.client.NenkoClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
