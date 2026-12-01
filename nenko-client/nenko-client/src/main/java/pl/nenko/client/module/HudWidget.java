@@ -1,22 +1,26 @@
 package pl.nenko.client.module;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.item.Item;
-import pl.nenko.client.NenkoConfig;
 
 /**
- * Element HUD, ktory mozna wlaczyc/wylaczyc i przeciagnac w dowolne miejsce ekranu.
+ * Element HUD, ktory mozna wlaczyc/wylaczyc, przeciagnac w dowolne miejsce ekranu
+ * i przeskalowac niezaleznie od innych elementow.
  * Rozmiary (getWidth/getHeight) i rysowanie sa w jednostkach "bez skali" -
- * skala HUD ({@link NenkoConfig#scale}) jest nakladana automatycznie.
+ * skala elementu jest nakladana automatycznie.
  */
 public abstract class HudWidget extends Module {
+    public static final float MIN_SCALE = 1.0f;
+    public static final float MAX_SCALE = 4.0f;
+
     private int x;
     private int y;
+    private float scale;
 
-    protected HudWidget(String id, String name, Item icon, boolean enabledByDefault, int x, int y) {
-        super(id, name, icon, enabledByDefault);
+    protected HudWidget(String id, String name, boolean enabledByDefault, int x, int y, float scale) {
+        super(id, name, enabledByDefault);
         this.x = x;
         this.y = y;
+        this.scale = scale;
     }
 
     /** Szerokosc elementu bez skali. */
@@ -41,12 +45,21 @@ public abstract class HudWidget extends Module {
         this.y = y;
     }
 
+    public float getScale() {
+        return scale;
+    }
+
+    /** Ustawia skale (krok 0.25, zakres 1.0 - 4.0). */
+    public void setScale(float value) {
+        this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(value * 4f) / 4f));
+    }
+
     public int scaledWidth() {
-        return Math.round(getWidth() * NenkoConfig.scale);
+        return Math.round(getWidth() * scale);
     }
 
     public int scaledHeight() {
-        return Math.round(getHeight() * NenkoConfig.scale);
+        return Math.round(getHeight() * scale);
     }
 
     /** Pilnuje, zeby element nie wyszedl poza ekran. */
@@ -60,10 +73,9 @@ public abstract class HudWidget extends Module {
                 && mouseY >= y && mouseY < y + scaledHeight();
     }
 
-    /** Rysuje element w jego pozycji, z uwzglednieniem skali. */
+    /** Rysuje element w jego pozycji, z uwzglednieniem jego skali. */
     public void draw(GuiGraphics graphics) {
         clamp(graphics.guiWidth(), graphics.guiHeight());
-        float scale = NenkoConfig.scale;
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);
         graphics.pose().scale(scale, scale);

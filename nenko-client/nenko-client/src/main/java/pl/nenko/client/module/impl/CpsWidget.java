@@ -1,7 +1,6 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -12,7 +11,7 @@ public class CpsWidget extends TextWidget {
     private static boolean wasLeftDown;
 
     public CpsWidget(int x, int y) {
-        super("cps", "CPS", Items.IRON_SWORD, true, x, y, CpsWidget::label);
+        super("cps", "CPS", true, x, y, CpsWidget::label);
     }
 
     private static int cps() {
@@ -24,7 +23,7 @@ public class CpsWidget extends TextWidget {
     }
 
     private static String label() {
-        return "CPS: " + cps();
+        return cps() + " CPS";
     }
 
     @Override

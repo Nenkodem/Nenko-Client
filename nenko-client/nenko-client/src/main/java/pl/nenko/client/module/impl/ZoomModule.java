@@ -1,6 +1,5 @@
 package pl.nenko.client.module.impl;
 
-import net.minecraft.world.item.Items;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.module.Module;
 
@@ -12,7 +11,7 @@ public class ZoomModule extends Module {
     private int savedFov;
 
     public ZoomModule() {
-        super("zoom", "Zoom", Items.SPYGLASS, true);
+        super("zoom", "Zoom", true);
     }
 
     @Override

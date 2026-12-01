@@ -12,23 +12,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Zapis i odczyt ustawien (wlaczone funkcje, pozycje HUD, skala) do pliku w folderze config. */
+/** Zapis i odczyt ustawien (wlaczone funkcje, pozycje i skale elementow HUD) do pliku w folderze config. */
 public final class NenkoConfig {
-    public static final float MIN_SCALE = 1.0f;
-    public static final float MAX_SCALE = 4.0f;
-
-    /** Skala calego HUD. */
-    public static float scale = 2.0f;
-
     private NenkoConfig() {
     }
 
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("nenkoclient.properties");
-    }
-
-    public static void setScale(float value) {
-        scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(value * 4f) / 4f));
     }
 
     public static void load(ModuleManager manager) {
@@ -44,12 +34,6 @@ public final class NenkoConfig {
             return;
         }
 
-        try {
-            setScale(Float.parseFloat(props.getProperty("scale", String.valueOf(scale))));
-        } catch (NumberFormatException ignored) {
-            // zostaje domyslna skala
-        }
-
         for (Module module : manager.getModules()) {
             String enabled = props.getProperty(module.getId() + ".enabled");
             if (enabled != null) {
@@ -60,8 +44,10 @@ public final class NenkoConfig {
                     int x = Integer.parseInt(props.getProperty(module.getId() + ".x", String.valueOf(widget.getX())));
                     int y = Integer.parseInt(props.getProperty(module.getId() + ".y", String.valueOf(widget.getY())));
                     widget.setPosition(x, y);
+                    widget.setScale(Float.parseFloat(
+                            props.getProperty(module.getId() + ".scale", String.valueOf(widget.getScale()))));
                 } catch (NumberFormatException ignored) {
-                    // zostaja domyslne pozycje
+                    // zostaja domyslne wartosci
                 }
             }
         }
@@ -69,12 +55,12 @@ public final class NenkoConfig {
 
     public static void save(ModuleManager manager) {
         Properties props = new Properties();
-        props.setProperty("scale", String.valueOf(scale));
         for (Module module : manager.getModules()) {
             props.setProperty(module.getId() + ".enabled", String.valueOf(module.isEnabled()));
             if (module instanceof HudWidget widget) {
                 props.setProperty(module.getId() + ".x", String.valueOf(widget.getX()));
                 props.setProperty(module.getId() + ".y", String.valueOf(widget.getY()));
+                props.setProperty(module.getId() + ".scale", String.valueOf(widget.getScale()));
             }
         }
         try (OutputStream out = Files.newOutputStream(file())) {

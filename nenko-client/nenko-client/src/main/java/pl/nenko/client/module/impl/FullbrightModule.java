@@ -1,6 +1,5 @@
 package pl.nenko.client.module.impl;
 
-import net.minecraft.world.item.Items;
 import pl.nenko.client.module.Module;
 
 /** Maksymalna jasnosc (gamma), widac w ciemnosci. */
@@ -10,7 +9,7 @@ public class FullbrightModule extends Module {
     private double savedGamma = 1.0;
 
     public FullbrightModule() {
-        super("fullbright", "Jasność", Items.TORCH, false);
+        super("fullbright", "Jasność", false);
     }
 
     @Override

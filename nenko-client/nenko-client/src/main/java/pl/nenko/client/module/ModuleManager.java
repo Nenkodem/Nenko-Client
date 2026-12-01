@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.world.item.Items;
 import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FullbrightModule;
 import pl.nenko.client.module.impl.KeystrokesWidget;
@@ -21,12 +20,11 @@ public class ModuleManager {
 
     public ModuleManager() {
         // elementy HUD (kazdy osobno); domyslne pozycje, mozna je zmienic w edytorze HUD
-        add(new TextWidget("logo", "Logo", Items.NETHER_STAR, true, 6, 6, () -> "Nenko Client"));
-        add(new TextWidget("fps", "FPS", Items.CLOCK, true, 6, 46,
-                () -> "FPS: " + Minecraft.getInstance().getFps()));
-        add(new CpsWidget(6, 86));
-        add(new TextWidget("ping", "Ping", Items.ENDER_PEARL, true, 6, 126,
-                () -> "Ping: " + getPing() + " ms"));
+        add(new TextWidget("fps", "FPS", true, 6, 6,
+                () -> Minecraft.getInstance().getFps() + " FPS"));
+        add(new CpsWidget(6, 46));
+        add(new TextWidget("ping", "Ping", true, 6, 86,
+                () -> getPing() + " ms"));
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
         // pozostale funkcje

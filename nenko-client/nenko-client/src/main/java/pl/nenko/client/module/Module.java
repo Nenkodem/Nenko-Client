@@ -1,8 +1,6 @@
 package pl.nenko.client.module;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 /** Pojedyncza funkcja klienta (element HUD albo np. zoom). */
 public abstract class Module {
@@ -10,17 +8,15 @@ public abstract class Module {
 
     private final String id;
     private final String name;
-    private final ItemStack icon;
     private boolean enabled;
 
-    protected Module(String id, String name, Item iconItem, boolean enabledByDefault) {
+    protected Module(String id, String name, boolean enabledByDefault) {
         this.id = id;
         this.name = name;
-        this.icon = new ItemStack(iconItem);
         this.enabled = enabledByDefault;
     }
 
-    /** Stala nazwa uzywana w pliku konfiguracji. */
+    /** Stala nazwa uzywana w pliku konfiguracji i do wyboru ikony. */
     public String getId() {
         return id;
     }
@@ -28,11 +24,6 @@ public abstract class Module {
     /** Nazwa pokazywana w menu. */
     public String getName() {
         return name;
-    }
-
-    /** Ikona (przedmiot z Minecrafta) pokazywana w menu. */
-    public ItemStack getIcon() {
-        return icon;
     }
 
     public boolean isEnabled() {
