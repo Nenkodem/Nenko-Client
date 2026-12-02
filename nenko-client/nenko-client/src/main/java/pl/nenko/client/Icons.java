@@ -20,6 +20,17 @@ public final class Icons {
                     ".#.....#.",
                     "..#####..",
                     "........."},
+            // plakietka z nickiem (own nametag)
+            "nametag", new String[]{
+                    ".........",
+                    "#########",
+                    "#.......#",
+                    "#.#.#.#.#",
+                    "#.......#",
+                    "#########",
+                    "....#....",
+                    "...###...",
+                    "........."},
             // udko (saturacja)
             "saturation", new String[]{
                     "..#####..",
