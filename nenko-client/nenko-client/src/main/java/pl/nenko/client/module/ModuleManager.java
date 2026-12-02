@@ -5,9 +5,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import pl.nenko.client.module.impl.CpsWidget;
+import pl.nenko.client.module.impl.FreelookModule;
 import pl.nenko.client.module.impl.FullbrightModule;
 import pl.nenko.client.module.impl.KeystrokesWidget;
 import pl.nenko.client.module.impl.TextWidget;
+import pl.nenko.client.module.impl.TntTimerWidget;
 import pl.nenko.client.module.impl.ZoomModule;
 
 import java.util.ArrayList;
@@ -25,10 +27,12 @@ public class ModuleManager {
         add(new CpsWidget(6, 46));
         add(new TextWidget("ping", "Ping", true, 6, 86,
                 () -> getPing() + " ms"));
+        add(new TntTimerWidget(6, 126));
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
         // pozostale funkcje
         add(new ZoomModule());
+        add(new FreelookModule());
         add(new FullbrightModule());
     }
 
@@ -67,7 +71,7 @@ public class ModuleManager {
 
     public void renderHud(GuiGraphics graphics) {
         for (HudWidget widget : widgets) {
-            if (widget.isEnabled()) {
+            if (widget.isEnabled() && widget.shouldRender()) {
                 widget.draw(graphics);
             }
         }

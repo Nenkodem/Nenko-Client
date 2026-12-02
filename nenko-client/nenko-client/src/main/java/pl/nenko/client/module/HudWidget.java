@@ -68,6 +68,11 @@ public abstract class HudWidget extends Module {
         y = Math.max(0, Math.min(y, screenHeight - scaledHeight()));
     }
 
+    /** Czy element ma byc rysowany na HUD w grze (edytor rysuje zawsze). */
+    public boolean shouldRender() {
+        return true;
+    }
+
     public boolean contains(double mouseX, double mouseY) {
         return mouseX >= x && mouseX < x + scaledWidth()
                 && mouseY >= y && mouseY < y + scaledHeight();
