@@ -23,16 +23,23 @@ public final class Ui {
         void draw(GuiGraphics graphics, int w, int h, float f);
     }
 
-    /** Przelicznik: piksele ekranu na jedna jednostke biezacego ukladu (skala GUI * skala elementu). */
-    private static float factor(GuiGraphics graphics) {
+    /** Maksymalna liczba "wirtualnych pikseli" na jednostke GUI (mniej = mniej elementow do narysowania = plynniej). */
+    private static final float MAX_DETAIL = 1.5f;
+
+    /** Przelicznik: wirtualne piksele na jedna jednostke biezacego ukladu (skala GUI * skala elementu, z limitem). */
+    private static float factor(GuiGraphics graphics, float cap) {
         double gui = Minecraft.getInstance().getWindow().getGuiScale();
         float f = (float) (gui * Math.abs(graphics.pose().m00()));
-        return Math.max(0.5f, f);
+        return Math.max(0.5f, Math.min(cap, f));
     }
 
-    /** Wykonuje rysowanie w pikselach ekranu w prostokacie (x, y, w, h) podanym w jednostkach GUI. */
+    /** Wykonuje rysowanie w wirtualnych pikselach w prostokacie (x, y, w, h) podanym w jednostkach GUI. */
     public static void inPixels(GuiGraphics graphics, float x, float y, float w, float h, Drawer drawer) {
-        float f = factor(graphics);
+        inPixels(graphics, x, y, w, h, MAX_DETAIL, drawer);
+    }
+
+    public static void inPixels(GuiGraphics graphics, float x, float y, float w, float h, float cap, Drawer drawer) {
+        float f = factor(graphics, cap);
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(1f / f, 1f / f);
@@ -92,58 +99,94 @@ public final class Ui {
         });
     }
 
-    /** Zaokraglony prostokat jednym kolorem. */
+    /** Zaokraglony prostokat jednym kolorem (z wygladzonymi rogami). */
     public static void roundRect(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
-        roundGradient(graphics, x, y, w, h, radius, color, color);
+        roundGradient(graphics, x, y, w, h, radius, color, color, true);
+    }
+
+    /** Jak roundRect, ale bez wygladzania rogow - rysuje duzo mniej elementow (do HUD w grze). */
+    public static void roundRectFast(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
+        roundGradient(graphics, x, y, w, h, radius, color, color, false);
     }
 
     /** Zaokraglony prostokat z pionowym gradientem. */
     public static void roundGradient(GuiGraphics graphics, float x, float y, float w, float h, float radius,
                                      int top, int bottom) {
+        roundGradient(graphics, x, y, w, h, radius, top, bottom, true);
+    }
+
+    private static void roundGradient(GuiGraphics graphics, float x, float y, float w, float h, float radius,
+                                      int top, int bottom, boolean aa) {
         inPixels(graphics, x, y, w, h, (g, pw, ph, f) -> {
             int r = Math.min(Math.round(radius * f), Math.min(pw, ph) / 2);
             float[][] cov = r > 0 ? corner(r) : null;
-            int runStart = -1;
-            int runColor = 0;
+            int runStart = 0;
+            int curP = 0;
+            int curFull = 0;
+            int curQ = 0;
+            int curColor = 0;
             for (int row = 0; row <= ph; row++) {
-                boolean inCorner = row < r || row >= ph - r;
-                int color = row < ph ? lerpColor(top, bottom, ph <= 1 ? 0f : Math.round(row * 48f / ph) / 48f) : 0;
-                // scalanie kolejnych wierszy o tym samym kolorze (poza rogami)
-                if (runStart >= 0 && (row == ph || inCorner || color != runColor)) {
-                    g.fill(0, runStart, pw, row, runColor);
-                    runStart = -1;
+                int p = 0;
+                int full = 0;
+                int q = 0;
+                int color = 0;
+                if (row < ph) {
+                    color = lerpColor(top, bottom, ph <= 1 ? 0f : Math.round(row * 24f / ph) / 24f);
+                    if (row < r || row >= ph - r) {
+                        float[] c = cov[row < r ? row : ph - 1 - row];
+                        full = r;
+                        for (int i = 0; i < r; i++) {
+                            if (c[i] >= (aa ? 0.99f : 0.5f)) {
+                                full = i;
+                                break;
+                            }
+                        }
+                        p = full;
+                        if (aa) {
+                            for (int i = 0; i < full; i++) {
+                                if (c[i] > 0.02f) {
+                                    p = i;
+                                    break;
+                                }
+                            }
+                            if (full > p) {
+                                float sum = 0f;
+                                for (int i = p; i < full; i++) {
+                                    sum += c[i];
+                                }
+                                q = Math.round(sum / (full - p) * 8f);
+                            }
+                        }
+                    }
+                }
+                boolean same = row < ph && p == curP && full == curFull && q == curQ
+                        && color == curColor;
+                if (row > 0 && (row == ph || !same)) {
+                    flushRow(g, pw, runStart, row, curP, curFull, curQ, curColor);
                 }
                 if (row == ph) {
                     break;
                 }
-                if (!inCorner) {
-                    if (runStart < 0) {
-                        runStart = row;
-                        runColor = color;
-                    }
-                    continue;
-                }
-                float[] c = cov[row < r ? row : ph - 1 - row];
-                int full = r;
-                for (int i = 0; i < r; i++) {
-                    if (c[i] >= 0.99f) {
-                        full = i;
-                        break;
-                    }
-                }
-                if (full < pw - full) {
-                    g.fill(full, row, pw - full, row + 1, color);
-                }
-                for (int i = 0; i < full; i++) {
-                    if (c[i] <= 0.01f) {
-                        continue;
-                    }
-                    int col = scaleAlpha(color, c[i]);
-                    g.fill(i, row, i + 1, row + 1, col);
-                    g.fill(pw - 1 - i, row, pw - i, row + 1, col);
+                if (row == 0 || !same) {
+                    runStart = row;
+                    curP = p;
+                    curFull = full;
+                    curQ = q;
+                    curColor = color;
                 }
             }
         });
+    }
+
+    private static void flushRow(GuiGraphics g, int pw, int y0, int y1, int p, int full, int q, int color) {
+        if (pw - full > full) {
+            g.fill(full, y0, pw - full, y1, color);
+        }
+        if (full > p && q > 0) {
+            int pc = scaleAlpha(color, q / 8f);
+            g.fill(p, y0, full, y1, pc);
+            g.fill(pw - full, y0, pw - p, y1, pc);
+        }
     }
 
     /** Zaokraglona ramka o grubosci ok. 1 jednostki. */
@@ -163,6 +206,9 @@ public final class Ui {
             int ri = r - t;
             float[][] inner = ri > 0 ? corner(ri) : null;
             for (int dy = 0; dy < r; dy++) {
+                int a = -1;
+                int b = -1;
+                float sum = 0f;
                 for (int c = 0; c < r; c++) {
                     float co = outer[dy][c];
                     float ci;
@@ -174,15 +220,22 @@ public final class Ui {
                         ci = (ri <= 0 || ic >= ri || idy >= ri) ? 1f : inner[idy][ic];
                     }
                     float ring = co - ci;
-                    if (ring <= 0.01f) {
-                        continue;
+                    if (ring > 0.05f) {
+                        if (a < 0) {
+                            a = c;
+                        }
+                        b = c + 1;
+                        sum += ring;
                     }
-                    int col = scaleAlpha(color, ring);
-                    g.fill(c, dy, c + 1, dy + 1, col);
-                    g.fill(pw - 1 - c, dy, pw - c, dy + 1, col);
-                    g.fill(c, ph - 1 - dy, c + 1, ph - dy, col);
-                    g.fill(pw - 1 - c, ph - 1 - dy, pw - c, ph - dy, col);
                 }
+                if (a < 0) {
+                    continue;
+                }
+                int col = scaleAlpha(color, sum / (b - a));
+                g.fill(a, dy, b, dy + 1, col);
+                g.fill(pw - b, dy, pw - a, dy + 1, col);
+                g.fill(a, ph - 1 - dy, b, ph - dy, col);
+                g.fill(pw - b, ph - 1 - dy, pw - a, ph - dy, col);
             }
         });
     }
@@ -202,14 +255,14 @@ public final class Ui {
 
     /** Przelacznik (pigulka z okraglym suwakiem). */
     public static void toggle(GuiGraphics graphics, int x, int y, int w, int h, boolean on) {
-        roundRect(graphics, x, y, w, h, h / 2f, on ? Theme.ACCENT : Theme.OFF);
+        roundRectFast(graphics, x, y, w, h, h / 2f, on ? Theme.ACCENT : Theme.OFF);
         int knob = h - 4;
         int knobX = on ? x + w - knob - 2 : x + 2;
-        roundRect(graphics, knobX, y + 2, knob, knob, knob / 2f, Theme.TEXT);
+        roundRectFast(graphics, knobX, y + 2, knob, knob, knob / 2f, Theme.TEXT);
     }
 
     /** Pionowy gradient na caly prostokat (bez zaokraglenia). */
     public static void gradient(GuiGraphics graphics, int x, int y, int w, int h, int top, int bottom) {
-        roundGradient(graphics, x, y, w, h, 0f, top, bottom);
+        roundGradient(graphics, x, y, w, h, 0f, top, bottom, false);
     }
 }
