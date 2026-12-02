@@ -14,28 +14,26 @@ import pl.nenko.client.module.Module;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Pelnoekranowe menu Nenko Client (Right Shift).
- * Po lewej panel z logo i zakladkami, po prawej siatka kafelkow:
+ * Menu Nenko Client (Right Shift): duzy panel na srodku, a wokol niego widac gre.
+ * Po lewej logo i zakladki, po prawej siatka kafelkow:
  * na gorze nazwa, pod nia ikona, na samym dole przelacznik.
  */
 public class ClickGuiScreen extends Screen {
-    private static final int SIDEBAR_W = 112;
-    private static final int PAD = 16;
-    private static final int GAP = 10;
-    private static final int MIN_TILE_W = 96;
-    private static final int GRID_TOP = 62;
+    private static final int SIDEBAR_W = 90;
+    private static final int PAD = 12;
+    private static final int GAP = 8;
+    private static final int GRID_TOP = 40;
+    private static final int PREF_TILE_W = 120;
+    private static final int MIN_TILE_W = 72;
+    private static final int MAX_TILE_W = 140;
+    private static final int MIN_TILE_H = 80;
+    private static final int MAX_TILE_H = 120;
+    private static final int TOGGLE_W = 40;
+    private static final int TOGGLE_H = 14;
 
-    private static final String[] TABS = {"Wszystko", "HUD", "Funkcje"};
-    private static final Map<String, String> DESCRIPTIONS = Map.of(
-            "fps", "Klatki na sekundę",
-            "cps", "Kliknięcia na sekundę",
-            "ping", "Opóźnienie serwera",
-            "keystrokes", "WASD i myszka",
-            "zoom", "Przytrzymaj C",
-            "fullbright", "Widać w ciemności");
+    private static final String[] TABS = {"All", "HUD", "Tools"};
 
     /** Zapamietana zakladka (zostaje po ponownym otwarciu menu). */
     private static int tab = 0;
@@ -49,6 +47,23 @@ public class ClickGuiScreen extends Screen {
     private record Grid(int cols, int tileW, int tileH, int x, int y) {
     }
 
+    // panel zajmuje wiekszosc ekranu, z marginesem po bokach
+    private int panelX() {
+        return Math.max(4, this.width / 20);
+    }
+
+    private int panelY() {
+        return Math.max(4, this.height / 20);
+    }
+
+    private int panelW() {
+        return this.width - panelX() * 2;
+    }
+
+    private int panelH() {
+        return this.height - panelY() * 2;
+    }
+
     private List<Module> visible() {
         List<Module> result = new ArrayList<>();
         for (Module module : NenkoClient.MODULES.getModules()) {
@@ -60,43 +75,53 @@ public class ClickGuiScreen extends Screen {
         return result;
     }
 
+    private int rowsFor(int count, int cols) {
+        return Math.max(1, (count + cols - 1) / cols);
+    }
+
     private Grid grid(int count) {
-        int left = SIDEBAR_W + PAD;
-        int availW = this.width - left - PAD;
-        int availH = this.height - GRID_TOP - PAD;
-        int cols = Math.max(1, Math.min(Math.max(1, count), (availW + GAP) / (MIN_TILE_W + GAP)));
-        int rows = Math.max(1, (count + cols - 1) / cols);
-        int tileW = Math.min(150, (availW - (cols - 1) * GAP) / cols);
-        int tileH = Math.max(84, Math.min(120, (availH - (rows - 1) * GAP) / rows));
-        return new Grid(cols, tileW, tileH, left, GRID_TOP);
+        int left = panelX() + SIDEBAR_W + PAD;
+        int top = panelY() + GRID_TOP;
+        int availW = panelX() + panelW() - PAD - left;
+        int availH = panelY() + panelH() - PAD - top;
+
+        int cols = Math.max(1, Math.min(Math.max(1, count), (availW + GAP) / (PREF_TILE_W + GAP)));
+        // jesli rzedy sie nie mieszcza, zmniejszamy kafelki i dodajemy kolumny
+        while (cols < count
+                && rowsFor(count, cols) * (MIN_TILE_H + GAP) - GAP > availH
+                && (availW - cols * GAP) / (cols + 1) >= MIN_TILE_W) {
+            cols++;
+        }
+        int rows = rowsFor(count, cols);
+        int tileW = Math.min(MAX_TILE_W, (availW - (cols - 1) * GAP) / cols);
+        int tileH = Math.max(MIN_TILE_H, Math.min(MAX_TILE_H, (availH - (rows - 1) * GAP) / rows));
+        return new Grid(cols, tileW, tileH, left, top);
     }
 
     private int tabY(int index) {
-        return 74 + index * 26;
-    }
-
-    private int editX() {
-        return 8;
+        return panelY() + 62 + index * 24;
     }
 
     private int editY() {
-        return this.height - 52;
-    }
-
-    private int editW() {
-        return SIDEBAR_W - 16;
+        return panelY() + panelH() - 44;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        Ui.gradient(graphics, 0, 0, this.width, this.height, Theme.BG_TOP, Theme.BG_BOTTOM);
+        // lekkie przyciemnienie gry w tle - nadal widac, co sie dzieje
+        graphics.fill(0, 0, this.width, this.height, 0x44000000);
+
+        int px = panelX();
+        int py = panelY();
+        int pw = panelW();
+        int ph = panelH();
+        Ui.gradient(graphics, px, py, pw, ph, Theme.BG_TOP, Theme.BG_BOTTOM);
+        Ui.outline(graphics, px, py, pw, ph, Theme.ACCENT_DARK);
+
         drawSidebar(graphics, mouseX, mouseY);
 
         List<Module> list = visible();
-        int mainLeft = SIDEBAR_W + PAD;
-        Ui.text(graphics, TABS[tab], mainLeft, 16, 1.8f, Theme.TEXT);
-        Ui.text(graphics, list.size() + (list.size() == 1 ? " funkcja" : " funkcji")
-                + "  -  kliknij kafelek, aby włączyć lub wyłączyć", mainLeft, 40, 1.0f, Theme.MUTED);
+        Ui.text(graphics, TABS[tab], px + SIDEBAR_W + PAD, py + 14, 1.8f, Theme.TEXT);
 
         // animacja wejscia kafelkow (lekki wjazd z dolu)
         float t = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
@@ -111,32 +136,35 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void drawSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.fill(0, 0, SIDEBAR_W, this.height, Theme.SIDEBAR);
-        graphics.fill(SIDEBAR_W - 1, 0, SIDEBAR_W, this.height, Theme.ACCENT_DARK);
+        int px = panelX();
+        int py = panelY();
+        int ph = panelH();
+        int cx = px + SIDEBAR_W / 2;
+
+        graphics.fill(px, py, px + SIDEBAR_W, py + ph, Theme.SIDEBAR);
+        graphics.fill(px + SIDEBAR_W - 1, py, px + SIDEBAR_W, py + ph, Theme.ACCENT_DARK);
 
         // logo
-        Ui.centeredText(graphics, "NENKO", SIDEBAR_W / 2, 12, 2.0f, Theme.ACCENT);
-        Ui.centeredText(graphics, "C L I E N T", SIDEBAR_W / 2, 32, 1.0f, Theme.TEXT);
-        Ui.centeredText(graphics, "v1.0  |  MC 1.21.11", SIDEBAR_W / 2, 48, 0.8f, Theme.MUTED);
+        Ui.centeredText(graphics, "NENKO", cx, py + 10, 2.0f, Theme.ACCENT);
+        Ui.centeredText(graphics, "CLIENT", cx, py + 30, 1.0f, Theme.TEXT);
 
         // zakladki
         for (int i = 0; i < TABS.length; i++) {
             int y = tabY(i);
             boolean selected = i == tab;
-            boolean hovered = Ui.inRect(mouseX, mouseY, 8, y, SIDEBAR_W - 16, 22);
+            boolean hovered = Ui.inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, 20);
             if (selected || hovered) {
-                graphics.fill(8, y, SIDEBAR_W - 8, y + 22, Theme.PANEL_HOVER);
+                graphics.fill(px + 6, y, px + SIDEBAR_W - 6, y + 20, Theme.PANEL_HOVER);
             }
             if (selected) {
-                graphics.fill(8, y, 11, y + 22, Theme.ACCENT);
+                graphics.fill(px + 6, y, px + 9, y + 20, Theme.ACCENT);
             }
-            graphics.drawString(this.font, TABS[i], 18, y + 7, selected ? Theme.ACCENT : Theme.TEXT);
+            graphics.drawString(this.font, TABS[i], px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
         }
 
-        // przycisk edytora HUD i podpowiedz
-        Ui.button(graphics, editX(), editY(), editW(), 22, "Edytuj HUD",
-                Ui.inRect(mouseX, mouseY, editX(), editY(), editW(), 22));
-        Ui.centeredText(graphics, "Esc - zamknij", SIDEBAR_W / 2, this.height - 20, 1.0f, Theme.MUTED);
+        // edytor HUD
+        Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, "Edit HUD",
+                Ui.inRect(mouseX, mouseY, px + 6, editY(), SIDEBAR_W - 12, 20));
     }
 
     private void drawTile(GuiGraphics graphics, Module module, int x, int y, int w, int h, int mouseX, int mouseY) {
@@ -148,25 +176,27 @@ public class ClickGuiScreen extends Screen {
         if (hovered) {
             Ui.outline(graphics, x, y, w, h, Theme.ACCENT_SOFT);
         }
-
-        // nazwa na gorze + krotki opis
-        Ui.centeredText(graphics, module.getName(), x + w / 2, y + 9, 1.3f, Theme.TEXT);
-        String description = DESCRIPTIONS.get(module.getId());
-        if (description != null) {
-            Ui.centeredText(graphics, description, x + w / 2, y + 23, 0.9f, Theme.MUTED);
+        if (!module.getSettings().isEmpty()) {
+            // trzy kropki = ta funkcja ma ustawienia
+            graphics.drawString(this.font, "...", x + w - 16, y + 8, Theme.MUTED);
         }
 
+        // nazwa na gorze (zmniejszana, jesli sie nie miesci)
+        String name = module.getName();
+        float nameScale = Math.min(1.3f, (w - 8) / (float) this.font.width(name));
+        Ui.centeredText(graphics, name, x + w / 2, y + 9, nameScale, Theme.TEXT);
+
         // przelacznik na samym dole
-        int tw = 40;
-        int th = 16;
+        int tw = TOGGLE_W;
+        int th = TOGGLE_H;
         int tx = x + (w - tw) / 2;
-        int ty = y + h - th - 8;
+        int ty = y + h - th - 6;
         graphics.fill(tx, ty, tx + tw, ty + th, on ? Theme.ACCENT : Theme.OFF);
         int knobX = on ? tx + tw - th + 2 : tx + 2;
         graphics.fill(knobX, ty + 2, knobX + th - 4, ty + th - 2, Theme.TEXT);
 
-        // ikona wysrodkowana miedzy opisem a przelacznikiem
-        int spaceTop = y + 36;
+        // ikona wysrodkowana miedzy nazwa a przelacznikiem
+        int spaceTop = y + 26;
         int space = ty - 4 - spaceTop;
         int pixel = Math.max(2, Math.min(5, space / Icons.SIZE));
         int size = pixel * Icons.SIZE;
@@ -179,16 +209,17 @@ public class ClickGuiScreen extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
+            int px = panelX();
 
             // zakladki
             for (int i = 0; i < TABS.length; i++) {
-                if (Ui.inRect(mx, my, 8, tabY(i), SIDEBAR_W - 16, 22)) {
+                if (Ui.inRect(mx, my, px + 6, tabY(i), SIDEBAR_W - 12, 20)) {
                     tab = i;
                     return true;
                 }
             }
             // edytor HUD
-            if (Ui.inRect(mx, my, editX(), editY(), editW(), 22)) {
+            if (Ui.inRect(mx, my, px + 6, editY(), SIDEBAR_W - 12, 20)) {
                 Minecraft.getInstance().setScreen(new HudEditorScreen());
                 return true;
             }
@@ -199,8 +230,17 @@ public class ClickGuiScreen extends Screen {
                 int x = grid.x() + (i % grid.cols()) * (grid.tileW() + GAP);
                 int y = grid.y() + (i / grid.cols()) * (grid.tileH() + GAP);
                 if (Ui.inRect(mx, my, x, y, grid.tileW(), grid.tileH())) {
-                    list.get(i).toggle();
-                    NenkoConfig.save(NenkoClient.MODULES);
+                    Module module = list.get(i);
+                    int tx = x + (grid.tileW() - TOGGLE_W) / 2;
+                    int ty = y + grid.tileH() - TOGGLE_H - 6;
+                    boolean onSwitch = Ui.inRect(mx, my, tx - 4, ty - 4, TOGGLE_W + 8, TOGGLE_H + 8);
+                    // przelacznik wlacza/wylacza, reszta kafelka otwiera ustawienia (jesli sa)
+                    if (onSwitch || module.getSettings().isEmpty()) {
+                        module.toggle();
+                        NenkoConfig.save(NenkoClient.MODULES);
+                    } else {
+                        Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
+                    }
                     return true;
                 }
             }

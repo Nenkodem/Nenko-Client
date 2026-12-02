@@ -19,7 +19,7 @@ import java.util.List;
 public class HudEditorScreen extends Screen {
     private static final int BTN_W = 18;
     private static final int BTN_H = 20;
-    private static final int DONE_W = 120;
+    private static final int DONE_W = 100;
     private static final int DONE_H = 20;
 
     private HudWidget selected;
@@ -28,14 +28,14 @@ public class HudEditorScreen extends Screen {
     private int grabDy;
 
     public HudEditorScreen() {
-        super(Component.literal("Edytor HUD"));
+        super(Component.literal("HUD editor"));
     }
 
     private String selectedLabel() {
         if (selected == null) {
             return "";
         }
-        return selected.getName() + "  -  skala " + selected.getScale() + "x";
+        return selected.getName() + "  " + selected.getScale() + "x";
     }
 
     private int labelWidth() {
@@ -60,14 +60,14 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0x66000000);
+        graphics.fill(0, 0, this.width, this.height, 0x55000000);
 
         // przeciaganie wybranego elementu
         if (dragging != null) {
             dragging.setPosition(mouseX - grabDx, mouseY - grabDy);
         }
 
-        // elementy HUD z ramkami
+        // elementy HUD z ramkami (w edytorze widac wszystkie wlaczone, takze TNT bez wybuchu)
         for (HudWidget widget : NenkoClient.MODULES.getWidgets()) {
             if (!widget.isEnabled()) {
                 continue;
@@ -85,12 +85,11 @@ public class HudEditorScreen extends Screen {
             Ui.button(graphics, minusX(), 6, BTN_W, BTN_H, "-", Ui.inRect(mouseX, mouseY, minusX(), 6, BTN_W, BTN_H));
             Ui.button(graphics, plusX(), 6, BTN_W, BTN_H, "+", Ui.inRect(mouseX, mouseY, plusX(), 6, BTN_W, BTN_H));
         } else {
-            Ui.centeredText(graphics, "Kliknij element, aby go wybrać", this.width / 2, 12, 1.0f, Theme.TEXT);
+            Ui.centeredText(graphics, "Click an element to select it", this.width / 2, 12, 1.0f, Theme.TEXT);
         }
-        Ui.centeredText(graphics, "Przeciągnij element myszką. Wyłączone elementy włączysz w menu.",
-                this.width / 2, 34, 1.0f, Theme.MUTED);
+        Ui.centeredText(graphics, "Drag to move", this.width / 2, 34, 1.0f, Theme.MUTED);
 
-        Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, "Gotowe",
+        Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, "Done",
                 Ui.inRect(mouseX, mouseY, doneX(), doneY(), DONE_W, DONE_H));
     }
 
@@ -116,7 +115,7 @@ public class HudEditorScreen extends Screen {
             }
         }
 
-        // Gotowe: wracamy do menu
+        // Done: wracamy do menu
         if (Ui.inRect(mx, my, doneX(), doneY(), DONE_W, DONE_H)) {
             NenkoConfig.save(NenkoClient.MODULES);
             Minecraft.getInstance().setScreen(new ClickGuiScreen());
