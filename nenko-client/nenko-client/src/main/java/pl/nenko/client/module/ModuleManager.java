@@ -8,6 +8,7 @@ import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
 import pl.nenko.client.module.impl.FullbrightModule;
 import pl.nenko.client.module.impl.KeystrokesWidget;
+import pl.nenko.client.module.impl.SaturationModule;
 import pl.nenko.client.module.impl.TextWidget;
 import pl.nenko.client.module.impl.TntTimerWidget;
 import pl.nenko.client.module.impl.ZoomModule;
@@ -34,6 +35,7 @@ public class ModuleManager {
         add(new ZoomModule());
         add(new FreelookModule());
         add(new FullbrightModule());
+        add(new SaturationModule());
     }
 
     private void add(Module module) {
@@ -73,6 +75,14 @@ public class ModuleManager {
         for (HudWidget widget : widgets) {
             if (widget.isEnabled() && widget.shouldRender()) {
                 widget.draw(graphics);
+            }
+            if (widget instanceof TntTimerWidget tnt && tnt.isEnabled()) {
+                tnt.renderWorld(graphics);
+            }
+        }
+        for (Module module : modules) {
+            if (module instanceof SaturationModule saturation && saturation.isEnabled()) {
+                saturation.render(graphics);
             }
         }
     }
