@@ -1,4 +1,7 @@
 {
+  "mixins": [
+  "nenkoclient.mixins.json"
+],
   "schemaVersion": 1,
   "id": "nenkoclient",
   "version": "${version}",
