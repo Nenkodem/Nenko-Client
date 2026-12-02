@@ -53,7 +53,7 @@ public class FreelookModule extends Module {
 
     yaw += (float) yawDelta * 0.15f;
     pitch = Mth.clamp(
-        pitch + (float) pitchDelta * 0.15f * (invertY ? -1.0f : 1.0f),
+        pitch + (float) pitchDelta * 0.15f * (invertY ? 1.0f : -1.0f),
         -90.0f,
         90.0f
     );
