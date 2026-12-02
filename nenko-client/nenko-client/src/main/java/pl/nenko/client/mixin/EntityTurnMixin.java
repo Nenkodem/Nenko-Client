@@ -1,4 +1,3 @@
-
 package pl.nenko.client.mixin;
 
 import net.minecraft.client.Minecraft;
@@ -9,7 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.module.impl.FreelookModule;
 
-@Mixin(Entity.class)
+/** Freelook: ruch myszki obraca kamera, a nie gracza. Niski priorytet = dziala przed innymi modami. */
+@Mixin(value = Entity.class, priority = 500)
 public abstract class EntityTurnMixin {
 
     @Inject(method = "turn(DD)V", at = @At("HEAD"), cancellable = true)
