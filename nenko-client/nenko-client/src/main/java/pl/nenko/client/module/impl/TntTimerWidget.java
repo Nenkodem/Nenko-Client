@@ -97,8 +97,8 @@ public class TntTimerWidget extends TextWidget {
         Vec3 cam = camera instanceof TrackedWaypoint.Camera tracked
                 ? tracked.position()
                 : mc.player.getEyePosition();
-        double yaw = Math.toRadians(camera.getYRot());
-        double pitch = Math.toRadians(camera.getXRot());
+        double yaw = Math.toRadians(camera.getYaw());
+        double pitch = Math.toRadians(camera.getPitch()); 
         double cy = Math.cos(yaw);
         double sy = Math.sin(yaw);
         double cp = Math.cos(pitch);
