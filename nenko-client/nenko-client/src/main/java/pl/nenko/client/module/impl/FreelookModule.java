@@ -18,7 +18,10 @@ public class FreelookModule extends Module {
     private static float yaw;
     private static float pitch;
 
+    private static boolean invertY;
+
     private final BoolSetting toggleMode;
+    private final BoolSetting invertPitch;
 
     private boolean toggled;
     private CameraType previous = CameraType.FIRST_PERSON;
@@ -27,6 +30,7 @@ public class FreelookModule extends Module {
         super("freelook", "Freelook", true);
         addSetting(new KeySetting("key", "Key", () -> NenkoClient.FREELOOK_KEY));
         toggleMode = addSetting(new BoolSetting("toggle", "Toggle mode", false));
+        invertPitch = addSetting(new BoolSetting("invert", "Invert Y", false));
     }
 
     public static boolean isActive() {
@@ -49,7 +53,7 @@ public class FreelookModule extends Module {
 
     yaw += (float) yawDelta * 0.15f;
     pitch = Mth.clamp(
-        pitch + (float) pitchDelta * 0.15f,
+        pitch + (float) pitchDelta * 0.15f * (invertY ? -1.0f : 1.0f),
         -90.0f,
         90.0f
     );
@@ -59,6 +63,7 @@ public class FreelookModule extends Module {
 
     @Override
     public void onTick() {
+        invertY = invertPitch.get();
         KeyMapping key = NenkoClient.FREELOOK_KEY;
         boolean want;
         if (toggleMode.get()) {
