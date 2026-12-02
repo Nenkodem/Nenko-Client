@@ -1,31 +1,25 @@
-
 package pl.nenko.client.mixin;
 
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import pl.nenko.client.module.impl.FreelookModule;
 
-@Mixin(Camera.class)
+/**
+ * Freelook: gdy jest aktywny, kazde ustawienie obrotu kamery dostaje yaw/pitch ustawione myszka,
+ * a gracz dalej patrzy tam, gdzie patrzyl. Wysoki priorytet = nasz kod dziala po innych modach.
+ */
+@Mixin(value = Camera.class, priority = 2000)
 public abstract class CameraMixin {
 
-    @ModifyArgs(
-        method = "setup",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/Camera;setRotation(FF)V",
-            ordinal = 0
-        ),
-        require = 1
-    )
-    private void nenko$freelookRotation(Args args) {
-        if (!FreelookModule.isActive()) {
-            return;
-        }
+    @ModifyVariable(method = "setRotation(FF)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private float nenko$yaw(float yaw) {
+        return FreelookModule.isActive() ? FreelookModule.getYaw() : yaw;
+    }
 
-        args.set(0, FreelookModule.getYaw());
-        args.set(1, FreelookModule.getPitch());
+    @ModifyVariable(method = "setRotation(FF)V", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private float nenko$pitch(float pitch) {
+        return FreelookModule.isActive() ? FreelookModule.getPitch() : pitch;
     }
 }
