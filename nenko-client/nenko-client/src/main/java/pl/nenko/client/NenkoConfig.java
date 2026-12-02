@@ -1,9 +1,11 @@
 package pl.nenko.client;
 
 import net.fabricmc.loader.api.FabricLoader;
+import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.HudWidget;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.ModuleManager;
+import pl.nenko.client.module.Setting;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,7 +14,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Zapis i odczyt ustawien (wlaczone funkcje, pozycje i skale elementow HUD) do pliku w folderze config. */
+/**
+ * Zapis i odczyt ustawien (wlaczone funkcje, pozycje i skale elementow HUD, ustawienia funkcji)
+ * do pliku w folderze config. Klawisze zapisuje sam Minecraft.
+ */
 public final class NenkoConfig {
     private NenkoConfig() {
     }
@@ -39,6 +44,14 @@ public final class NenkoConfig {
             if (enabled != null) {
                 module.setEnabled(Boolean.parseBoolean(enabled));
             }
+            for (Setting setting : module.getSettings()) {
+                if (setting instanceof BoolSetting bool) {
+                    String value = props.getProperty(module.getId() + "." + setting.getId());
+                    if (value != null) {
+                        bool.set(Boolean.parseBoolean(value));
+                    }
+                }
+            }
             if (module instanceof HudWidget widget) {
                 try {
                     int x = Integer.parseInt(props.getProperty(module.getId() + ".x", String.valueOf(widget.getX())));
@@ -57,6 +70,11 @@ public final class NenkoConfig {
         Properties props = new Properties();
         for (Module module : manager.getModules()) {
             props.setProperty(module.getId() + ".enabled", String.valueOf(module.isEnabled()));
+            for (Setting setting : module.getSettings()) {
+                if (setting instanceof BoolSetting bool) {
+                    props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(bool.get()));
+                }
+            }
             if (module instanceof HudWidget widget) {
                 props.setProperty(module.getId() + ".x", String.valueOf(widget.getX()));
                 props.setProperty(module.getId() + ".y", String.valueOf(widget.getY()));

@@ -23,6 +23,7 @@ public class NenkoClient implements ClientModInitializer {
     public static ModuleManager MODULES;
     public static KeyMapping OPEN_GUI_KEY;
     public static KeyMapping ZOOM_KEY;
+    public static KeyMapping FREELOOK_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -36,6 +37,8 @@ public class NenkoClient implements ClientModInitializer {
                 new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+        FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_GUI_KEY.consumeClick()) {

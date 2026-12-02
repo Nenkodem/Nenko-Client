@@ -9,6 +9,28 @@ public final class Icons {
     public static final int SIZE = 9;
 
     private static final Map<String, String[]> PATTERNS = Map.of(
+            // oko (freelook)
+            "freelook", new String[]{
+                    ".........",
+                    "..#####..",
+                    ".#.....#.",
+                    "#..###..#",
+                    "#.#####.#",
+                    "#..###..#",
+                    ".#.....#.",
+                    "..#####..",
+                    "........."},
+            // TNT z lontem
+            "tnt", new String[]{
+                    "......#.#",
+                    ".....#.#.",
+                    "#########",
+                    "#.......#",
+                    "#.#####.#",
+                    "#...#...#",
+                    "#...#...#",
+                    "#.......#",
+                    "#########"},
             // wykres slupkowy
             "fps", new String[]{
                     ".........",
