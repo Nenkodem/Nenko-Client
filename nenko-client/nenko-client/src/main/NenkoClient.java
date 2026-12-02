@@ -1,0 +1,66 @@
+package pl.nenko.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import pl.nenko.client.gui.ClickGuiScreen;
+import pl.nenko.client.gui.HudEditorScreen;
+import pl.nenko.client.module.ModuleManager;
+
+public class NenkoClient implements ClientModInitializer {
+    public static final String MOD_ID = "nenkoclient";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Nenko Client");
+
+    public static ModuleManager MODULES;
+    public static KeyMapping OPEN_GUI_KEY;
+    public static KeyMapping ZOOM_KEY;
+    public static KeyMapping FREELOOK_KEY;
+
+    @Override
+    public void onInitializeClient() {
+        MODULES = new ModuleManager();
+        NenkoConfig.load(MODULES);
+
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+
+        OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+        ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+        FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (OPEN_GUI_KEY.consumeClick()) {
+                client.setScreen(new ClickGuiScreen());
+            }
+            if (client.player != null) {
+                MODULES.tick();
+            }
+        });
+
+        HudElementRegistry.attachElementBefore(
+                VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
+                (graphics, deltaTracker) -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    // w edytorze HUD elementy rysuje sam edytor
+                    if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
+                        return;
+                    }
+                    MODULES.renderHud(graphics);
+                });
+
+        LOGGER.info("Nenko Client zaladowany!");
+    }
+}
