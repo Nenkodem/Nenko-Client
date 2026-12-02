@@ -8,6 +8,7 @@ import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
 import pl.nenko.client.module.impl.FullbrightModule;
 import pl.nenko.client.module.impl.KeystrokesWidget;
+import pl.nenko.client.module.impl.NametagModule;
 import pl.nenko.client.module.impl.SaturationModule;
 import pl.nenko.client.module.impl.TextWidget;
 import pl.nenko.client.module.impl.TntTimerWidget;
@@ -36,6 +37,7 @@ public class ModuleManager {
         add(new FreelookModule());
         add(new FullbrightModule());
         add(new SaturationModule());
+        add(new NametagModule());
     }
 
     private void add(Module module) {
