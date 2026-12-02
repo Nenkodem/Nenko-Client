@@ -43,13 +43,19 @@ public class FreelookModule extends Module {
 
     /** Ruch myszka; zwraca true, jesli freelook go przejal (gracz sie wtedy nie obraca). */
     public static boolean onTurn(double yawDelta, double pitchDelta) {
-        if (!active) {
-            return false;
-        }
-        yaw += (float) yawDelta * 0.15f;
-        pitch = Mth.clamp(pitch + (float) pitchDelta * 0.15f, -90.0f, 90.0f);
-        return true;
+    if (!active) {
+        return false;
     }
+
+    yaw += (float) yawDelta;
+    pitch = Mth.clamp(
+        pitch + (float) pitchDelta,
+        -90.0f,
+        90.0f
+    );
+
+    return true;
+}
 
     @Override
     public void onTick() {
