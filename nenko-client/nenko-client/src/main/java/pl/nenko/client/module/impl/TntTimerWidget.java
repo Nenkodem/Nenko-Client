@@ -1,6 +1,7 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
@@ -97,8 +98,22 @@ public class TntTimerWidget extends TextWidget {
         Vec3 cam = camera instanceof TrackedWaypoint.Camera tracked
                 ? tracked.position()
                 : mc.player.getEyePosition();
-        double yaw = Math.toRadians(camera.getYRot());
-        double pitch = Math.toRadians(camera.getXRot());
+        float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float camYaw;
+        float camPitch;
+        if (FreelookModule.isActive()) {
+            camYaw = FreelookModule.getYaw();
+            camPitch = FreelookModule.getPitch();
+        } else {
+            camYaw = mc.player.getViewYRot(partialTick);
+            camPitch = mc.player.getViewXRot(partialTick);
+            if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
+                camYaw += 180.0f;
+                camPitch = -camPitch;
+            }
+        }
+        double yaw = Math.toRadians(camYaw);
+        double pitch = Math.toRadians(camPitch);
         double cy = Math.cos(yaw);
         double sy = Math.sin(yaw);
         double cp = Math.cos(pitch);
@@ -112,7 +127,7 @@ public class TntTimerWidget extends TextWidget {
         int h = graphics.guiHeight();
         double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
         double aspect = (double) w / h;
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = partialTick;
         float size = Math.max(0.5f, getScale() / 2.0f);
 
         for (PrimedTnt tnt : list) {
