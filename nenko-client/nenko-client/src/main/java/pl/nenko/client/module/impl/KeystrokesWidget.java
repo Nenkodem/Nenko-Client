@@ -12,7 +12,7 @@ public class KeystrokesWidget extends HudWidget {
     private static final int HEIGHT = KEY * 4 + GAP * 3;
 
     public KeystrokesWidget(int x, int y) {
-        super("keystrokes", "Klawisze", true, x, y, 1.5f);
+        super("keystrokes", "Keystrokes", true, x, y, 1.5f);
     }
 
     @Override

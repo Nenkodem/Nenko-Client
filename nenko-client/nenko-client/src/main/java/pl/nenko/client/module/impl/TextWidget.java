@@ -31,11 +31,22 @@ public class TextWidget extends HudWidget {
         return HEIGHT;
     }
 
+    /** Kolor ikony i paska z boku (podklasy moga go zmieniac, np. TNT timer). */
+    protected int getColor() {
+        return Theme.ACCENT;
+    }
+
+    /** Kolor tekstu. */
+    protected int getTextColor() {
+        return Theme.TEXT;
+    }
+
     @Override
     protected void drawContent(GuiGraphics graphics) {
+        int color = getColor();
         graphics.fill(0, 0, getWidth(), HEIGHT, Theme.PANEL);
-        graphics.fill(0, 0, 2, HEIGHT, Theme.ACCENT);
-        Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, 1, Theme.ACCENT);
-        graphics.drawString(mc.font, text.get(), PADDING + 1 + Icons.SIZE + PADDING, (HEIGHT - 8) / 2, Theme.TEXT);
+        graphics.fill(0, 0, 2, HEIGHT, color);
+        Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, 1, color);
+        graphics.drawString(mc.font, text.get(), PADDING + 1 + Icons.SIZE + PADDING, (HEIGHT - 8) / 2, getTextColor());
     }
 }
