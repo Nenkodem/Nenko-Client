@@ -115,8 +115,8 @@ public class ClickGuiScreen extends Screen {
         int py = panelY();
         int pw = panelW();
         int ph = panelH();
-        Ui.gradient(graphics, px, py, pw, ph, Theme.BG_TOP, Theme.BG_BOTTOM);
-        Ui.outline(graphics, px, py, pw, ph, Theme.ACCENT_DARK);
+        Ui.roundGradient(graphics, px, py, pw, ph, 12f, Theme.BG_TOP, Theme.BG_BOTTOM);
+        Ui.roundOutline(graphics, px, py, pw, ph, 12f, Theme.ACCENT_DARK);
 
         drawSidebar(graphics, mouseX, mouseY);
 
@@ -141,8 +141,7 @@ public class ClickGuiScreen extends Screen {
         int ph = panelH();
         int cx = px + SIDEBAR_W / 2;
 
-        graphics.fill(px, py, px + SIDEBAR_W, py + ph, Theme.SIDEBAR);
-        graphics.fill(px + SIDEBAR_W - 1, py, px + SIDEBAR_W, py + ph, Theme.ACCENT_DARK);
+        Ui.roundRect(graphics, px + 5, py + 5, SIDEBAR_W - 7, ph - 10, 9f, Theme.SIDEBAR);
 
         // logo
         Ui.centeredText(graphics, "NENKO", cx, py + 10, 2.0f, Theme.ACCENT);
@@ -154,10 +153,10 @@ public class ClickGuiScreen extends Screen {
             boolean selected = i == tab;
             boolean hovered = Ui.inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, 20);
             if (selected || hovered) {
-                graphics.fill(px + 6, y, px + SIDEBAR_W - 6, y + 20, Theme.PANEL_HOVER);
+                Ui.roundRect(graphics, px + 8, y, SIDEBAR_W - 18, 20, 6f, Theme.PANEL_HOVER);
             }
             if (selected) {
-                graphics.fill(px + 6, y, px + 9, y + 20, Theme.ACCENT);
+                Ui.roundRect(graphics, px + 8, y + 4, 3, 12, 1.5f, Theme.ACCENT);
             }
             graphics.drawString(this.font, TABS[i], px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
         }
@@ -171,10 +170,9 @@ public class ClickGuiScreen extends Screen {
         boolean hovered = Ui.inRect(mouseX, mouseY, x, y, w, h);
         boolean on = module.isEnabled();
 
-        graphics.fill(x, y, x + w, y + h, hovered ? Theme.PANEL_HOVER : Theme.PANEL_LIGHT);
-        graphics.fill(x, y, x + w, y + 3, on ? Theme.ACCENT : Theme.OFF);
-        if (hovered) {
-            Ui.outline(graphics, x, y, w, h, Theme.ACCENT_SOFT);
+        Ui.roundRect(graphics, x, y, w, h, 9f, hovered ? Theme.PANEL_HOVER : Theme.PANEL_LIGHT);
+        if (on || hovered) {
+            Ui.roundOutline(graphics, x, y, w, h, 9f, on ? Theme.ACCENT : Theme.ACCENT_SOFT);
         }
         if (!module.getSettings().isEmpty()) {
             // trzy kropki = ta funkcja ma ustawienia
@@ -191,16 +189,13 @@ public class ClickGuiScreen extends Screen {
         int th = TOGGLE_H;
         int tx = x + (w - tw) / 2;
         int ty = y + h - th - 6;
-        graphics.fill(tx, ty, tx + tw, ty + th, on ? Theme.ACCENT : Theme.OFF);
-        int knobX = on ? tx + tw - th + 2 : tx + 2;
-        graphics.fill(knobX, ty + 2, knobX + th - 4, ty + th - 2, Theme.TEXT);
+        Ui.toggle(graphics, tx, ty, tw, th, on);
 
         // ikona wysrodkowana miedzy nazwa a przelacznikiem
         int spaceTop = y + 26;
         int space = ty - 4 - spaceTop;
-        int pixel = Math.max(2, Math.min(5, space / Icons.SIZE));
-        int size = pixel * Icons.SIZE;
-        Icons.draw(graphics, module.getId(), x + (w - size) / 2, spaceTop + (space - size) / 2, pixel,
+        int size = Math.max(12, Math.min(40, space));
+        Icons.draw(graphics, module.getId(), x + (w - size) / 2, spaceTop + (space - size) / 2, size,
                 on ? Theme.ACCENT : Theme.OFF);
     }
 

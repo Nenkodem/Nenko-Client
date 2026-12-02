@@ -86,12 +86,12 @@ public class ModuleSettingsScreen extends Screen {
         int py = panelY();
         int pw = panelW();
         int ph = panelH();
-        Ui.gradient(graphics, px, py, pw, ph, Theme.BG_TOP, Theme.BG_BOTTOM);
-        Ui.outline(graphics, px, py, pw, ph, Theme.ACCENT_DARK);
+        Ui.roundGradient(graphics, px, py, pw, ph, 12f, Theme.BG_TOP, Theme.BG_BOTTOM);
+        Ui.roundOutline(graphics, px, py, pw, ph, 12f, Theme.ACCENT_DARK);
 
         // naglowek: ikona + nazwa
-        Icons.draw(graphics, module.getId(), px + 14, py + 14, 2, Theme.ACCENT);
-        Ui.text(graphics, module.getName(), px + 40, py + 15, 1.5f, Theme.TEXT);
+        Icons.draw(graphics, module.getId(), px + 14, py + 12, 22, Theme.ACCENT);
+        Ui.text(graphics, module.getName(), px + 42, py + 15, 1.5f, Theme.TEXT);
 
         // wiersz 0: wlaczenie funkcji
         drawRowLabel(graphics, "Enabled", 0);
@@ -124,9 +124,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private void drawSwitch(GuiGraphics graphics, int x, int y, boolean on) {
-        graphics.fill(x, y, x + SWITCH_W, y + SWITCH_H, on ? Theme.ACCENT : Theme.OFF);
-        int knobX = on ? x + SWITCH_W - SWITCH_H + 2 : x + 2;
-        graphics.fill(knobX, y + 2, knobX + SWITCH_H - 4, y + SWITCH_H - 2, Theme.TEXT);
+        Ui.toggle(graphics, x, y, SWITCH_W, SWITCH_H, on);
     }
 
     private void bind(KeySetting setting, InputConstants.Key key) {
