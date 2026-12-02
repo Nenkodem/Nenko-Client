@@ -1,7 +1,12 @@
 package pl.nenko.client.module.impl;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.waypoints.TrackedWaypoint;
 import net.minecraft.world.entity.item.PrimedTnt;
+import pl.nenko.client.Theme;
 
 import java.util.List;
 import java.util.Locale;
@@ -75,9 +80,67 @@ public class TntTimerWidget extends TextWidget {
         return getColor();
     }
 
-    /** Na HUD w grze widac go tylko, gdy cos jest odpalone; w edytorze HUD jest zawsze. */
+    /** Na HUD w grze nie rysujemy stalego okienka - licznik pojawia sie nad TNT (renderWorld). */
     @Override
     public boolean shouldRender() {
-        return !nearby().isEmpty();
+        return false;
+    }
+
+    /** Rysuje licznik nad kazdym odpalonym TNT (rzutuje pozycje TNT ze swiata na ekran). */
+    public void renderWorld(GuiGraphics graphics) {
+        List<PrimedTnt> list = nearby();
+        if (list.isEmpty()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 cam = camera instanceof TrackedWaypoint.Camera tracked
+                ? tracked.position()
+                : mc.player.getEyePosition();
+        double yaw = Math.toRadians(camera.getYRot());
+        double pitch = Math.toRadians(camera.getXRot());
+        double cy = Math.cos(yaw);
+        double sy = Math.sin(yaw);
+        double cp = Math.cos(pitch);
+        double sp = Math.sin(pitch);
+        // wektory kamery: do przodu, w prawo, w gore
+        double fx = -sy * cp, fy = -sp, fz = cy * cp;
+        double rx = -cy, ry = 0, rz = -sy;
+        double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+
+        int w = graphics.guiWidth();
+        int h = graphics.guiHeight();
+        double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+        double aspect = (double) w / h;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float size = Math.max(0.5f, getScale() / 2.0f);
+
+        for (PrimedTnt tnt : list) {
+            Vec3 pos = tnt.getPosition(partial);
+            double dx = pos.x - cam.x;
+            double dy = pos.y + tnt.getBbHeight() + 0.5 - cam.y;
+            double dz = pos.z - cam.z;
+            double z = dx * fx + dy * fy + dz * fz;
+            if (z < 0.1) {
+                continue; // za plecami
+            }
+            double x = dx * rx + dy * ry + dz * rz;
+            double y = dx * ux + dy * uy + dz * uz;
+            float sx = (float) (w / 2.0 * (1.0 + x / (z * tanHalf * aspect)));
+            float sy2 = (float) (h / 2.0 * (1.0 - y / (z * tanHalf)));
+
+            int fuse = Math.max(0, tnt.getFuse());
+            String text = String.format(Locale.ROOT, "%.1fs", fuse / 20.0);
+            int color = lerp(GREEN, RED, 1f - Math.min(1f, fuse / FULL_FUSE));
+            int tw = mc.font.width(text);
+
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(sx, sy2);
+            graphics.pose().scale(size, size);
+            graphics.fill(-tw / 2 - 3, -2, tw / 2 + 4, 10, Theme.PANEL);
+            graphics.fill(-tw / 2 - 3, 10, tw / 2 + 4, 11, color);
+            graphics.drawString(mc.font, text, -tw / 2, 0, color);
+            graphics.pose().popMatrix();
+        }
     }
 }
