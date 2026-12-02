@@ -86,8 +86,8 @@ public class ModuleSettingsScreen extends Screen {
         int py = panelY();
         int pw = panelW();
         int ph = panelH();
-        Ui.roundGradient(graphics, px, py, pw, ph, 12f, Theme.BG_TOP, Theme.BG_BOTTOM);
-        Ui.roundOutline(graphics, px, py, pw, ph, 12f, Theme.ACCENT_DARK);
+        Ui.draw9(graphics, Ui.PANEL, px, py, pw, ph);
+        Ui.draw9(graphics, Ui.PANEL_O, px, py, pw, ph);
 
         // naglowek: ikona + nazwa
         Icons.draw(graphics, module.getId(), px + 14, py + 12, 22, Theme.ACCENT);

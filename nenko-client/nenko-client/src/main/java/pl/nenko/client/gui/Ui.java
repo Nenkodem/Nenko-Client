@@ -2,49 +2,81 @@ package pl.nenko.client.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Theme;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
- * Pomocnicze funkcje do rysowania menu. Zaokraglone ksztalty i ikony sa rysowane w prawdziwych
- * pikselach ekranu (niezaleznie od skali GUI) z wygladzonymi brzegami, dzieki czemu nie sa "pikselowe".
+ * Pomocnicze funkcje do rysowania menu. Zaokraglone ksztalty to gotowe, wygladzone obrazki
+ * (assets/nenkoclient/textures/gui) skladane z 9 czesci, wiec wygladaja gladko i nie obciazaja gry.
  * Czcionka zostaje ta z Minecrafta.
  */
 public final class Ui {
-    private static final Map<Integer, float[][]> CORNERS = new HashMap<>();
+    /**
+     * Obrazek zaokraglonego ksztaltu: size = bok obrazka w pikselach, corner = promien rogu w pikselach,
+     * units = promien rogu w jednostkach GUI, hollow = sama ramka (srodek przezroczysty).
+     */
+    public record Skin(Identifier id, int size, int corner, int units, boolean hollow) {
+    }
+
+    private static Skin skin(String name, int size, int corner, int units, boolean hollow) {
+        return new Skin(Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "textures/gui/" + name + ".png"),
+                size, corner, units, hollow);
+    }
+
+    public static final Skin PANEL = skin("panel", 100, 48, 12, false);
+    public static final Skin PANEL_O = skin("panel_o", 100, 48, 12, true);
+    public static final Skin SIDEBAR = skin("sidebar", 76, 36, 9, false);
+    public static final Skin TAB = skin("tab", 52, 24, 6, false);
+    public static final Skin TILE = skin("tile", 76, 36, 9, false);
+    public static final Skin TILE_HOVER = skin("tile_hover", 76, 36, 9, false);
+    public static final Skin TILE_O_ON = skin("tile_o_on", 76, 36, 9, true);
+    public static final Skin TILE_O_HOVER = skin("tile_o_hover", 76, 36, 9, true);
+    public static final Skin BTN = skin("btn", 44, 20, 5, false);
+    public static final Skin BTN_HOVER = skin("btn_hover", 44, 20, 5, false);
+    public static final Skin BTN_O = skin("btn_o", 44, 20, 5, true);
+    public static final Skin BTN_O_HOVER = skin("btn_o_hover", 44, 20, 5, true);
+    public static final Skin TRACK_ON = skin("track_on", 60, 28, 7, false);
+    public static final Skin TRACK_OFF = skin("track_off", 60, 28, 7, false);
+    public static final Skin KNOB = skin("knob", 44, 20, 5, false);
+    public static final Skin HUD = skin("hud", 84, 40, 5, false);
+    public static final Skin HUD_DOWN = skin("hud_down", 84, 40, 5, false);
+    public static final Skin FRAME_ACCENT = skin("frame_accent", 68, 32, 4, true);
+    public static final Skin FRAME_SOFT = skin("frame_soft", 68, 32, 4, true);
+    public static final Skin FRAME_WHITE = skin("frame_white", 68, 32, 4, true);
 
     private Ui() {
     }
 
-    /** Rysowanie w pikselach ekranu: W x H pikseli, f = ile pikseli ekranu to jedna jednostka GUI. */
-    public interface Drawer {
-        void draw(GuiGraphics graphics, int w, int h, float f);
+    private static void blit(GuiGraphics g, Skin s, int x, int y, int w, int h, int u, int v, int uw, int vh) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size());
     }
 
-    /** Maksymalna liczba "wirtualnych pikseli" na jednostke GUI (mniej = mniej elementow do narysowania = plynniej). */
-    private static final float MAX_DETAIL = 1.5f;
-
-    /** Przelicznik: wirtualne piksele na jedna jednostke biezacego ukladu (skala GUI * skala elementu, z limitem). */
-    private static float factor(GuiGraphics graphics, float cap) {
-        double gui = Minecraft.getInstance().getWindow().getGuiScale();
-        float f = (float) (gui * Math.abs(graphics.pose().m00()));
-        return Math.max(0.5f, Math.min(cap, f));
-    }
-
-    /** Wykonuje rysowanie w wirtualnych pikselach w prostokacie (x, y, w, h) podanym w jednostkach GUI. */
-    public static void inPixels(GuiGraphics graphics, float x, float y, float w, float h, Drawer drawer) {
-        inPixels(graphics, x, y, w, h, MAX_DETAIL, drawer);
-    }
-
-    public static void inPixels(GuiGraphics graphics, float x, float y, float w, float h, float cap, Drawer drawer) {
-        float f = factor(graphics, cap);
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        graphics.pose().scale(1f / f, 1f / f);
-        drawer.draw(graphics, Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f)), f);
-        graphics.pose().popMatrix();
+    /** Rysuje zaokraglony ksztalt (obrazek skladany z 9 czesci) w prostokacie x, y, w, h. */
+    public static void draw9(GuiGraphics g, Skin s, int x, int y, int w, int h) {
+        int c = Math.min(s.units(), Math.min(w, h) / 2);
+        int k = s.corner();
+        int size = s.size();
+        int mid = size - 2 * k;
+        int far = size - k;
+        // rogi
+        blit(g, s, x, y, c, c, 0, 0, k, k);
+        blit(g, s, x + w - c, y, c, c, far, 0, k, k);
+        blit(g, s, x, y + h - c, c, c, 0, far, k, k);
+        blit(g, s, x + w - c, y + h - c, c, c, far, far, k, k);
+        // krawedzie
+        blit(g, s, x + c, y, w - 2 * c, c, k, 0, mid, k);
+        blit(g, s, x + c, y + h - c, w - 2 * c, c, k, far, mid, k);
+        blit(g, s, x, y + c, c, h - 2 * c, 0, k, k, mid);
+        blit(g, s, x + w - c, y + c, c, h - 2 * c, far, k, k, mid);
+        // srodek
+        if (!s.hollow()) {
+            blit(g, s, x + c, y + c, w - 2 * c, h - 2 * c, k, k, mid, mid);
+        }
     }
 
     public static boolean inRect(double mouseX, double mouseY, int x, int y, int w, int h) {
@@ -77,192 +109,25 @@ public final class Ui {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /** Mnozy przezroczystosc koloru ARGB przez wspolczynnik 0..1. */
-    public static int scaleAlpha(int color, float k) {
-        int a = Math.round(((color >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, k)));
-        return (a << 24) | (color & 0xFFFFFF);
-    }
-
-    /** Pokrycie pikseli w lewym gornym rogu o promieniu r (wygladzony luk). */
-    private static float[][] corner(int r) {
-        return CORNERS.computeIfAbsent(r, radius -> {
-            float[][] cov = new float[radius][radius];
-            for (int dy = 0; dy < radius; dy++) {
-                for (int c = 0; c < radius; c++) {
-                    double dx = radius - c - 0.5;
-                    double ddy = radius - dy - 0.5;
-                    double d = Math.sqrt(dx * dx + ddy * ddy) - radius;
-                    cov[dy][c] = (float) Math.max(0.0, Math.min(1.0, 0.5 - d));
-                }
-            }
-            return cov;
-        });
-    }
-
-    /** Zaokraglony prostokat jednym kolorem (z wygladzonymi rogami). */
-    public static void roundRect(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
-        roundGradient(graphics, x, y, w, h, radius, color, color, true);
-    }
-
-    /** Jak roundRect, ale bez wygladzania rogow - rysuje duzo mniej elementow (do HUD w grze). */
-    public static void roundRectFast(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
-        roundGradient(graphics, x, y, w, h, radius, color, color, false);
-    }
-
-    /** Zaokraglony prostokat z pionowym gradientem. */
-    public static void roundGradient(GuiGraphics graphics, float x, float y, float w, float h, float radius,
-                                     int top, int bottom) {
-        roundGradient(graphics, x, y, w, h, radius, top, bottom, true);
-    }
-
-    private static void roundGradient(GuiGraphics graphics, float x, float y, float w, float h, float radius,
-                                      int top, int bottom, boolean aa) {
-        inPixels(graphics, x, y, w, h, (g, pw, ph, f) -> {
-            int r = Math.min(Math.round(radius * f), Math.min(pw, ph) / 2);
-            float[][] cov = r > 0 ? corner(r) : null;
-            int runStart = 0;
-            int curP = 0;
-            int curFull = 0;
-            int curQ = 0;
-            int curColor = 0;
-            for (int row = 0; row <= ph; row++) {
-                int p = 0;
-                int full = 0;
-                int q = 0;
-                int color = 0;
-                if (row < ph) {
-                    color = lerpColor(top, bottom, ph <= 1 ? 0f : Math.round(row * 24f / ph) / 24f);
-                    if (row < r || row >= ph - r) {
-                        float[] c = cov[row < r ? row : ph - 1 - row];
-                        full = r;
-                        for (int i = 0; i < r; i++) {
-                            if (c[i] >= (aa ? 0.99f : 0.5f)) {
-                                full = i;
-                                break;
-                            }
-                        }
-                        p = full;
-                        if (aa) {
-                            for (int i = 0; i < full; i++) {
-                                if (c[i] > 0.02f) {
-                                    p = i;
-                                    break;
-                                }
-                            }
-                            if (full > p) {
-                                float sum = 0f;
-                                for (int i = p; i < full; i++) {
-                                    sum += c[i];
-                                }
-                                q = Math.round(sum / (full - p) * 8f);
-                            }
-                        }
-                    }
-                }
-                boolean same = row < ph && p == curP && full == curFull && q == curQ
-                        && color == curColor;
-                if (row > 0 && (row == ph || !same)) {
-                    flushRow(g, pw, runStart, row, curP, curFull, curQ, curColor);
-                }
-                if (row == ph) {
-                    break;
-                }
-                if (row == 0 || !same) {
-                    runStart = row;
-                    curP = p;
-                    curFull = full;
-                    curQ = q;
-                    curColor = color;
-                }
-            }
-        });
-    }
-
-    private static void flushRow(GuiGraphics g, int pw, int y0, int y1, int p, int full, int q, int color) {
-        if (pw - full > full) {
-            g.fill(full, y0, pw - full, y1, color);
-        }
-        if (full > p && q > 0) {
-            int pc = scaleAlpha(color, q / 8f);
-            g.fill(p, y0, full, y1, pc);
-            g.fill(pw - full, y0, pw - p, y1, pc);
-        }
-    }
-
-    /** Zaokraglona ramka o grubosci ok. 1 jednostki. */
-    public static void roundOutline(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
-        inPixels(graphics, x, y, w, h, (g, pw, ph, f) -> {
-            int r = Math.min(Math.round(radius * f), Math.min(pw, ph) / 2);
-            int t = Math.max(1, Math.round(f * 0.75f));
-            // proste krawedzie
-            g.fill(r, 0, pw - r, t, color);
-            g.fill(r, ph - t, pw - r, ph, color);
-            g.fill(0, r, t, ph - r, color);
-            g.fill(pw - t, r, pw, ph - r, color);
-            if (r <= 0) {
-                return;
-            }
-            float[][] outer = corner(r);
-            int ri = r - t;
-            float[][] inner = ri > 0 ? corner(ri) : null;
-            for (int dy = 0; dy < r; dy++) {
-                int a = -1;
-                int b = -1;
-                float sum = 0f;
-                for (int c = 0; c < r; c++) {
-                    float co = outer[dy][c];
-                    float ci;
-                    if (c < t || dy < t) {
-                        ci = 0f;
-                    } else {
-                        int ic = c - t;
-                        int idy = dy - t;
-                        ci = (ri <= 0 || ic >= ri || idy >= ri) ? 1f : inner[idy][ic];
-                    }
-                    float ring = co - ci;
-                    if (ring > 0.05f) {
-                        if (a < 0) {
-                            a = c;
-                        }
-                        b = c + 1;
-                        sum += ring;
-                    }
-                }
-                if (a < 0) {
-                    continue;
-                }
-                int col = scaleAlpha(color, sum / (b - a));
-                g.fill(a, dy, b, dy + 1, col);
-                g.fill(pw - b, dy, pw - a, dy + 1, col);
-                g.fill(a, ph - 1 - dy, b, ph - dy, col);
-                g.fill(pw - b, ph - 1 - dy, pw - a, ph - dy, col);
-            }
-        });
-    }
-
-    /** Ramka (zaokraglona). */
+    /** Ramka wokol elementu (zaokraglona), kolor dobierany do najblizszego gotowego obrazka. */
     public static void outline(GuiGraphics graphics, int x, int y, int w, int h, int color) {
-        roundOutline(graphics, x, y, w, h, 4f, color);
+        Skin skin = color == Theme.ACCENT ? FRAME_ACCENT : (color == Theme.ACCENT_SOFT ? FRAME_SOFT : FRAME_WHITE);
+        draw9(graphics, skin, x, y, w, h);
     }
 
     /** Przycisk: zaokraglony prostokat z wysrodkowanym tekstem. */
     public static void button(GuiGraphics graphics, int x, int y, int w, int h, String label, boolean hovered) {
-        roundRect(graphics, x, y, w, h, 5f, hovered ? Theme.ACCENT_DARK : Theme.PANEL_LIGHT);
-        roundOutline(graphics, x, y, w, h, 5f, hovered ? Theme.ACCENT : Theme.ACCENT_DARK);
+        draw9(graphics, hovered ? BTN_HOVER : BTN, x, y, w, h);
+        draw9(graphics, hovered ? BTN_O_HOVER : BTN_O, x, y, w, h);
         Minecraft mc = Minecraft.getInstance();
         graphics.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2, y + (h - 8) / 2, Theme.TEXT);
     }
 
-    /** Przelacznik (pigulka z okraglym suwakiem). */
+    /** Przelacznik (pigulka z okraglym suwakiem); w = 40 i h = 14 to rozmiar, dla ktorego jest narysowany. */
     public static void toggle(GuiGraphics graphics, int x, int y, int w, int h, boolean on) {
-        roundRectFast(graphics, x, y, w, h, h / 2f, on ? Theme.ACCENT : Theme.OFF);
+        draw9(graphics, on ? TRACK_ON : TRACK_OFF, x, y, w, h);
         int knob = h - 4;
         int knobX = on ? x + w - knob - 2 : x + 2;
-        roundRectFast(graphics, knobX, y + 2, knob, knob, knob / 2f, Theme.TEXT);
-    }
-
-    /** Pionowy gradient na caly prostokat (bez zaokraglenia). */
-    public static void gradient(GuiGraphics graphics, int x, int y, int w, int h, int top, int bottom) {
-        roundGradient(graphics, x, y, w, h, 0f, top, bottom, false);
+        draw9(graphics, KNOB, knobX, y + 2, knob, knob);
     }
 }

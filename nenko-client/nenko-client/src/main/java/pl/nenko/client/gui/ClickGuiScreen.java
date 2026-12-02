@@ -115,8 +115,8 @@ public class ClickGuiScreen extends Screen {
         int py = panelY();
         int pw = panelW();
         int ph = panelH();
-        Ui.roundGradient(graphics, px, py, pw, ph, 12f, Theme.BG_TOP, Theme.BG_BOTTOM);
-        Ui.roundOutline(graphics, px, py, pw, ph, 12f, Theme.ACCENT_DARK);
+        Ui.draw9(graphics, Ui.PANEL, px, py, pw, ph);
+        Ui.draw9(graphics, Ui.PANEL_O, px, py, pw, ph);
 
         drawSidebar(graphics, mouseX, mouseY);
 
@@ -141,7 +141,7 @@ public class ClickGuiScreen extends Screen {
         int ph = panelH();
         int cx = px + SIDEBAR_W / 2;
 
-        Ui.roundRect(graphics, px + 5, py + 5, SIDEBAR_W - 7, ph - 10, 9f, Theme.SIDEBAR);
+        Ui.draw9(graphics, Ui.SIDEBAR, px + 5, py + 5, SIDEBAR_W - 7, ph - 10);
 
         // logo
         Ui.centeredText(graphics, "NENKO", cx, py + 10, 2.0f, Theme.ACCENT);
@@ -153,10 +153,10 @@ public class ClickGuiScreen extends Screen {
             boolean selected = i == tab;
             boolean hovered = Ui.inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, 20);
             if (selected || hovered) {
-                Ui.roundRect(graphics, px + 8, y, SIDEBAR_W - 18, 20, 6f, Theme.PANEL_HOVER);
+                Ui.draw9(graphics, Ui.TAB, px + 8, y, SIDEBAR_W - 18, 20);
             }
             if (selected) {
-                Ui.roundRect(graphics, px + 8, y + 4, 3, 12, 1.5f, Theme.ACCENT);
+                graphics.fill(px + 8, y + 4, px + 11, y + 16, Theme.ACCENT);
             }
             graphics.drawString(this.font, TABS[i], px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
         }
@@ -170,9 +170,9 @@ public class ClickGuiScreen extends Screen {
         boolean hovered = Ui.inRect(mouseX, mouseY, x, y, w, h);
         boolean on = module.isEnabled();
 
-        Ui.roundRect(graphics, x, y, w, h, 9f, hovered ? Theme.PANEL_HOVER : Theme.PANEL_LIGHT);
+        Ui.draw9(graphics, hovered ? Ui.TILE_HOVER : Ui.TILE, x, y, w, h);
         if (on || hovered) {
-            Ui.roundOutline(graphics, x, y, w, h, 9f, on ? Theme.ACCENT : Theme.ACCENT_SOFT);
+            Ui.draw9(graphics, on ? Ui.TILE_O_ON : Ui.TILE_O_HOVER, x, y, w, h);
         }
         if (!module.getSettings().isEmpty()) {
             // trzy kropki = ta funkcja ma ustawienia
