@@ -171,22 +171,43 @@ public final class Icons {
         if (!ICONS.containsKey(id)) {
             return;
         }
-        Ui.inPixels(graphics, x, y, size, size, (g, w, h, f) -> {
+        Ui.inPixels(graphics, x, y, size, size, 1.0f, (g, w, h, f) -> {
             int s = Math.min(w, h);
             float[] cov = raster(id, s);
-            for (int row = 0; row < s; row++) {
-                int start = 0;
-                int level = Math.round(cov[row * s] * 64f);
-                for (int col = 1; col <= s; col++) {
-                    int next = col < s ? Math.round(cov[row * s + col] * 64f) : -1;
-                    if (next != level) {
-                        if (level > 0) {
-                            g.fill(start, row, col, row + 1, Ui.scaleAlpha(color, level / 64f));
+            // otwarte prostokaty {start, end, poziom, y0}; identyczne w kolejnych wierszach lacza sie w jeden
+            List<int[]> open = new ArrayList<>();
+            for (int row = 0; row <= s; row++) {
+                List<int[]> next = new ArrayList<>();
+                if (row < s) {
+                    int start = 0;
+                    int level = Math.round(cov[row * s] * 4f);
+                    for (int col = 1; col <= s; col++) {
+                        int nl = col < s ? Math.round(cov[row * s + col] * 4f) : -1;
+                        if (nl != level) {
+                            if (level > 0) {
+                                int[] match = null;
+                                for (int[] o : open) {
+                                    if (o[0] == start && o[1] == col && o[2] == level) {
+                                        match = o;
+                                        break;
+                                    }
+                                }
+                                if (match != null) {
+                                    open.remove(match);
+                                    next.add(match);
+                                } else {
+                                    next.add(new int[]{start, col, level, row});
+                                }
+                            }
+                            start = col;
+                            level = nl;
                         }
-                        start = col;
-                        level = next;
                     }
                 }
+                for (int[] o : open) {
+                    g.fill(o[0], o[3], o[1], row, Ui.scaleAlpha(color, o[2] / 4f));
+                }
+                open = next;
             }
         });
     }
