@@ -11,7 +11,7 @@ import pl.nenko.client.module.impl.ZoomModule;
 /** Zoom: plynnie zmienia FOV zamiast przeskakiwac. */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true, require = 1)
     private void nenko$fov(Camera camera, float partialTick, boolean changingFov, CallbackInfoReturnable<Float> cir) {
         cir.setReturnValue(ZoomModule.modifyFov(cir.getReturnValue()));
     }

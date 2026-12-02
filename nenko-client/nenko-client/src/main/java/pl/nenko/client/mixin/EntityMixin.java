@@ -11,7 +11,7 @@ import pl.nenko.client.module.impl.FreelookModule;
 /** Freelook: podczas przytrzymania klawisza ruch myszki obraca kamera, a nie gracza. */
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-    @Inject(method = "turn", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "turn", at = @At("HEAD"), cancellable = true, require = 1)
     private void nenko$turn(double yRot, double xRot, CallbackInfo ci) {
         if ((Object) this == Minecraft.getInstance().player && FreelookModule.onTurn(yRot, xRot)) {
             ci.cancel();

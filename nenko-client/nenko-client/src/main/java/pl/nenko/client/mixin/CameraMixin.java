@@ -13,7 +13,7 @@ public abstract class CameraMixin {
     @ModifyArgs(
             method = "setup",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 0),
-            require = 0)
+            require = 1)
     private void nenko$rotation(Args args) {
         if (FreelookModule.isActive()) {
             args.set(0, FreelookModule.getYaw());
