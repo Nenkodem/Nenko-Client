@@ -15,6 +15,10 @@ import org.slf4j.LoggerFactory;
 import pl.nenko.client.gui.ClickGuiScreen;
 import pl.nenko.client.gui.HudEditorScreen;
 import pl.nenko.client.module.ModuleManager;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.input.v1.MouseEvents;
+import pl.nenko.client.module.impl.ZoomModule;
 
 public class NenkoClient implements ClientModInitializer {
     public static final String MOD_ID = "nenkoclient";
@@ -39,6 +43,14 @@ public class NenkoClient implements ClientModInitializer {
                 new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
         FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nenkoclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+
+        MouseEvents.ALLOW_MOUSE_SCROLL.register((client, amount) -> {
+    if (client.screen != null) {
+        return true;
+    }
+
+    return !ZoomModule.onScroll(amount);
+});
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_GUI_KEY.consumeClick()) {
