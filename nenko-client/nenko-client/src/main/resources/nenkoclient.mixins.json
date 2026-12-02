@@ -8,7 +8,7 @@
     "CameraMixin",
     "GameRendererMixin",
     "MouseHandlerMixin",
-    "EntityMixin"
+    "EntityTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 1
