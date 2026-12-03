@@ -40,8 +40,8 @@ public final class Ui {
     public static final Skin TRACK_ON = skin("track_on", 60, 28, 7, false);
     public static final Skin TRACK_OFF = skin("track_off", 60, 28, 7, false);
     public static final Skin KNOB = skin("knob", 44, 20, 5, false);
-    public static final Skin HUD = skin("hud", 84, 40, 5, false);
-    public static final Skin HUD_DOWN = skin("hud_down", 84, 40, 5, false);
+    public static final Skin HUD = skin("hud", 100, 48, 6, false);
+    public static final Skin HUD_DOWN = skin("hud_down", 100, 48, 6, false);
     public static final Skin FRAME_ACCENT = skin("frame_accent", 68, 32, 4, true);
     public static final Skin FRAME_SOFT = skin("frame_soft", 68, 32, 4, true);
     public static final Skin FRAME_WHITE = skin("frame_white", 68, 32, 4, true);
