@@ -49,9 +49,9 @@ public abstract class HudWidget extends Module {
         return scale;
     }
 
-    /** Ustawia skale (krok 0.25, zakres 0.5 - 4.0). */
+    /** Ustawia skale (krok 0.05, zakres 0.5 - 4.0). */
     public void setScale(float value) {
-        this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(value * 4f) / 4f));
+        this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(value * 20f) / 20f));
     }
 
     public int scaledWidth() {
