@@ -9,7 +9,7 @@ import pl.nenko.client.module.Module;
 import java.io.InputStream;
 
 /**
- * Saturacja jak w AppleSkin: obwodka wokol kazdego kawalka miesa na pasku glodu robi sie zlota
+ * Saturacja jak w AppleSkin: czarna obwodka wokol kazdego kawalka miesa na pasku glodu robi sie zlota
  * w tym stopniu, w jakim masz saturacje (kazda ikona = 2 punkty, polowa ikony = 1 punkt).
  * Ksztalt obwodki jest czytany z vanillowej ikony glodu, wiec pasuje takze do paczek zasobow.
  */
@@ -38,7 +38,7 @@ public class SaturationModule extends Module {
     }
 
     private static boolean[][] loadMask() {
-        boolean[][] mask = new boolean[ICON][ICON];
+        boolean[][] dark = new boolean[ICON][ICON];
         boolean loaded = false;
         try {
             Identifier id = Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
@@ -48,7 +48,11 @@ public class SaturationModule extends Module {
                     if (image.getWidth() == ICON && image.getHeight() == ICON) {
                         for (int y = 0; y < ICON; y++) {
                             for (int x = 0; x < ICON; x++) {
-                                mask[y][x] = (image.getPixel(x, y) >>> 24) > 0;
+                                int argb = image.getPixel(x, y);
+                                int alpha = argb >>> 24;
+                                // ciemny piksel (czarna obwodka); kolejnosc kanalow nie ma tu znaczenia
+                                int max = Math.max(argb & 0xFF, Math.max((argb >> 8) & 0xFF, (argb >> 16) & 0xFF));
+                                dark[y][x] = alpha > 0 && max < 90;
                             }
                         }
                         loaded = true;
@@ -58,14 +62,16 @@ public class SaturationModule extends Module {
         } catch (Exception ignored) {
             // uzyjemy ksztaltu awaryjnego
         }
-        if (!loaded) {
-            for (int y = 0; y < ICON; y++) {
-                for (int x = 0; x < ICON; x++) {
-                    mask[y][x] = FALLBACK[y].charAt(x) == '#';
-                }
+        if (loaded) {
+            return dark;
+        }
+        // awaryjnie: krawedz ksztaltu miesa
+        boolean[][] mask = new boolean[ICON][ICON];
+        for (int y = 0; y < ICON; y++) {
+            for (int x = 0; x < ICON; x++) {
+                mask[y][x] = FALLBACK[y].charAt(x) == '#';
             }
         }
-        // krawedz = piksel ksztaltu, ktory ma obok (gora/dol/lewo/prawo) pusty piksel lub brzeg ikony
         boolean[][] result = new boolean[ICON][ICON];
         for (int y = 0; y < ICON; y++) {
             for (int x = 0; x < ICON; x++) {
