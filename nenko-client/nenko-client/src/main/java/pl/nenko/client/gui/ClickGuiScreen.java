@@ -121,7 +121,7 @@ public class ClickGuiScreen extends Screen {
         drawSidebar(graphics, mouseX, mouseY);
 
         List<Module> list = visible();
-        Ui.text(graphics, TABS[tab], px + SIDEBAR_W + PAD, py + 14, 1.8f, Theme.TEXT);
+        Ui.text(graphics, TABS[tab], px + SIDEBAR_W + PAD, py + 12, 2.0f, Theme.TEXT);
 
         // animacja wejscia kafelkow (lekki wjazd z dolu)
         float t = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
@@ -181,7 +181,7 @@ public class ClickGuiScreen extends Screen {
 
         // nazwa na gorze (zmniejszana, jesli sie nie miesci)
         String name = module.getName();
-        float nameScale = Math.min(1.3f, (w - 8) / (float) this.font.width(name));
+        float nameScale = Math.min(1.0f, (w - 8) / (float) this.font.width(name));
         Ui.centeredText(graphics, name, x + w / 2, y + 9, nameScale, Theme.TEXT);
 
         // przelacznik na samym dole

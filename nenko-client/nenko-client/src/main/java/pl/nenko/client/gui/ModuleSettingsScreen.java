@@ -91,7 +91,7 @@ public class ModuleSettingsScreen extends Screen {
 
         // naglowek: ikona + nazwa
         Icons.draw(graphics, module.getId(), px + 14, py + 12, 22, Theme.ACCENT);
-        Ui.text(graphics, module.getName(), px + 42, py + 15, 1.5f, Theme.TEXT);
+        Ui.text(graphics, module.getName(), px + 42, py + 13, 2.0f, Theme.TEXT);
 
         // wiersz 0: wlaczenie funkcji
         drawRowLabel(graphics, "Enabled", 0);
