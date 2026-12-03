@@ -17,7 +17,7 @@ public class ComboWidget extends TextWidget {
     private static ComboWidget instance;
 
     public ComboWidget(int x, int y) {
-        super("combo", "Combo", true, x, y, ComboWidget::label);
+        super("combo", "Combo", false, x, y, ComboWidget::label);
         instance = this;
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             ComboWidget self = instance;
