@@ -50,21 +50,13 @@ public class SaturationModule extends Module {
 
     private static SaturationModule instance;
 
-    private final BoolSetting barOutline;
-    private final BoolSetting heldHunger;
-    private final BoolSetting heldSaturation;
-    private final BoolSetting heldText;
-    private final BoolSetting tipHunger;
-    private final BoolSetting tipHeal;
+    private final BoolSetting heldPreview;
+    private final BoolSetting tooltip;
 
     public SaturationModule() {
         super("saturation", "Saturation", true);
-        barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
-        heldHunger = addSetting(new BoolSetting("heldhunger", "Held: hunger preview", true));
-        heldSaturation = addSetting(new BoolSetting("heldsat", "Held: saturation preview", true));
-        heldText = addSetting(new BoolSetting("heldtext", "Held: text above bar", true));
-        tipHunger = addSetting(new BoolSetting("tiphunger", "Tooltip: hunger + saturation", true));
-        tipHeal = addSetting(new BoolSetting("tipheal", "Tooltip: HP heal", true));
+        heldPreview = addSetting(new BoolSetting("held", "Held food preview", true));
+        tooltip = addSetting(new BoolSetting("tooltip", "Tooltip info", true));
         instance = this;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
@@ -143,7 +135,7 @@ public class SaturationModule extends Module {
 
     /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
     public void render(GuiGraphics graphics) {
-        if (!barOutline.get() || !hungerBarVisible()) {
+        if (!hungerBarVisible()) {
             return;
         }
         drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), GOLD);
@@ -199,29 +191,23 @@ public class SaturationModule extends Module {
     }
 
     private void onTooltip(ItemStack stack, java.util.List<Component> lines) {
-        if (!isEnabled() || lines.isEmpty() || !(tipHunger.get() || tipHeal.get())) {
+        if (!isEnabled() || !tooltip.get() || lines.isEmpty()) {
             return;
         }
         FoodProperties food = foodOf(stack);
         if (food == null) {
             return;
         }
-        int at = 1;
-        if (tipHunger.get()) {
-            lines.add(at++, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +"
-                    + num(food.saturation())).withStyle(ChatFormatting.GOLD));
-        }
-        if (tipHeal.get()) {
-            lines.add(at, Component.literal("Heals about " + num(healEstimate(food)) + " HP")
-                    .withStyle(ChatFormatting.RED));
-        }
+        lines.add(1, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +" + num(food.saturation()))
+                .withStyle(ChatFormatting.GOLD));
+        lines.add(2, Component.literal("Heals about " + num(healEstimate(food)) + " HP")
+                .withStyle(ChatFormatting.RED));
     }
 
     /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
     public static void renderHeld(GuiGraphics graphics) {
         SaturationModule self = instance;
-        if (self == null || !self.isEnabled() || !hungerBarVisible()
-                || !(self.heldHunger.get() || self.heldSaturation.get() || self.heldText.get())) {
+        if (self == null || !self.isEnabled() || !self.heldPreview.get() || !hungerBarVisible()) {
             return;
         }
         FoodProperties food = foodOf(mc.player.getMainHandItem());
@@ -242,7 +228,7 @@ public class SaturationModule extends Module {
         int top = graphics.guiHeight() - 39;
 
         // migajace miesko: ikony, ktore dojda po zjedzeniu (od aktualnego poziomu do nowego)
-        if (self.heldHunger.get() && pulse > 0.45f) {
+        if (pulse > 0.45f) {
             for (int point = level; point < newLevel; point += 2) {
                 int i = point / 2;
                 int x = right - i * ICON_STEP - ICON;
@@ -250,16 +236,12 @@ public class SaturationModule extends Module {
             }
         }
         // saturacja po zjedzeniu: jasnozolta obwodka (pod aktualna, zlota)
-        if (self.heldSaturation.get()) {
-            drawOutline(graphics, newSaturation, PREVIEW_GOLD);
-            drawOutline(graphics, saturation, 0xFFFFC832);
-        }
+        drawOutline(graphics, newSaturation, PREVIEW_GOLD);
+        drawOutline(graphics, saturation, 0xFFFFC832);
 
         // tekst nad paskiem: ile da miesek, saturacji i zdrowia
         String text = "+" + num(food.nutrition()) + "  +" + num(food.saturation()) + " sat  ~" + num(healEstimate(food))
                 + " HP";
-        if (self.heldText.get()) {
-            graphics.drawString(mc.font, text, right - mc.font.width(text), top - 12, 0xFFFFE680);
-        }
+        graphics.drawString(mc.font, text, right - mc.font.width(text), top - 12, 0xFFFFE680);
     }
 }
