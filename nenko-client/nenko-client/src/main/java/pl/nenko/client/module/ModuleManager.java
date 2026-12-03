@@ -8,7 +8,6 @@ import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
 import pl.nenko.client.module.impl.FullbrightModule;
 import pl.nenko.client.module.impl.KeystrokesWidget;
-import pl.nenko.client.module.impl.FoodInfoModule;
 import pl.nenko.client.module.impl.NametagModule;
 import pl.nenko.client.module.impl.SaturationModule;
 import pl.nenko.client.module.impl.TextWidget;
@@ -39,7 +38,6 @@ public class ModuleManager {
         add(new FullbrightModule());
         add(new SaturationModule());
         add(new NametagModule());
-        add(new FoodInfoModule());
     }
 
     private void add(Module module) {
@@ -84,7 +82,7 @@ public class ModuleManager {
                 tnt.renderWorld(graphics);
             }
         }
-        FoodInfoModule.renderHeld(graphics);
+        SaturationModule.renderHeld(graphics);
         for (Module module : modules) {
             if (module instanceof SaturationModule saturation && saturation.isEnabled()) {
                 saturation.render(graphics);
