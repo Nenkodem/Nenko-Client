@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 import net.minecraft.world.entity.item.PrimedTnt;
 import pl.nenko.client.Theme;
+import pl.nenko.client.gui.Ui;
 
 import java.util.List;
 import java.util.Locale;
@@ -128,7 +129,7 @@ public class TntTimerWidget extends TextWidget {
         double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
         double aspect = (double) w / h;
         float partial = partialTick;
-        float size = Math.max(0.5f, getScale() / 2.0f);
+        float size = Math.max(0.75f, getScale() * 0.9f);
 
         for (PrimedTnt tnt : list) {
             Vec3 pos = tnt.getPosition(partial);
@@ -152,9 +153,7 @@ public class TntTimerWidget extends TextWidget {
             graphics.pose().pushMatrix();
             graphics.pose().translate(sx, sy2);
             graphics.pose().scale(size, size);
-            graphics.fill(-tw / 2 - 3, -2, tw / 2 + 4, 10, Theme.PANEL);
-            graphics.fill(-tw / 2 - 3, 10, tw / 2 + 4, 11, color);
-            graphics.drawString(mc.font, text, -tw / 2, 0, color);
+            graphics.drawString(mc.font, text, -tw / 2, -4, color);
             graphics.pose().popMatrix();
         }
     }
