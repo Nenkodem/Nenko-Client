@@ -3,8 +3,10 @@ package pl.nenko.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
@@ -14,11 +16,14 @@ import java.util.List;
 
 /**
  * Edytor HUD: kliknij element, zeby go wybrac, i przeciagnij w dowolne miejsce.
- * Na gorze mozna zmienic skale wybranego elementu (kazdy ma wlasna). Esc zamyka edytor.
+ * Wybrany element ma w rogach uchwyty - przeciagnij rog, zeby plynnie zmienic jego rozmiar
+ * (przeciwlegly rog stoi w miejscu, tak jak przy zmianie rozmiaru zdjecia).
+ * Backspace albo X wylacza wybrany element (jego miejsce i rozmiar zostaja zapamietane). Esc zamyka edytor.
  */
 public class HudEditorScreen extends Screen {
-    private static final int BTN_W = 18;
-    private static final int BTN_H = 20;
+    /** Rozmiar uchwytu w rogu i promien, w jakim mozna go zlapac. */
+    private static final int HANDLE = 8;
+    private static final int GRAB = 7;
     private static final int DONE_W = 100;
     private static final int DONE_H = 20;
 
@@ -26,6 +31,11 @@ public class HudEditorScreen extends Screen {
     private HudWidget dragging;
     private int grabDx;
     private int grabDy;
+    /** Zmiana rozmiaru: ktory rog jest ciagniety (0 = lewy gorny, 1 = prawy gorny, 2 = lewy dolny, 3 = prawy dolny). */
+    private HudWidget resizing;
+    private int corner;
+    private int anchorX;
+    private int anchorY;
 
     public HudEditorScreen() {
         super(Component.literal("HUD editor"));
@@ -35,19 +45,39 @@ public class HudEditorScreen extends Screen {
         if (selected == null) {
             return "";
         }
-        return selected.getName() + "  " + selected.getScale() + "x";
+        return selected.getName() + "  " + String.format(java.util.Locale.ROOT, "%.2f", selected.getScale()) + "x";
     }
 
-    private int labelWidth() {
-        return Minecraft.getInstance().font.width(selectedLabel());
+    /** Pozycja rogu elementu: 0 = lewy gorny, 1 = prawy gorny, 2 = lewy dolny, 3 = prawy dolny. */
+    private static int cornerX(HudWidget w, int c) {
+        return (c & 1) == 0 ? w.getX() : w.getX() + w.scaledWidth();
     }
 
-    private int minusX() {
-        return this.width / 2 - labelWidth() / 2 - BTN_W - 6;
+    private static int cornerY(HudWidget w, int c) {
+        return (c & 2) == 0 ? w.getY() : w.getY() + w.scaledHeight();
     }
 
-    private int plusX() {
-        return this.width / 2 + labelWidth() / 2 + 6;
+    /** Ktory rog wybranego elementu jest pod kursorem (-1 = zaden). */
+    private int cornerAt(double mx, double my) {
+        if (selected == null) {
+            return -1;
+        }
+        for (int c = 0; c < 4; c++) {
+            if (Math.abs(mx - cornerX(selected, c)) <= GRAB && Math.abs(my - cornerY(selected, c)) <= GRAB) {
+                return c;
+            }
+        }
+        return -1;
+    }
+
+    /** Plynna zmiana rozmiaru: skala wynika z odleglosci kursora od przeciwleglego rogu. */
+    private void resizeTo(int mouseX, int mouseY) {
+        float sx = Math.abs(mouseX - anchorX) / (float) resizing.getWidth();
+        float sy = Math.abs(mouseY - anchorY) / (float) resizing.getHeight();
+        resizing.setScale((sx + sy) / 2f);
+        int x = (corner & 1) == 0 ? anchorX - resizing.scaledWidth() : anchorX;
+        int y = (corner & 2) == 0 ? anchorY - resizing.scaledHeight() : anchorY;
+        resizing.setPosition(x, y);
     }
 
     private int doneX() {
@@ -62,8 +92,10 @@ public class HudEditorScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0x55000000);
 
-        // przeciaganie wybranego elementu
-        if (dragging != null) {
+        // zmiana rozmiaru albo przeciaganie wybranego elementu
+        if (resizing != null) {
+            resizeTo(mouseX, mouseY);
+        } else if (dragging != null) {
             dragging.setPosition(mouseX - grabDx, mouseY - grabDy);
         }
 
@@ -79,15 +111,21 @@ public class HudEditorScreen extends Screen {
                     widget == selected ? Theme.ACCENT : (hot ? Theme.ACCENT_SOFT : 0x66FFFFFF));
         }
 
-        // pasek na gorze: skala wybranego elementu
+        // uchwyty w rogach wybranego elementu
+        if (selected != null && selected.isEnabled()) {
+            for (int c = 0; c < 4; c++) {
+                Ui.draw9(graphics, Ui.KNOB, cornerX(selected, c) - HANDLE / 2, cornerY(selected, c) - HANDLE / 2,
+                        HANDLE, HANDLE);
+            }
+        }
+
+        // pasek na gorze: nazwa i skala wybranego elementu
         if (selected != null) {
             Ui.centeredText(graphics, selectedLabel(), this.width / 2, 12, 1.0f, Theme.TEXT);
-            Ui.button(graphics, minusX(), 6, BTN_W, BTN_H, "-", Ui.inRect(mouseX, mouseY, minusX(), 6, BTN_W, BTN_H));
-            Ui.button(graphics, plusX(), 6, BTN_W, BTN_H, "+", Ui.inRect(mouseX, mouseY, plusX(), 6, BTN_W, BTN_H));
         } else {
             Ui.centeredText(graphics, "Click an element to select it", this.width / 2, 12, 1.0f, Theme.TEXT);
         }
-        Ui.centeredText(graphics, "Drag to move", this.width / 2, 34, 1.0f, Theme.MUTED);
+        Ui.centeredText(graphics, "Drag to move  -  drag a corner to resize  -  Backspace / X to turn off", this.width / 2, 34, 1.0f, Theme.MUTED);
 
         Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, "Done",
                 Ui.inRect(mouseX, mouseY, doneX(), doneY(), DONE_W, DONE_H));
@@ -101,18 +139,14 @@ public class HudEditorScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
-        // przyciski skali wybranego elementu
-        if (selected != null) {
-            if (Ui.inRect(mx, my, minusX(), 6, BTN_W, BTN_H)) {
-                selected.setScale(selected.getScale() - 0.25f);
-                NenkoConfig.save(NenkoClient.MODULES);
-                return true;
-            }
-            if (Ui.inRect(mx, my, plusX(), 6, BTN_W, BTN_H)) {
-                selected.setScale(selected.getScale() + 0.25f);
-                NenkoConfig.save(NenkoClient.MODULES);
-                return true;
-            }
+        // uchwyt w rogu wybranego elementu: zaczynamy zmiane rozmiaru
+        int grabbed = cornerAt(mx, my);
+        if (grabbed >= 0) {
+            resizing = selected;
+            corner = grabbed;
+            anchorX = cornerX(selected, 3 - grabbed);
+            anchorY = cornerY(selected, 3 - grabbed);
+            return true;
         }
 
         // Done: wracamy do menu
@@ -141,8 +175,25 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(KeyEvent event) {
+        int code = event.key();
+        if (selected != null && (code == GLFW.GLFW_KEY_BACKSPACE || code == GLFW.GLFW_KEY_X
+                || code == GLFW.GLFW_KEY_DELETE)) {
+            // wylaczamy element; pozycja i skala zostaja w configu, wiec po ponownym wlaczeniu wroci na swoje miejsce
+            selected.setEnabled(false);
+            selected = null;
+            dragging = null;
+            resizing = null;
+            NenkoConfig.save(NenkoClient.MODULES);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (dragging != null) {
+        if (resizing != null || dragging != null) {
+            resizing = null;
             dragging = null;
             NenkoConfig.save(NenkoClient.MODULES);
             return true;
