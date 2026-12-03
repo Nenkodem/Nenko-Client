@@ -11,7 +11,7 @@ public class CpsWidget extends TextWidget {
     private static boolean wasLeftDown;
 
     public CpsWidget(int x, int y) {
-        super("cps", "CPS", true, x, y, CpsWidget::label);
+        super("cps", "CPS", false, x, y, CpsWidget::label);
     }
 
     private static int cps() {
