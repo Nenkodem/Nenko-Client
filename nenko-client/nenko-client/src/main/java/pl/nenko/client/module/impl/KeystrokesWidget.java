@@ -2,6 +2,7 @@ package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
 import pl.nenko.client.Theme;
+import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.HudWidget;
 
 /** Pokazuje W A S D, LMB, RMB i spacje. */
@@ -12,7 +13,7 @@ public class KeystrokesWidget extends HudWidget {
     private static final int HEIGHT = KEY * 4 + GAP * 3;
 
     public KeystrokesWidget(int x, int y) {
-        super("keystrokes", "Keystrokes", true, x, y, 1.5f);
+        super("keystrokes", "Keystrokes", false, x, y, 1.5f);
     }
 
     @Override
@@ -26,8 +27,7 @@ public class KeystrokesWidget extends HudWidget {
     }
 
     private void key(GuiGraphics graphics, int x, int y, int width, String label, boolean down) {
-        graphics.fill(x, y, x + width, y + KEY, down ? Theme.ACCENT_SOFT : Theme.PANEL);
-        graphics.fill(x, y, x + width, y + 1, Theme.ACCENT);
+        Ui.draw9(graphics, down ? Ui.HUD_DOWN : Ui.HUD, x, y, width, KEY);
         int textX = x + (width - mc.font.width(label)) / 2;
         graphics.drawString(mc.font, label, textX, y + (KEY - 8) / 2, Theme.TEXT);
     }
