@@ -1,14 +1,9 @@
 package pl.nenko.client.module.impl;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.waypoints.TrackedWaypoint;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.PrimedTnt;
-import pl.nenko.client.Theme;
-import pl.nenko.client.gui.Ui;
 
 import java.util.List;
 import java.util.Locale;
@@ -18,15 +13,18 @@ import java.util.Locale;
  * Kolor zmienia sie plynnie z zielonego na czerwony, im blizej wybuchu.
  */
 public class TntTimerWidget extends TextWidget {
-    private static final double RANGE = 64.0;
+    private static final double RANGE = 16.0;
     /** Domyslny lont TNT w tickach (4 sekundy). */
     private static final float FULL_FUSE = 80f;
 
     private static final int GREEN = 0xFF2ECC71;
     private static final int RED = 0xFFE74C3C;
 
+    private static TntTimerWidget instance;
+
     public TntTimerWidget(int x, int y) {
         super("tnt", "TNT", true, x, y, TntTimerWidget::label);
+        instance = this;
     }
 
     private static List<PrimedTnt> nearby() {
@@ -82,79 +80,24 @@ public class TntTimerWidget extends TextWidget {
         return getColor();
     }
 
-    /** Na HUD w grze nie rysujemy stalego okienka - licznik pojawia sie nad TNT (renderWorld). */
+    /** Na HUD nie rysujemy okienka - licznik jest nametagiem przy samym TNT (EntityRendererMixin). */
     @Override
     public boolean shouldRender() {
         return false;
     }
 
-    /** Rysuje licznik nad kazdym odpalonym TNT (rzutuje pozycje TNT ze swiata na ekran). */
-    public void renderWorld(GuiGraphics graphics) {
-        List<PrimedTnt> list = nearby();
-        if (list.isEmpty()) {
-            return;
+    /**
+     * Napis dla TNT jako prawdziwy nametag w swiecie (uzywany przez EntityRendererMixin):
+     * jest przyczepiony do TNT i vanilla sama go skaluje z odlegloscia. null = nie pokazuj.
+     */
+    public static Component tagFor(Entity entity, double distanceSq) {
+        TntTimerWidget self = instance;
+        if (self == null || !self.isEnabled() || !(entity instanceof PrimedTnt tnt) || distanceSq > RANGE * RANGE) {
+            return null;
         }
-        Minecraft mc = Minecraft.getInstance();
-        Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 cam = camera instanceof TrackedWaypoint.Camera tracked
-                ? tracked.position()
-                : mc.player.getEyePosition();
-        float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float camYaw;
-        float camPitch;
-        if (FreelookModule.isActive()) {
-            camYaw = FreelookModule.getYaw();
-            camPitch = FreelookModule.getPitch();
-        } else {
-            camYaw = mc.player.getViewYRot(partialTick);
-            camPitch = mc.player.getViewXRot(partialTick);
-            if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
-                camYaw += 180.0f;
-                camPitch = -camPitch;
-            }
-        }
-        double yaw = Math.toRadians(camYaw);
-        double pitch = Math.toRadians(camPitch);
-        double cy = Math.cos(yaw);
-        double sy = Math.sin(yaw);
-        double cp = Math.cos(pitch);
-        double sp = Math.sin(pitch);
-        // wektory kamery: do przodu, w prawo, w gore
-        double fx = -sy * cp, fy = -sp, fz = cy * cp;
-        double rx = -cy, ry = 0, rz = -sy;
-        double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
-
-        int w = graphics.guiWidth();
-        int h = graphics.guiHeight();
-        double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
-        double aspect = (double) w / h;
-        float partial = partialTick;
-        float size = Math.max(0.75f, getScale() * 0.9f);
-
-        for (PrimedTnt tnt : list) {
-            Vec3 pos = tnt.getPosition(partial);
-            double dx = pos.x - cam.x;
-            double dy = pos.y + tnt.getBbHeight() + 0.5 - cam.y;
-            double dz = pos.z - cam.z;
-            double z = dx * fx + dy * fy + dz * fz;
-            if (z < 0.1) {
-                continue; // za plecami
-            }
-            double x = dx * rx + dy * ry + dz * rz;
-            double y = dx * ux + dy * uy + dz * uz;
-            float sx = (float) (w / 2.0 * (1.0 + x / (z * tanHalf * aspect)));
-            float sy2 = (float) (h / 2.0 * (1.0 - y / (z * tanHalf)));
-
-            int fuse = Math.max(0, tnt.getFuse());
-            String text = String.format(Locale.ROOT, "%.1fs", fuse / 20.0);
-            int color = lerp(GREEN, RED, 1f - Math.min(1f, fuse / FULL_FUSE));
-            int tw = mc.font.width(text);
-
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(sx, sy2);
-            graphics.pose().scale(size, size);
-            graphics.drawString(mc.font, text, -tw / 2, -4, color);
-            graphics.pose().popMatrix();
-        }
+        int fuse = Math.max(0, tnt.getFuse());
+        int color = lerp(GREEN, RED, 1f - Math.min(1f, fuse / FULL_FUSE));
+        return Component.literal(String.format(Locale.ROOT, "%.1fs", fuse / 20.0))
+                .withStyle(style -> style.withColor(color & 0xFFFFFF));
     }
 }
