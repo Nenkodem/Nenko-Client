@@ -22,6 +22,13 @@
       "chars": [""]
     },
     {
+      "type": "bitmap",
+      "file": "nenkoclient:font/sat_icons.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": ["\ue004\ue005"]
+    },
+    {
       "type": "space",
       "advances": {
         "": -10
