@@ -49,7 +49,6 @@ public class SaturationModule extends Module {
 
     private static final Identifier FOOD_FULL =
             Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
-    private static final int PREVIEW_GOLD = 0xFFFFE680;
 
     /** Czcionka z ikonami miesa (hunger) i saturacji: assets/nenkoclient/font/icons.json. */
     private static final Style ICON_STYLE = Style.EMPTY
@@ -59,15 +58,13 @@ public class SaturationModule extends Module {
     private static SaturationModule instance;
 
     private final BoolSetting barOutline;
-    private final BoolSetting heldHunger;
-    private final BoolSetting heldSaturation;
+    private final BoolSetting heldPreview;
     private final BoolSetting tooltip;
 
     public SaturationModule() {
         super("saturation", "Saturation", true);
         barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
-        heldHunger = addSetting(new BoolSetting("heldhunger", "Held: hunger preview", true));
-        heldSaturation = addSetting(new BoolSetting("heldsat", "Held: saturation preview", true));
+        heldPreview = addSetting(new BoolSetting("held", "Held food preview", true));
         tooltip = addSetting(new BoolSetting("tooltip", "Tooltip: hunger + saturation", true));
         instance = this;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
@@ -235,8 +232,7 @@ public class SaturationModule extends Module {
     /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
     public static void renderHeld(GuiGraphics graphics) {
         SaturationModule self = instance;
-        if (self == null || !self.isEnabled() || !hungerBarVisible()
-                || !(self.heldHunger.get() || self.heldSaturation.get())) {
+        if (self == null || !self.isEnabled() || !self.heldPreview.get() || !hungerBarVisible()) {
             return;
         }
         FoodProperties food = foodOf(mc.player.getMainHandItem());
@@ -248,32 +244,32 @@ public class SaturationModule extends Module {
         }
 
         int level = mc.player.getFoodData().getFoodLevel();
-        if (level >= 20) {
-            return; // pelny glod - nic nie miga
-        }
         float saturation = mc.player.getFoodData().getSaturationLevel();
         int newLevel = Math.min(20, level + food.nutrition());
         float newSaturation = Math.min((float) newLevel, saturation + food.saturation());
-
-        // wolne miganie: ok. 0,6 s widoczne, 0,6 s ukryte
-        if ((System.currentTimeMillis() / 600) % 2 != 0) {
-            return;
+        boolean hungerGain = newLevel > level;
+        boolean saturationGain = newSaturation > saturation;
+        if (!hungerGain && !saturationGain) {
+            return; // nic by sie nie zmienilo
         }
+
+        // plynne pulsowanie: przezroczystosc faluje miedzy ok. 10% a 60% (okres ok. 1,6 s)
+        double wave = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 1600.0 * Math.PI * 2.0);
+        int alpha = (int) (255 * (0.10 + 0.50 * wave));
         int right = graphics.guiWidth() / 2 + 91;
         int top = graphics.guiHeight() - 39;
 
-        // miesko, ktore dojdzie po zjedzeniu (od aktualnego poziomu do nowego)
-        if (self.heldHunger.get()) {
+        // miesko, ktore dojdzie po zjedzeniu (od aktualnego poziomu do nowego), polprzezroczyste
+        if (hungerGain) {
+            int tint = (alpha << 24) | 0xFFFFFF;
             for (int point = level; point < newLevel; point += 2) {
-                int i = point / 2;
-                int x = right - i * ICON_STEP - ICON;
-                graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_FULL, x, top, 0f, 0f, ICON, ICON, ICON, ICON);
+                int x = right - (point / 2) * ICON_STEP - ICON;
+                graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_FULL, x, top, 0f, 0f, ICON, ICON, ICON, ICON, tint);
             }
         }
-        // saturacja po zjedzeniu: jasnozolta obwodka (pod aktualna, zlota)
-        if (self.heldSaturation.get()) {
-            drawOutline(graphics, newSaturation, PREVIEW_GOLD);
-            drawOutline(graphics, saturation, GOLD);
+        // saturacja po zjedzeniu: polprzezroczysta zlota obwodka (aktualna, pelna, rysuje sie potem na wierzchu)
+        if (saturationGain) {
+            drawOutline(graphics, newSaturation, (alpha << 24) | 0xFFE680);
         }
     }
 }
