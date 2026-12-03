@@ -77,8 +77,9 @@ public class ArmorHudWidget extends HudWidget {
     protected void drawContent(GuiGraphics graphics) {
         for (int i = 0; i < SLOTS.length; i++) {
             int slotX = i * CELL;
-            // pierwsze okienko hotbaru (22x22 z ramka) - rysowane obok siebie tak jak w grze
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, slotX, 0, 0f, 0f, 22, 22, 22, 22, 182, 22);
+            // ostatnie okienko bierzemy z prawego konca hotbaru (z zamykajaca ramka), pozostale z lewego
+            float u = i == SLOTS.length - 1 ? 160f : 0f;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, slotX, 0, u, 0f, 22, 22, 22, 22, 182, 22);
         }
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(SLOTS[i]);
