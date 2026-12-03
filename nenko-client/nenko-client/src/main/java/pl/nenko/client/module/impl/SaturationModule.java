@@ -50,13 +50,17 @@ public class SaturationModule extends Module {
 
     private static SaturationModule instance;
 
-    private final BoolSetting heldPreview;
+    private final BoolSetting barOutline;
+    private final BoolSetting heldHunger;
+    private final BoolSetting heldSaturation;
     private final BoolSetting tooltip;
 
     public SaturationModule() {
         super("saturation", "Saturation", true);
-        heldPreview = addSetting(new BoolSetting("held", "Held food preview", true));
-        tooltip = addSetting(new BoolSetting("tooltip", "Tooltip info", true));
+        barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
+        heldHunger = addSetting(new BoolSetting("heldhunger", "Held: hunger preview", true));
+        heldSaturation = addSetting(new BoolSetting("heldsat", "Held: saturation preview", true));
+        tooltip = addSetting(new BoolSetting("tooltip", "Tooltip: hunger + saturation", true));
         instance = this;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
@@ -135,7 +139,7 @@ public class SaturationModule extends Module {
 
     /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
     public void render(GuiGraphics graphics) {
-        if (!hungerBarVisible()) {
+        if (!barOutline.get() || !hungerBarVisible()) {
             return;
         }
         drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), GOLD);
@@ -180,11 +184,6 @@ public class SaturationModule extends Module {
         return stack == null || stack.isEmpty() ? null : stack.get(DataComponents.FOOD);
     }
 
-    /** Szacunek leczenia: 6 punktow wyczerpania = 1 HP, 4 punkty wyczerpania = 1 punkt glodu/saturacji. */
-    private static float healEstimate(FoodProperties food) {
-        return (food.nutrition() + food.saturation()) / 1.5f;
-    }
-
     private static String num(float value) {
         String s = String.format(Locale.ROOT, "%.1f", value);
         return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
@@ -198,16 +197,16 @@ public class SaturationModule extends Module {
         if (food == null) {
             return;
         }
-        lines.add(1, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +" + num(food.saturation()))
-                .withStyle(ChatFormatting.GOLD));
-        lines.add(2, Component.literal("Heals about " + num(healEstimate(food)) + " HP")
-                .withStyle(ChatFormatting.RED));
+        lines.add(1, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +"
+                + num(food.saturation())).withStyle(ChatFormatting.GOLD));
+    }
     }
 
     /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
     public static void renderHeld(GuiGraphics graphics) {
         SaturationModule self = instance;
-        if (self == null || !self.isEnabled() || !self.heldPreview.get() || !hungerBarVisible()) {
+        if (self == null || !self.isEnabled() || !hungerBarVisible()
+                || !(self.heldHunger.get() || self.heldSaturation.get())) {
             return;
         }
         FoodProperties food = foodOf(mc.player.getMainHandItem());
@@ -219,16 +218,22 @@ public class SaturationModule extends Module {
         }
 
         int level = mc.player.getFoodData().getFoodLevel();
+        if (level >= 20) {
+            return; // pelny glod - nic nie miga
+        }
         float saturation = mc.player.getFoodData().getSaturationLevel();
         int newLevel = Math.min(20, level + food.nutrition());
         float newSaturation = Math.min((float) newLevel, saturation + food.saturation());
 
-        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 160.0);
+        // wolne miganie: ok. 0,6 s widoczne, 0,6 s ukryte
+        if ((System.currentTimeMillis() / 600) % 2 != 0) {
+            return;
+        }
         int right = graphics.guiWidth() / 2 + 91;
         int top = graphics.guiHeight() - 39;
 
-        // migajace miesko: ikony, ktore dojda po zjedzeniu (od aktualnego poziomu do nowego)
-        if (pulse > 0.45f) {
+        // miesko, ktore dojdzie po zjedzeniu (od aktualnego poziomu do nowego)
+        if (self.heldHunger.get()) {
             for (int point = level; point < newLevel; point += 2) {
                 int i = point / 2;
                 int x = right - i * ICON_STEP - ICON;
@@ -236,12 +241,9 @@ public class SaturationModule extends Module {
             }
         }
         // saturacja po zjedzeniu: jasnozolta obwodka (pod aktualna, zlota)
-        drawOutline(graphics, newSaturation, PREVIEW_GOLD);
-        drawOutline(graphics, saturation, 0xFFFFC832);
-
-        // tekst nad paskiem: ile da miesek, saturacji i zdrowia
-        String text = "+" + num(food.nutrition()) + "  +" + num(food.saturation()) + " sat  ~" + num(healEstimate(food))
-                + " HP";
-        graphics.drawString(mc.font, text, right - mc.font.width(text), top - 12, 0xFFFFE680);
+        if (self.heldSaturation.get()) {
+            drawOutline(graphics, newSaturation, PREVIEW_GOLD);
+            drawOutline(graphics, saturation, GOLD);
+        }
     }
 }
