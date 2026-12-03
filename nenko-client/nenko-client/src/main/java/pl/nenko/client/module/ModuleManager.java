@@ -78,9 +78,7 @@ public class ModuleManager {
             if (widget.isEnabled() && widget.shouldRender()) {
                 widget.draw(graphics);
             }
-            if (widget instanceof TntTimerWidget tnt && tnt.isEnabled()) {
-                tnt.renderWorld(graphics);
-            }
+
         }
         SaturationModule.renderHeld(graphics);
         for (Module module : modules) {
