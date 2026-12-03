@@ -9,7 +9,8 @@
     "GameRendererMixin",
     "MouseHandlerMixin",
     "EntityTurnMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "EntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
