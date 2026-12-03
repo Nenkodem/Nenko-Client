@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +18,7 @@ import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.Module;
 
 import java.io.InputStream;
+import java.util.Locale;
 
 /**
  * Saturacja jak w AppleSkin: czarna obwodka wokol kazdego kawalka miesa na pasku glodu robi sie zlota
@@ -47,9 +50,11 @@ public class SaturationModule extends Module {
     private static final Identifier FOOD_FULL =
             Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
     private static final int PREVIEW_GOLD = 0xFFFFE680;
-    private static final Identifier FOOD_ICON_FONT =
-            Identifier.fromNamespaceAndPath("nenkoclient", "food_icons");
-    private static final String FOOD_GLYPH = "\uE000";
+
+    /** Czcionka z ikonami miesa (hunger) i saturacji: assets/nenkoclient/font/icons.json. */
+    private static final Style ICON_STYLE = Style.EMPTY
+            .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
+            .withColor(0xFFFFFF);
 
     private static SaturationModule instance;
 
@@ -94,3 +99,181 @@ public class SaturationModule extends Module {
     }
 
     private static boolean[][] loadMask() {
+        // Czarna obwodka jest w ikonie "food_empty" (pusty pojemnik), a miesko to nalozona na to "food_full".
+        // Zlote sa wiec ciemne piksele pojemnika, ktore nie sa przykryte miesem.
+        int[][] empty = readIcon("food_empty");
+        int[][] full = readIcon("food_full");
+        if (empty != null && full != null) {
+            boolean[][] dark = new boolean[ICON][ICON];
+            boolean any = false;
+            for (int y = 0; y < ICON; y++) {
+                for (int x = 0; x < ICON; x++) {
+                    int e = empty[y][x];
+                    int max = Math.max(e & 0xFF, Math.max((e >> 8) & 0xFF, (e >> 16) & 0xFF));
+                    boolean covered = (full[y][x] >>> 24) > 0;
+                    dark[y][x] = (e >>> 24) > 0 && max < 90 && !covered;
+                    any |= dark[y][x];
+                }
+            }
+            if (any) {
+                return dark;
+            }
+        }
+        // awaryjnie: krawedz ksztaltu miesa
+        boolean[][] mask = new boolean[ICON][ICON];
+        for (int y = 0; y < ICON; y++) {
+            for (int x = 0; x < ICON; x++) {
+                mask[y][x] = FALLBACK[y].charAt(x) == '#';
+            }
+        }
+        boolean[][] result = new boolean[ICON][ICON];
+        for (int y = 0; y < ICON; y++) {
+            for (int x = 0; x < ICON; x++) {
+                if (!mask[y][x]) {
+                    continue;
+                }
+                result[y][x] = x == 0 || y == 0 || x == ICON - 1 || y == ICON - 1
+                        || !mask[y][x - 1] || !mask[y][x + 1] || !mask[y - 1][x] || !mask[y + 1][x];
+            }
+        }
+        return result;
+    }
+
+    /** Czy pasek glodu jest teraz widoczny (nie w kreatywnym, spectatorze ani na wierzchowcu). */
+    public static boolean hungerBarVisible() {
+        return mc.player != null && !mc.options.hideGui && !mc.player.isCreative() && !mc.player.isSpectator()
+                && !(mc.player.getVehicle() instanceof LivingEntity);
+    }
+
+    /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
+    public void render(GuiGraphics graphics) {
+        if (!barOutline.get() || !hungerBarVisible()) {
+            return;
+        }
+        drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), GOLD);
+    }
+
+    /** Koloruje czarna obwodke ikon glodu na podany kolor, tyle ikon, ile wynosi saturacja (2 punkty = 1 ikona). */
+    public static void drawOutline(GuiGraphics graphics, float saturation, int color) {
+        if (saturation <= 0f) {
+            return;
+        }
+        if (edge == null) {
+            edge = loadMask();
+        }
+
+        int right = graphics.guiWidth() / 2 + 91;
+        int top = graphics.guiHeight() - 39;
+
+        for (int i = 0; i < 10; i++) {
+            float amount = Math.max(0f, Math.min(2f, saturation - i * 2f));
+            if (amount <= 0f) {
+                break;
+            }
+            int x0 = right - i * ICON_STEP - ICON;
+            // polowa ikony = obwodka tylko po prawej stronie (miesko wypelnia sie od prawej)
+            int fromX = amount >= 2f ? 0 : ICON / 2;
+            for (int y = 0; y < ICON; y++) {
+                int runStart = -1;
+                for (int x = fromX; x <= ICON; x++) {
+                    boolean on = x < ICON && edge[y][x];
+                    if (on && runStart < 0) {
+                        runStart = x;
+                    } else if (!on && runStart >= 0) {
+                        graphics.fill(x0 + runStart, top + y, x0 + x, top + y + 1, color);
+                        runStart = -1;
+                    }
+                }
+            }
+        }
+    }
+
+    private static FoodProperties foodOf(ItemStack stack) {
+        return stack == null || stack.isEmpty() ? null : stack.get(DataComponents.FOOD);
+    }
+
+    private static String num(float value) {
+        String s = String.format(Locale.ROOT, "%.1f", value);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+    }
+
+    /** Jedna ikona jak na pasku glodu: pusty pojemnik (obwodka), cofniecie i miesko nalozone na niego. */
+    private static MutableComponent icon(char overlay, int color) {
+        return Component.literal("\ue000").withStyle(ICON_STYLE)
+                .append(Component.literal("\ue003").withStyle(ICON_STYLE))
+                .append(Component.literal(String.valueOf(overlay)).withStyle(ICON_STYLE.withColor(color)));
+    }
+
+    /** Punkty jako ikony: 2 punkty = cala ikona, nieparzysty punkt = polowka (jak na pasku glodu). */
+    private static MutableComponent icons(int points, int color) {
+        MutableComponent result = Component.empty();
+        for (int i = 0; i < points / 2; i++) {
+            result.append(icon('\ue001', color));
+        }
+        if (points % 2 == 1) {
+            result.append(icon('\ue002', color));
+        }
+        return result;
+    }
+
+    private void onTooltip(ItemStack stack, java.util.List<Component> lines) {
+        if (!isEnabled() || !tooltip.get() || lines.isEmpty()) {
+            return;
+        }
+        FoodProperties food = foodOf(stack);
+        if (food == null) {
+            return;
+        }
+        MutableComponent line = icons(food.nutrition(), 0xFFFFFF);
+        int sat = Math.round(food.saturation());
+        if (sat > 0) {
+            line.append(Component.literal("  ")).append(icons(sat, 0xFFC832));
+        }
+        lines.add(1, line);
+    }
+
+    /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
+    public static void renderHeld(GuiGraphics graphics) {
+        SaturationModule self = instance;
+        if (self == null || !self.isEnabled() || !hungerBarVisible()
+                || !(self.heldHunger.get() || self.heldSaturation.get())) {
+            return;
+        }
+        FoodProperties food = foodOf(mc.player.getMainHandItem());
+        if (food == null) {
+            food = foodOf(mc.player.getOffhandItem());
+        }
+        if (food == null) {
+            return;
+        }
+
+        int level = mc.player.getFoodData().getFoodLevel();
+        if (level >= 20) {
+            return; // pelny glod - nic nie miga
+        }
+        float saturation = mc.player.getFoodData().getSaturationLevel();
+        int newLevel = Math.min(20, level + food.nutrition());
+        float newSaturation = Math.min((float) newLevel, saturation + food.saturation());
+
+        // wolne miganie: ok. 0,6 s widoczne, 0,6 s ukryte
+        if ((System.currentTimeMillis() / 600) % 2 != 0) {
+            return;
+        }
+        int right = graphics.guiWidth() / 2 + 91;
+        int top = graphics.guiHeight() - 39;
+
+        // miesko, ktore dojdzie po zjedzeniu (od aktualnego poziomu do nowego)
+        if (self.heldHunger.get()) {
+            for (int point = level; point < newLevel; point += 2) {
+                int i = point / 2;
+                int x = right - i * ICON_STEP - ICON;
+                graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_FULL, x, top, 0f, 0f, ICON, ICON, ICON, ICON);
+            }
+        }
+        // saturacja po zjedzeniu: jasnozolta obwodka (pod aktualna, zlota)
+        if (self.heldSaturation.get()) {
+            drawOutline(graphics, newSaturation, PREVIEW_GOLD);
+            drawOutline(graphics, saturation, GOLD);
+        }
+    }
+}
