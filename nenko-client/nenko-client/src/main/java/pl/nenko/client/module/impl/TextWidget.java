@@ -18,7 +18,7 @@ public class TextWidget extends HudWidget {
 
     public TextWidget(String id, String name, boolean enabledByDefault,
                       int x, int y, Supplier<String> text) {
-        super(id, name, enabledByDefault, x, y, 2.0f);
+        super(id, name, enabledByDefault, x, y, 1.0f);
         this.text = text;
     }
 
