@@ -37,33 +37,51 @@ public class SaturationModule extends Module {
         super("saturation", "Saturation", true);
     }
 
-    private static boolean[][] loadMask() {
-        boolean[][] dark = new boolean[ICON][ICON];
-        boolean loaded = false;
+    /** Wczytuje vanillowa ikone 9x9 jako tablice kolorow [y][x] (null, jesli sie nie da). */
+    private static int[][] readIcon(String name) {
         try {
-            Identifier id = Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
+            Identifier id = Identifier.withDefaultNamespace("textures/gui/sprites/hud/" + name + ".png");
             var resource = mc.getResourceManager().getResource(id);
-            if (resource.isPresent()) {
-                try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
-                    if (image.getWidth() == ICON && image.getHeight() == ICON) {
-                        for (int y = 0; y < ICON; y++) {
-                            for (int x = 0; x < ICON; x++) {
-                                int argb = image.getPixel(x, y);
-                                int alpha = argb >>> 24;
-                                // ciemny piksel (czarna obwodka); kolejnosc kanalow nie ma tu znaczenia
-                                int max = Math.max(argb & 0xFF, Math.max((argb >> 8) & 0xFF, (argb >> 16) & 0xFF));
-                                dark[y][x] = alpha > 0 && max < 90;
-                            }
-                        }
-                        loaded = true;
+            if (resource.isEmpty()) {
+                return null;
+            }
+            try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+                if (image.getWidth() != ICON || image.getHeight() != ICON) {
+                    return null;
+                }
+                int[][] pixels = new int[ICON][ICON];
+                for (int y = 0; y < ICON; y++) {
+                    for (int x = 0; x < ICON; x++) {
+                        pixels[y][x] = image.getPixel(x, y);
                     }
                 }
+                return pixels;
             }
-        } catch (Exception ignored) {
-            // uzyjemy ksztaltu awaryjnego
+        } catch (Exception e) {
+            return null;
         }
-        if (loaded) {
-            return dark;
+    }
+
+    private static boolean[][] loadMask() {
+        // Czarna obwodka jest w ikonie "food_empty" (pusty pojemnik), a miesko to nalozona na to "food_full".
+        // Zlote sa wiec ciemne piksele pojemnika, ktore nie sa przykryte miesem.
+        int[][] empty = readIcon("food_empty");
+        int[][] full = readIcon("food_full");
+        if (empty != null && full != null) {
+            boolean[][] dark = new boolean[ICON][ICON];
+            boolean any = false;
+            for (int y = 0; y < ICON; y++) {
+                for (int x = 0; x < ICON; x++) {
+                    int e = empty[y][x];
+                    int max = Math.max(e & 0xFF, Math.max((e >> 8) & 0xFF, (e >> 16) & 0xFF));
+                    boolean covered = (full[y][x] >>> 24) > 0;
+                    dark[y][x] = (e >>> 24) > 0 && max < 90 && !covered;
+                    any |= dark[y][x];
+                }
+            }
+            if (any) {
+                return dark;
+            }
         }
         // awaryjnie: krawedz ksztaltu miesa
         boolean[][] mask = new boolean[ICON][ICON];
