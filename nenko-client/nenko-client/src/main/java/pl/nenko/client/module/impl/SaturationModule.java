@@ -200,7 +200,6 @@ public class SaturationModule extends Module {
         lines.add(1, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +"
                 + num(food.saturation())).withStyle(ChatFormatting.GOLD));
     }
-    }
 
     /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
     public static void renderHeld(GuiGraphics graphics) {
