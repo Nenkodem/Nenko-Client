@@ -26,10 +26,10 @@ public class ModuleManager {
 
     public ModuleManager() {
         // elementy HUD (kazdy osobno); domyslne pozycje, mozna je zmienic w edytorze HUD
-        add(new TextWidget("fps", "FPS", true, 6, 6,
+        add(new TextWidget("fps", "FPS", false, 6, 6,
                 () -> Minecraft.getInstance().getFps() + " FPS"));
         add(new CpsWidget(6, 46));
-        add(new TextWidget("ping", "Ping", true, 6, 86,
+        add(new TextWidget("ping", "Ping", false, 6, 86,
                 () -> getPing() + " ms"));
         add(new TntTimerWidget(6, 126));
         add(new ComboWidget(6, 166));
