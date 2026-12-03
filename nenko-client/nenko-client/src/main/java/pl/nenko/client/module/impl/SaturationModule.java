@@ -202,13 +202,17 @@ public class SaturationModule extends Module {
     }
 
     /** Punkty jako ikony: 2 punkty = cala ikona, nieparzysty punkt = polowka (jak na pasku glodu). */
-    private static MutableComponent icons(int points, int color) {
+    private static MutableComponent icons(int points, boolean saturation) {
         MutableComponent result = Component.empty();
         for (int i = 0; i < points / 2; i++) {
-            result.append(icon('\ue001', color));
+            result.append(saturation
+                    ? Component.literal("\ue004").withStyle(ICON_STYLE)
+                    : icon('\ue001', 0xFFFFFF));
         }
         if (points % 2 == 1) {
-            result.append(icon('\ue002', color));
+            result.append(saturation
+                    ? Component.literal("\ue005").withStyle(ICON_STYLE)
+                    : icon('\ue002', 0xFFFFFF));
         }
         return result;
     }
@@ -221,10 +225,10 @@ public class SaturationModule extends Module {
         if (food == null) {
             return;
         }
-        MutableComponent line = icons(food.nutrition(), 0xFFFFFF);
+        MutableComponent line = icons(food.nutrition(), false);
         int sat = Math.round(food.saturation());
         if (sat > 0) {
-            line.append(Component.literal("  ")).append(icons(sat, 0xFFC832));
+            line.append(Component.literal("  ")).append(icons(sat, true));
         }
         lines.add(1, line);
     }
