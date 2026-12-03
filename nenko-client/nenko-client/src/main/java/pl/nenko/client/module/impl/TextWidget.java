@@ -3,6 +3,7 @@ package pl.nenko.client.module.impl;
 import net.minecraft.client.gui.GuiGraphics;
 import pl.nenko.client.Icons;
 import pl.nenko.client.Theme;
+import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.HudWidget;
 
 import java.util.function.Supplier;
@@ -44,9 +45,8 @@ public class TextWidget extends HudWidget {
     @Override
     protected void drawContent(GuiGraphics graphics) {
         int color = getColor();
-        graphics.fill(0, 0, getWidth(), HEIGHT, Theme.PANEL);
-        graphics.fill(0, 0, 2, HEIGHT, color);
-        Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, 1, color);
+        Ui.draw9(graphics, Ui.HUD, 0, 0, getWidth(), HEIGHT);
+        Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, Icons.SIZE, color);
         graphics.drawString(mc.font, text.get(), PADDING + 1 + Icons.SIZE + PADDING, (HEIGHT - 8) / 2, getTextColor());
     }
 }
