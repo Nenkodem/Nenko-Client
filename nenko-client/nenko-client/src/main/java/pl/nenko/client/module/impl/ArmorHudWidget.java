@@ -1,9 +1,10 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.HudWidget;
 
@@ -14,9 +15,10 @@ import pl.nenko.client.module.HudWidget;
 public class ArmorHudWidget extends HudWidget {
     private static final EquipmentSlot[] SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Okienka takie jak w hotbarze: kazde ma 20 px, a ramki sasiednich sie lacza. */
+    private static final Identifier HOTBAR = Identifier.withDefaultNamespace("textures/gui/sprites/hud/hotbar.png");
     private static final int CELL = 20;
-    private static final int PAD = 2;
-    private static final int WIDTH = PAD * 2 + CELL * SLOTS.length;
+    private static final int WIDTH = CELL * SLOTS.length + 2;
     private static final int HEIGHT = 22;
     /** Odstep od slotu offhand (taki "oddech" jak miedzy offhandem a hotbarem). */
     private static final int GAP = 4;
@@ -73,15 +75,18 @@ public class ArmorHudWidget extends HudWidget {
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
-        Ui.draw9(graphics, Ui.HUD, 0, 0, WIDTH, HEIGHT);
         for (int i = 0; i < SLOTS.length; i++) {
-            int x = PAD + i * CELL + (CELL - 16) / 2;
-            int y = (HEIGHT - 16) / 2;
+            int slotX = i * CELL;
+            // pierwsze okienko hotbaru (22x22 z ramka) - rysowane obok siebie tak jak w grze
+            graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, slotX, 0, 0f, 0f, 22, 22, 22, 22, 182, 22);
+        }
+        for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(SLOTS[i]);
             if (stack.isEmpty()) {
-                graphics.fill(x + 3, y + 3, x + 13, y + 13, 0x22FFFFFF);
                 continue;
             }
+            int x = i * CELL + 3;
+            int y = 3;
             graphics.renderItem(stack, x, y);
             if (bars.get()) {
                 graphics.renderItemDecorations(mc.font, stack, x, y);
