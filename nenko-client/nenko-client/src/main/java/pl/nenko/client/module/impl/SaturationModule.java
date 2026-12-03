@@ -1,16 +1,27 @@
 package pl.nenko.client.module.impl;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.Module;
 
 import java.io.InputStream;
+import java.util.Locale;
 
 /**
  * Saturacja jak w AppleSkin: czarna obwodka wokol kazdego kawalka miesa na pasku glodu robi sie zlota
  * w tym stopniu, w jakim masz saturacje (kazda ikona = 2 punkty, polowa ikony = 1 punkt).
+ * Dodatkowo (Food Info): trzymane jedzenie pokazuje podglad miesek/saturacji/HP, a w ekwipunku
+ * podpowiedz pod nazwa. Wszystko w jednym module, z osobnymi przelacznikami w jego ustawieniach.
  * Ksztalt obwodki jest czytany z vanillowej ikony glodu, wiec pasuje takze do paczek zasobow.
  */
 public class SaturationModule extends Module {
@@ -33,8 +44,29 @@ public class SaturationModule extends Module {
     /** Piksele ikony, ktore leza na krawedzi ksztaltu miesa (true = obwodka). */
     private static boolean[][] edge;
 
+    private static final Identifier FOOD_FULL =
+            Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
+    private static final int PREVIEW_GOLD = 0xFFFFE680;
+
+    private static SaturationModule instance;
+
+    private final BoolSetting barOutline;
+    private final BoolSetting heldHunger;
+    private final BoolSetting heldSaturation;
+    private final BoolSetting heldText;
+    private final BoolSetting tipHunger;
+    private final BoolSetting tipHeal;
+
     public SaturationModule() {
         super("saturation", "Saturation", true);
+        barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
+        heldHunger = addSetting(new BoolSetting("heldhunger", "Held: hunger preview", true));
+        heldSaturation = addSetting(new BoolSetting("heldsat", "Held: saturation preview", true));
+        heldText = addSetting(new BoolSetting("heldtext", "Held: text above bar", true));
+        tipHunger = addSetting(new BoolSetting("tiphunger", "Tooltip: hunger + saturation", true));
+        tipHeal = addSetting(new BoolSetting("tipheal", "Tooltip: HP heal", true));
+        instance = this;
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
 
     /** Wczytuje vanillowa ikone 9x9 jako tablice kolorow [y][x] (null, jesli sie nie da). */
@@ -103,19 +135,22 @@ public class SaturationModule extends Module {
         return result;
     }
 
+    /** Czy pasek glodu jest teraz widoczny (nie w kreatywnym, spectatorze ani na wierzchowcu). */
+    public static boolean hungerBarVisible() {
+        return mc.player != null && !mc.options.hideGui && !mc.player.isCreative() && !mc.player.isSpectator()
+                && !(mc.player.getVehicle() instanceof LivingEntity);
+    }
+
     /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
     public void render(GuiGraphics graphics) {
-        if (mc.player == null || mc.options.hideGui) {
+        if (!barOutline.get() || !hungerBarVisible()) {
             return;
         }
-        if (mc.player.isCreative() || mc.player.isSpectator()) {
-            return; // w tych trybach pasek glodu nie jest widoczny
-        }
-        if (mc.player.getVehicle() instanceof LivingEntity) {
-            return; // na wierzchowcu zamiast glodu jest zdrowie wierzchowca
-        }
+        drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), GOLD);
+    }
 
-        float saturation = mc.player.getFoodData().getSaturationLevel();
+    /** Koloruje czarna obwodke ikon glodu na podany kolor, tyle ikon, ile wynosi saturacja (2 punkty = 1 ikona). */
+    public static void drawOutline(GuiGraphics graphics, float saturation, int color) {
         if (saturation <= 0f) {
             return;
         }
@@ -141,11 +176,90 @@ public class SaturationModule extends Module {
                     if (on && runStart < 0) {
                         runStart = x;
                     } else if (!on && runStart >= 0) {
-                        graphics.fill(x0 + runStart, top + y, x0 + x, top + y + 1, GOLD);
+                        graphics.fill(x0 + runStart, top + y, x0 + x, top + y + 1, color);
                         runStart = -1;
                     }
                 }
             }
+        }
+    }
+
+    private static FoodProperties foodOf(ItemStack stack) {
+        return stack == null || stack.isEmpty() ? null : stack.get(DataComponents.FOOD);
+    }
+
+    /** Szacunek leczenia: 6 punktow wyczerpania = 1 HP, 4 punkty wyczerpania = 1 punkt glodu/saturacji. */
+    private static float healEstimate(FoodProperties food) {
+        return (food.nutrition() + food.saturation()) / 1.5f;
+    }
+
+    private static String num(float value) {
+        String s = String.format(Locale.ROOT, "%.1f", value);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+    }
+
+    private void onTooltip(ItemStack stack, java.util.List<Component> lines) {
+        if (!isEnabled() || lines.isEmpty() || !(tipHunger.get() || tipHeal.get())) {
+            return;
+        }
+        FoodProperties food = foodOf(stack);
+        if (food == null) {
+            return;
+        }
+        int at = 1;
+        if (tipHunger.get()) {
+            lines.add(at++, Component.literal("Hunger +" + num(food.nutrition()) + "   Saturation +"
+                    + num(food.saturation())).withStyle(ChatFormatting.GOLD));
+        }
+        if (tipHeal.get()) {
+            lines.add(at, Component.literal("Heals about " + num(healEstimate(food)) + " HP")
+                    .withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** Podglad trzymanego jedzenia na pasku glodu (wywolywane z HUD). */
+    public static void renderHeld(GuiGraphics graphics) {
+        SaturationModule self = instance;
+        if (self == null || !self.isEnabled() || !hungerBarVisible()
+                || !(self.heldHunger.get() || self.heldSaturation.get() || self.heldText.get())) {
+            return;
+        }
+        FoodProperties food = foodOf(mc.player.getMainHandItem());
+        if (food == null) {
+            food = foodOf(mc.player.getOffhandItem());
+        }
+        if (food == null) {
+            return;
+        }
+
+        int level = mc.player.getFoodData().getFoodLevel();
+        float saturation = mc.player.getFoodData().getSaturationLevel();
+        int newLevel = Math.min(20, level + food.nutrition());
+        float newSaturation = Math.min((float) newLevel, saturation + food.saturation());
+
+        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 160.0);
+        int right = graphics.guiWidth() / 2 + 91;
+        int top = graphics.guiHeight() - 39;
+
+        // migajace miesko: ikony, ktore dojda po zjedzeniu (od aktualnego poziomu do nowego)
+        if (self.heldHunger.get() && pulse > 0.45f) {
+            for (int point = level; point < newLevel; point += 2) {
+                int i = point / 2;
+                int x = right - i * ICON_STEP - ICON;
+                graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_FULL, x, top, 0f, 0f, ICON, ICON, ICON, ICON);
+            }
+        }
+        // saturacja po zjedzeniu: jasnozolta obwodka (pod aktualna, zlota)
+        if (self.heldSaturation.get()) {
+            drawOutline(graphics, newSaturation, PREVIEW_GOLD);
+            drawOutline(graphics, saturation, 0xFFFFC832);
+        }
+
+        // tekst nad paskiem: ile da miesek, saturacji i zdrowia
+        String text = "+" + num(food.nutrition()) + "  +" + num(food.saturation()) + " sat  ~" + num(healEstimate(food))
+                + " HP";
+        if (self.heldText.get()) {
+            graphics.drawString(mc.font, text, right - mc.font.width(text), top - 12, 0xFFFFE680);
         }
     }
 }
