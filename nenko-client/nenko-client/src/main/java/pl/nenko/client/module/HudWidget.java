@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * skala elementu jest nakladana automatycznie.
  */
 public abstract class HudWidget extends Module {
-    public static final float MIN_SCALE = 1.0f;
+    public static final float MIN_SCALE = 0.5f;
     public static final float MAX_SCALE = 4.0f;
 
     private int x;
@@ -49,7 +49,7 @@ public abstract class HudWidget extends Module {
         return scale;
     }
 
-    /** Ustawia skale (krok 0.25, zakres 1.0 - 4.0). */
+    /** Ustawia skale (krok 0.25, zakres 0.5 - 4.0). */
     public void setScale(float value) {
         this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(value * 4f) / 4f));
     }

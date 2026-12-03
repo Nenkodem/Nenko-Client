@@ -28,10 +28,10 @@ public class ModuleManager {
         // elementy HUD (kazdy osobno); domyslne pozycje, mozna je zmienic w edytorze HUD
         add(new TextWidget("fps", "FPS", false, 6, 6,
                 () -> Minecraft.getInstance().getFps() + " FPS"));
-        add(new CpsWidget(6, 46));
-        add(new TextWidget("ping", "Ping", false, 6, 86,
+        add(new CpsWidget(6, 26));
+        add(new TextWidget("ping", "Ping", false, 6, 46,
                 () -> getPing() + " ms"));
-        add(new ComboWidget(6, 166));
+        add(new ComboWidget(6, 66));
         add(new ArmorHudWidget());
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
