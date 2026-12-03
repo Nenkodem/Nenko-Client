@@ -1,23 +1,85 @@
 package pl.nenko.client.module.impl;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import pl.nenko.client.module.Module;
 
+import java.io.InputStream;
+
 /**
- * Saturacja jak w AppleSkin: zloty obrys na ikonach glodu pokazuje, ile masz saturacji
- * (kazda ikona = 2 punkty, polowa ikony = 1 punkt). Dopoki saturacja jest, glod nie spada.
+ * Saturacja jak w AppleSkin: obwodka wokol kazdego kawalka miesa na pasku glodu robi sie zlota
+ * w tym stopniu, w jakim masz saturacje (kazda ikona = 2 punkty, polowa ikony = 1 punkt).
+ * Ksztalt obwodki jest czytany z vanillowej ikony glodu, wiec pasuje takze do paczek zasobow.
  */
 public class SaturationModule extends Module {
     private static final int GOLD = 0xFFFFC832;
     private static final int ICON = 9;
     private static final int ICON_STEP = 8;
 
+    /** Awaryjny ksztalt miesa (gdyby nie dalo sie wczytac ikony glodu). */
+    private static final String[] FALLBACK = {
+            "....###..",
+            "...#####.",
+            "..#######",
+            "..#######",
+            "..#######",
+            "...#####.",
+            "..###....",
+            ".###.....",
+            "##......."};
+
+    /** Piksele ikony, ktore leza na krawedzi ksztaltu miesa (true = obwodka). */
+    private static boolean[][] edge;
+
     public SaturationModule() {
         super("saturation", "Saturation", true);
     }
 
-    /** Rysuje nakladke na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
+    private static boolean[][] loadMask() {
+        boolean[][] mask = new boolean[ICON][ICON];
+        boolean loaded = false;
+        try {
+            Identifier id = Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
+            var resource = mc.getResourceManager().getResource(id);
+            if (resource.isPresent()) {
+                try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+                    if (image.getWidth() == ICON && image.getHeight() == ICON) {
+                        for (int y = 0; y < ICON; y++) {
+                            for (int x = 0; x < ICON; x++) {
+                                mask[y][x] = (image.getPixel(x, y) >>> 24) > 0;
+                            }
+                        }
+                        loaded = true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // uzyjemy ksztaltu awaryjnego
+        }
+        if (!loaded) {
+            for (int y = 0; y < ICON; y++) {
+                for (int x = 0; x < ICON; x++) {
+                    mask[y][x] = FALLBACK[y].charAt(x) == '#';
+                }
+            }
+        }
+        // krawedz = piksel ksztaltu, ktory ma obok (gora/dol/lewo/prawo) pusty piksel lub brzeg ikony
+        boolean[][] result = new boolean[ICON][ICON];
+        for (int y = 0; y < ICON; y++) {
+            for (int x = 0; x < ICON; x++) {
+                if (!mask[y][x]) {
+                    continue;
+                }
+                result[y][x] = x == 0 || y == 0 || x == ICON - 1 || y == ICON - 1
+                        || !mask[y][x - 1] || !mask[y][x + 1] || !mask[y - 1][x] || !mask[y + 1][x];
+            }
+        }
+        return result;
+    }
+
+    /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
     public void render(GuiGraphics graphics) {
         if (mc.player == null || mc.options.hideGui) {
             return;
@@ -33,6 +95,9 @@ public class SaturationModule extends Module {
         if (saturation <= 0f) {
             return;
         }
+        if (edge == null) {
+            edge = loadMask();
+        }
 
         int right = graphics.guiWidth() / 2 + 91;
         int top = graphics.guiHeight() - 39;
@@ -42,16 +107,21 @@ public class SaturationModule extends Module {
             if (amount <= 0f) {
                 break;
             }
-            int x = right - i * ICON_STEP - ICON;
-            // pelna ikona = caly obrys, polowa = obrys tylko po prawej stronie ikony
-            int from = amount >= 2f ? x : x + ICON / 2;
-            int to = x + ICON;
-            graphics.fill(from, top, to, top + 1, GOLD);
-            graphics.fill(from, top + ICON - 1, to, top + ICON, GOLD);
-            if (amount >= 2f) {
-                graphics.fill(x, top, x + 1, top + ICON, GOLD);
+            int x0 = right - i * ICON_STEP - ICON;
+            // polowa ikony = obwodka tylko po prawej stronie (miesko wypelnia sie od prawej)
+            int fromX = amount >= 2f ? 0 : ICON / 2;
+            for (int y = 0; y < ICON; y++) {
+                int runStart = -1;
+                for (int x = fromX; x <= ICON; x++) {
+                    boolean on = x < ICON && edge[y][x];
+                    if (on && runStart < 0) {
+                        runStart = x;
+                    } else if (!on && runStart >= 0) {
+                        graphics.fill(x0 + runStart, top + y, x0 + x, top + y + 1, GOLD);
+                        runStart = -1;
+                    }
+                }
             }
-            graphics.fill(to - 1, top, to, top + ICON, GOLD);
         }
     }
 }
