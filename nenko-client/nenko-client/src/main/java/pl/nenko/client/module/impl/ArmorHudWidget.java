@@ -29,7 +29,7 @@ public class ArmorHudWidget extends HudWidget {
     private final BoolSetting hideWhenEmpty;
 
     public ArmorHudWidget() {
-        super("armor", "Armor HUD", true, UNSET, UNSET, 1.0f);
+        super("armor", "Armor HUD", false, UNSET, UNSET, 1.0f);
         bars = addSetting(new BoolSetting("bars", "Durability bars", true));
         hideWhenEmpty = addSetting(new BoolSetting("hideempty", "Hide when no armor", true));
     }

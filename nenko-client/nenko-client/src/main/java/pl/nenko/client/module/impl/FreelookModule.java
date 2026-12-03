@@ -27,7 +27,7 @@ public class FreelookModule extends Module {
     private CameraType previous = CameraType.FIRST_PERSON;
 
     public FreelookModule() {
-        super("freelook", "Freelook", true);
+        super("freelook", "Freelook", false);
         addSetting(new KeySetting("key", "Key", () -> NenkoClient.FREELOOK_KEY));
         toggleMode = addSetting(new BoolSetting("toggle", "Toggle mode", false));
         invertPitch = addSetting(new BoolSetting("invert", "Invert Y", false));

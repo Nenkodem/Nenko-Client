@@ -10,7 +10,7 @@ public class FullbrightModule extends Module {
     private boolean applied;
 
     public FullbrightModule() {
-        super("fullbright", "Fullbright", false);
+        super("fullbright", "Fullbright", true);
     }
 
     private void apply() {

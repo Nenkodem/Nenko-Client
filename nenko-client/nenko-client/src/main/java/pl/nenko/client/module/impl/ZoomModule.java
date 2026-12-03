@@ -30,7 +30,7 @@ public class ZoomModule extends Module {
     private long lastNanos = System.nanoTime();
 
     public ZoomModule() {
-        super("zoom", "Zoom", true);
+        super("zoom", "Zoom", false);
         addSetting(new KeySetting("key", "Key", () -> NenkoClient.ZOOM_KEY));
         toggleMode = addSetting(new BoolSetting("toggle", "Toggle mode", false));
         instance = this;
