@@ -75,12 +75,10 @@ public class ArmorHudWidget extends HudWidget {
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
-        for (int i = 0; i < SLOTS.length; i++) {
-            int slotX = i * CELL;
-            // ostatnie okienko bierzemy z prawego konca hotbaru (z zamykajaca ramka), pozostale z lewego
-            float u = i == SLOTS.length - 1 ? 160f : 0f;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, slotX, 0, u, 0f, 22, 22, 22, 22, 182, 22);
-        }
+        // tlo wycinamy z hotbaru jako jeden ciagly pasek: pierwsze 4 okienka (80 px) + zamykajaca ramka (2 px)
+        int body = CELL * SLOTS.length;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, 0, 0, 0f, 0f, body, 22, body, 22, 182, 22);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HOTBAR, body, 0, 180f, 0f, 2, 22, 2, 22, 182, 22);
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(SLOTS[i]);
             if (stack.isEmpty()) {
