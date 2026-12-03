@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import pl.nenko.client.module.impl.ArmorHudWidget;
 import pl.nenko.client.module.impl.ComboWidget;
 import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
@@ -32,6 +33,7 @@ public class ModuleManager {
                 () -> getPing() + " ms"));
         add(new TntTimerWidget(6, 126));
         add(new ComboWidget(6, 166));
+        add(new ArmorHudWidget());
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
         // pozostale funkcje
