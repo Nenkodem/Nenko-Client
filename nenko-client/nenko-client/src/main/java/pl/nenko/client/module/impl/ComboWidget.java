@@ -34,7 +34,7 @@ public class ComboWidget extends TextWidget {
         if (combo > 0 && System.currentTimeMillis() - lastHit > TIMEOUT_MS) {
             combo = 0;
         }
-        return combo + " Combo";
+        return combo + " " + pl.nenko.client.Lang.tr("hud.combo");
     }
 
     @Override

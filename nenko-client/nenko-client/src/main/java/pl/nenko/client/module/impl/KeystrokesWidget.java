@@ -1,6 +1,7 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
+import pl.nenko.client.Lang;
 import pl.nenko.client.Theme;
 import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.ColorSetting;
@@ -54,9 +55,9 @@ public class KeystrokesWidget extends HudWidget {
         key(graphics, step * 2, step, KEY, "D", mc.options.keyRight.isDown());
 
         int half = (WIDTH - GAP) / 2;
-        key(graphics, 0, step * 2, half, "LMB", mc.mouseHandler.isLeftPressed());
-        key(graphics, half + GAP, step * 2, half, "RMB", mc.mouseHandler.isRightPressed());
+        key(graphics, 0, step * 2, half, Lang.tr("hud.lmb"), mc.mouseHandler.isLeftPressed());
+        key(graphics, half + GAP, step * 2, half, Lang.tr("hud.rmb"), mc.mouseHandler.isRightPressed());
 
-        key(graphics, 0, step * 3, WIDTH, "SPACE", mc.options.keyJump.isDown());
+        key(graphics, 0, step * 3, WIDTH, Lang.tr("hud.space"), mc.options.keyJump.isDown());
     }
 }
