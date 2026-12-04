@@ -41,6 +41,7 @@ public final class Ui {
     public static final Skin TRACK_OFF = skin("track_off", 60, 28, 7, false);
     public static final Skin KNOB = skin("knob", 44, 20, 5, false);
     public static final Skin HUD = skin("hud", 100, 48, 6, false);
+    public static final Skin HUD_TINT = skin("hud_w", 100, 48, 6, false);
     public static final Skin HUD_DOWN = skin("hud_down", 100, 48, 6, false);
     public static final Skin FRAME_ACCENT = skin("frame_accent", 68, 32, 4, true);
     public static final Skin FRAME_SOFT = skin("frame_soft", 68, 32, 4, true);
@@ -54,6 +55,32 @@ public final class Ui {
             return;
         }
         g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size());
+    }
+
+    private static void blit(GuiGraphics g, Skin s, int x, int y, int w, int h, int u, int v, int uw, int vh, int tint) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size(),
+                tint);
+    }
+
+    /** Jak draw9, ale z barwa i przezroczystoscia (ARGB) - do bialych obrazkow, np. HUD_TINT. */
+    public static void draw9Tinted(GuiGraphics g, Skin s, int x, int y, int w, int h, int tint) {
+        int c = Math.min(s.units(), Math.min(w, h) / 2);
+        int k = s.corner();
+        int size = s.size();
+        int mid = size - 2 * k;
+        int far = size - k;
+        blit(g, s, x, y, c, c, 0, 0, k, k, tint);
+        blit(g, s, x + w - c, y, c, c, far, 0, k, k, tint);
+        blit(g, s, x, y + h - c, c, c, 0, far, k, k, tint);
+        blit(g, s, x + w - c, y + h - c, c, c, far, far, k, k, tint);
+        blit(g, s, x + c, y, w - 2 * c, c, k, 0, mid, k, tint);
+        blit(g, s, x + c, y + h - c, w - 2 * c, c, k, far, mid, k, tint);
+        blit(g, s, x, y + c, c, h - 2 * c, 0, k, k, mid, tint);
+        blit(g, s, x + w - c, y + c, c, h - 2 * c, far, k, k, mid, tint);
+        blit(g, s, x + c, y + c, w - 2 * c, h - 2 * c, k, k, mid, mid, tint);
     }
 
     /** Rysuje zaokraglony ksztalt (obrazek skladany z 9 czesci) w prostokacie x, y, w, h. */
