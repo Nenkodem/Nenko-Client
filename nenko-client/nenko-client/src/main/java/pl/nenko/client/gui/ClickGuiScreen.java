@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import pl.nenko.client.Icons;
+import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
@@ -33,7 +34,12 @@ public class ClickGuiScreen extends Screen {
     private static final int TOGGLE_W = 40;
     private static final int TOGGLE_H = 14;
 
-    private static final String[] TABS = {"All", "HUD", "Tools"};
+    private static final String[] TAB_KEYS = {"ui.tab.all", "ui.tab.hud", "ui.tab.tools"};
+    private static final int TAB_COUNT = TAB_KEYS.length;
+
+    private static String tabName(int index) {
+        return Lang.tr(TAB_KEYS[index]);
+    }
 
     /** Zapamietana zakladka (zostaje po ponownym otwarciu menu). */
     private static int tab = 0;
@@ -121,7 +127,7 @@ public class ClickGuiScreen extends Screen {
         drawSidebar(graphics, mouseX, mouseY);
 
         List<Module> list = visible();
-        Ui.text(graphics, TABS[tab], px + SIDEBAR_W + PAD, py + 12, 2.0f, Theme.TEXT);
+        Ui.text(graphics, tabName(tab), px + SIDEBAR_W + PAD, py + 12, 2.0f, Theme.TEXT);
 
         // animacja wejscia kafelkow (lekki wjazd z dolu)
         float t = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
@@ -148,7 +154,7 @@ public class ClickGuiScreen extends Screen {
         Ui.centeredText(graphics, "CLIENT", cx, py + 30, 1.0f, Theme.TEXT);
 
         // zakladki
-        for (int i = 0; i < TABS.length; i++) {
+        for (int i = 0; i < TAB_COUNT; i++) {
             int y = tabY(i);
             boolean selected = i == tab;
             boolean hovered = Ui.inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, 20);
@@ -158,11 +164,11 @@ public class ClickGuiScreen extends Screen {
             if (selected) {
                 graphics.fill(px + 8, y + 4, px + 11, y + 16, Theme.ACCENT);
             }
-            graphics.drawString(this.font, TABS[i], px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
+            graphics.drawString(this.font, tabName(i), px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
         }
 
         // edytor HUD
-        Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, "Edit HUD",
+        Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, Lang.tr("ui.edithud"),
                 Ui.inRect(mouseX, mouseY, px + 6, editY(), SIDEBAR_W - 12, 20));
     }
 
@@ -207,7 +213,7 @@ public class ClickGuiScreen extends Screen {
             int px = panelX();
 
             // zakladki
-            for (int i = 0; i < TABS.length; i++) {
+            for (int i = 0; i < TAB_COUNT; i++) {
                 if (Ui.inRect(mx, my, px + 6, tabY(i), SIDEBAR_W - 12, 20)) {
                     tab = i;
                     return true;
