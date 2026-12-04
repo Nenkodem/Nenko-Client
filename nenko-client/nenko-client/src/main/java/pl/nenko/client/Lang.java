@@ -144,6 +144,13 @@ public final class Lang {
                 "عرض الدرع", "বর্ম HUD", "HUD de armadura",
                 "Tampilan armor", "防具HUD", "Zırh HUD'ı",
                 "HUD броні", "HUD armură");
+        add("module.borderless",
+                "Borderless Fullscreen", "Pełny ekran bez ramki", "Pantalla completa sin bordes",
+                "Полноэкранный режим без рамки", "Randloses Vollbild", "Plein écran sans bordure",
+                "Schermo intero senza bordi", "无边框全屏", "बॉर्डरलेस फ़ुलस्क्रीन",
+                "ملء الشاشة بلا حدود", "বর্ডারলেস ফুলস্ক্রিন", "Tela cheia sem bordas",
+                "Layar penuh tanpa bingkai", "ボーダーレスフルスクリーン", "Çerçevesiz tam ekran",
+                "Повноекранний режим без рамки", "Ecran complet fără margini");
         add("setting.key",
                 "Key", "Klawisz", "Tecla",
                 "Клавиша", "Taste", "Touche",
