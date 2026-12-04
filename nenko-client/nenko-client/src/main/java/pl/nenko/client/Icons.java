@@ -19,7 +19,7 @@ public final class Icons {
     private static final int BIG = 128;
     private static final int SMALL = 96;
     private static final List<String> IDS = List.of("fps", "cps", "ping", "keystrokes", "zoom",
-            "fullbright", "tnt", "freelook", "saturation", "nametag", "combo", "armor", "borderless");
+            "fullbright", "tnt", "freelook", "saturation", "nametag", "combo", "armor", "borderless", "effects");
     private static final Map<String, Identifier> CACHE = new HashMap<>();
 
     private Icons() {
