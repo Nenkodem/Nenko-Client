@@ -20,6 +20,7 @@ public class TextWidget extends HudWidget {
                       int x, int y, Supplier<String> text) {
         super(id, name, enabledByDefault, x, y, 1.0f);
         this.text = text;
+        addStyleSettings();
     }
 
     @Override
@@ -39,13 +40,15 @@ public class TextWidget extends HudWidget {
 
     /** Kolor tekstu. */
     protected int getTextColor() {
-        return Theme.TEXT;
+        return getStyledTextColor();
     }
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
         int color = getColor();
-        Ui.draw9(graphics, Ui.HUD, 0, 0, getWidth(), HEIGHT);
+        if (isBackgroundShown()) {
+            Ui.draw9Tinted(graphics, Ui.HUD_TINT, 0, 0, getWidth(), HEIGHT, getBackgroundColor());
+        }
         Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, Icons.SIZE, color);
         graphics.drawString(mc.font, text.get(), PADDING + 1 + Icons.SIZE + PADDING, (HEIGHT - 8) / 2, getTextColor());
     }
