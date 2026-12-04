@@ -12,15 +12,46 @@ public abstract class HudWidget extends Module {
     public static final float MIN_SCALE = 0.5f;
     public static final float MAX_SCALE = 4.0f;
 
+    /** Palety do ustawien wygladu (tlo ma przezroczystosc, tekst jest pelny). */
+    private static final int[] BG_PRESETS = {0xAA0B0F0D, 0xCC000000, 0x80000000, 0xAA1E6B40, 0xAA1F3A5F,
+            0xAA5F1F1F, 0xAA4A4A4A, 0x66FFFFFF};
+    private static final int[] TEXT_PRESETS = {0xFFFFFFFF, 0xFFC8C8C8, 0xFF2ECC71, 0xFF55FFFF, 0xFF5599FF,
+            0xFFFF77FF, 0xFFFF5555, 0xFFFFC832};
+
     private int x;
     private int y;
     private float scale;
+    private BoolSetting backgroundEnabled;
+    private ColorSetting backgroundColor;
+    private ColorSetting textColor;
 
     protected HudWidget(String id, String name, boolean enabledByDefault, int x, int y, float scale) {
         super(id, name, enabledByDefault);
         this.x = x;
         this.y = y;
         this.scale = scale;
+    }
+
+    /** Dodaje ustawienia wygladu: tlo (wl./wyl.), kolor tla i kolor napisu. */
+    protected void addStyleSettings() {
+        backgroundEnabled = addSetting(new BoolSetting("bg", "Background", true));
+        backgroundColor = addSetting(new ColorSetting("bgcolor", "Background color", BG_PRESETS[0], BG_PRESETS));
+        textColor = addSetting(new ColorSetting("textcolor", "Text color", TEXT_PRESETS[0], TEXT_PRESETS));
+    }
+
+    /** Czy rysowac tlo (gdy element nie ma ustawien wygladu - tak). */
+    public boolean isBackgroundShown() {
+        return backgroundEnabled == null || backgroundEnabled.get();
+    }
+
+    /** Kolor tla ARGB (z przezroczystoscia). */
+    public int getBackgroundColor() {
+        return backgroundColor == null ? BG_PRESETS[0] : backgroundColor.get();
+    }
+
+    /** Kolor napisow ARGB. */
+    public int getStyledTextColor() {
+        return textColor == null ? TEXT_PRESETS[0] : textColor.get();
     }
 
     /** Szerokosc elementu bez skali. */
