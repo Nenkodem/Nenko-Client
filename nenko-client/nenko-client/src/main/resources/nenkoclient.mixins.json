@@ -10,7 +10,8 @@
     "MouseHandlerMixin",
     "EntityTurnMixin",
     "LivingEntityRendererMixin",
-    "EntityRendererMixin"
+    "EntityRendererMixin",
+    "GuiEffectsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
