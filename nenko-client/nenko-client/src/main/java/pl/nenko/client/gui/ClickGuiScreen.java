@@ -2,6 +2,7 @@ package pl.nenko.client.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -44,6 +45,11 @@ public class ClickGuiScreen extends Screen {
     /** Zapamietana zakladka (zostaje po ponownym otwarciu menu). */
     private static int tab = 0;
 
+    /** Zapytanie z pola wyszukiwania (puste = zwykle zakladki). */
+    private static String query = "";
+
+    private EditBox search;
+
     private final long openTime = System.currentTimeMillis();
 
     public ClickGuiScreen() {
@@ -70,9 +76,31 @@ public class ClickGuiScreen extends Screen {
         return this.height - panelY() * 2;
     }
 
+    @Override
+    protected void init() {
+        int w = Math.min(130, Math.max(60, panelW() - SIDEBAR_W - 160));
+        search = new EditBox(this.font, panelX() + panelW() - PAD - w, panelY() + 10, w, 18,
+                Component.literal("Search"));
+        search.setHint(Component.literal("Search..."));
+        search.setMaxLength(24);
+        search.setValue(query);
+        search.setResponder(value -> query = value);
+        this.addRenderableWidget(search);
+        this.setInitialFocus(search);
+    }
+
     private List<Module> visible() {
         List<Module> result = new ArrayList<>();
+        String needle = query.trim().toLowerCase(java.util.Locale.ROOT);
         for (Module module : NenkoClient.MODULES.getModules()) {
+            if (!needle.isEmpty()) {
+                // wyszukiwanie dziala na wszystkich funkcjach, niezaleznie od zakladki
+                if (module.getName().toLowerCase(java.util.Locale.ROOT).contains(needle)
+                        || module.getId().contains(needle)) {
+                    result.add(module);
+                }
+                continue;
+            }
             boolean hud = module instanceof HudWidget;
             if (tab == 0 || (tab == 1 && hud) || (tab == 2 && !hud)) {
                 result.add(module);
@@ -139,6 +167,7 @@ public class ClickGuiScreen extends Screen {
             int y = grid.y() + (i / grid.cols()) * (grid.tileH() + GAP);
             drawTile(graphics, list.get(i), x, y + offset, grid.tileW(), grid.tileH(), mouseX, mouseY);
         }
+        search.render(graphics, mouseX, mouseY, delta);
     }
 
     private void drawSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
