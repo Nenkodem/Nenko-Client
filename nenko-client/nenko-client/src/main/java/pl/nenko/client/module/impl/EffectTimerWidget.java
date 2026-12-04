@@ -1,8 +1,10 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
-import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.HudWidget;
 
@@ -10,98 +12,154 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Effect Timer: lista aktywnych efektow mikstur z pozostalym czasem.
- * Czas to minuty i sekundy (np. 3:25), a gdy zostalo mniej niz minuta - same sekundy (np. 42s).
- * Gdy nie masz zadnego efektu, element sie nie wyswietla (w edytorze HUD widac przyklad).
+ * Effect Timer: te same ikonki efektow co w vanilli (prawy gorny rog), ale z licznikiem czasu na ikonce
+ * (np. 3m albo 52s) i z mozliwoscia przesuwania w edytorze HUD. Gdy jest wlaczony, vanillowe ikonki
+ * sa ukrywane (robi to GuiEffectsMixin), zeby nie byly narysowane podwojnie.
  */
 public class EffectTimerWidget extends HudWidget {
-    private static final int ROW_H = 12;
-    private static final int PAD = 5;
-    private static final int GAP = 10;
+    private static final int SLOT = 25;
+    private static final int ICON = 24;
+    private static final int PER_ROW = 6;
     private static final int[] TIME_PRESETS = {0xFFFFFFFF, 0xFFC8C8C8, 0xFF2ECC71, 0xFF55FFFF, 0xFF5599FF,
             0xFFFF77FF, 0xFFFF5555, 0xFFFFC832};
+    private static final Identifier BG = Identifier.withDefaultNamespace("hud/effect_background");
+    private static final Identifier BG_AMBIENT = Identifier.withDefaultNamespace("hud/effect_background_ambient");
+
+    private static EffectTimerWidget instance;
 
     private final ColorSetting timeColor;
 
-    private record Row(String name, String time) {
+    private record Entry(Identifier sprite, boolean ambient, boolean good, int ticks, boolean infinite) {
     }
 
     public EffectTimerWidget(int x, int y) {
         super("effects", "Effect Timer", false, x, y, 1.0f);
-        addStyleSettings();
-        timeColor = addSetting(new ColorSetting("timecolor", "Time color", 0xFFFFC832, TIME_PRESETS));
+        timeColor = addSetting(new ColorSetting("timecolor", "Time color", TIME_PRESETS[0], TIME_PRESETS));
+        instance = this;
+    }
+
+    /** Czy vanillowe ikonki efektow maja byc ukryte (bo rysujemy wlasne). */
+    public static boolean replacesVanilla() {
+        return instance != null && instance.isEnabled();
+    }
+
+    private static Identifier sprite(String namespace, String path) {
+        return Identifier.fromNamespaceAndPath(namespace, "mob_effect/" + path);
+    }
+
+    private List<Entry> entries() {
+        List<Entry> good = new ArrayList<>();
+        List<Entry> bad = new ArrayList<>();
+        if (mc.player != null) {
+            for (MobEffectInstance effect : mc.player.getActiveEffects()) {
+                Identifier id = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
+                if (id == null) {
+                    continue;
+                }
+                boolean beneficial = effect.getEffect().value().isBeneficial();
+                Entry entry = new Entry(sprite(id.getNamespace(), id.getPath()), effect.isAmbient(), beneficial,
+                        effect.getDuration(), effect.isInfiniteDuration());
+                (beneficial ? good : bad).add(entry);
+            }
+        }
+        List<Entry> all = new ArrayList<>(good);
+        all.addAll(bad);
+        return all;
+    }
+
+    private List<Entry> entriesOrPreview() {
+        List<Entry> list = entries();
+        if (list.isEmpty() && mc.screen instanceof pl.nenko.client.gui.HudEditorScreen) {
+            list.add(new Entry(sprite("minecraft", "speed"), false, true, 4100, false));
+            list.add(new Entry(sprite("minecraft", "strength"), false, true, 1040, false));
+            list.add(new Entry(sprite("minecraft", "weakness"), false, false, 600, false));
+        }
+        return list;
     }
 
     private static String format(int ticks) {
         int seconds = Math.max(0, (ticks + 19) / 20);
-        if (seconds < 60) {
-            return seconds + "s";
+        if (seconds >= 3600) {
+            return (seconds / 3600) + "h";
         }
-        return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
+        if (seconds >= 60) {
+            return (seconds / 60) + "m";
+        }
+        return seconds + "s";
     }
 
-    private static String roman(int level) {
-        return switch (level) {
-            case 1 -> " II";
-            case 2 -> " III";
-            case 3 -> " IV";
-            case 4 -> " V";
-            default -> level > 4 ? " " + (level + 1) : "";
-        };
-    }
-
-    private List<Row> rows() {
-        List<Row> rows = new ArrayList<>();
-        if (mc.player != null) {
-            for (MobEffectInstance effect : mc.player.getActiveEffects()) {
-                String name = effect.getEffect().value().getDisplayName().getString() + roman(effect.getAmplifier());
-                String time = effect.isInfiniteDuration() ? "**" : format(effect.getDuration());
-                rows.add(new Row(name, time));
+    /** Ile rzedow zajmuja ikonki (korzystne i szkodliwe osobno, kazda grupa zawija sie po 6). */
+    private static int rowCount(List<Entry> list) {
+        int good = 0;
+        for (Entry entry : list) {
+            if (entry.good()) {
+                good++;
             }
         }
-        return rows;
-    }
-
-    private List<Row> rowsOrPreview() {
-        List<Row> rows = rows();
-        if (rows.isEmpty() && mc.screen instanceof pl.nenko.client.gui.HudEditorScreen) {
-            rows.add(new Row("Speed II", "3:25"));
-            rows.add(new Row("Strength", "42s"));
-        }
-        return rows;
+        int bad = list.size() - good;
+        return (good + PER_ROW - 1) / PER_ROW + (bad + PER_ROW - 1) / PER_ROW;
     }
 
     @Override
     public boolean shouldRender() {
-        return !rows().isEmpty();
+        return mc.player != null && !mc.player.getActiveEffects().isEmpty();
     }
 
     @Override
     public int getWidth() {
-        int width = 60;
-        for (Row row : rowsOrPreview()) {
-            width = Math.max(width, PAD * 2 + mc.font.width(row.name()) + GAP + mc.font.width(row.time()));
-        }
-        return width;
+        return PER_ROW * SLOT - 1;
     }
 
     @Override
     public int getHeight() {
-        return Math.max(1, rowsOrPreview().size()) * ROW_H + PAD * 2 - 2;
+        return Math.max(1, rowCount(entriesOrPreview())) * SLOT - 1;
     }
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
-        List<Row> rows = rowsOrPreview();
-        int width = getWidth();
-        if (isBackgroundShown()) {
-            Ui.draw9Tinted(graphics, Ui.HUD_TINT, 0, 0, width, getHeight(), getBackgroundColor());
+        List<Entry> list = entriesOrPreview();
+        int row = 0;
+        for (int group = 0; group < 2; group++) {
+            boolean wantGood = group == 0;
+            int column = 0;
+            boolean any = false;
+            for (Entry entry : list) {
+                if (entry.good() != wantGood) {
+                    continue;
+                }
+                any = true;
+                // ikonki ukladamy od prawej krawedzi (tak jak w vanilli)
+                int x = getWidth() - ICON - column * SLOT;
+                drawEntry(graphics, entry, x, row * SLOT);
+                column++;
+                if (column == PER_ROW) {
+                    column = 0;
+                    row++;
+                    any = false;
+                }
+            }
+            if (any) {
+                row++;
+            }
         }
-        int y = PAD;
-        for (Row row : rows) {
-            graphics.drawString(mc.font, row.name(), PAD, y, getStyledTextColor());
-            graphics.drawString(mc.font, row.time(), width - PAD - mc.font.width(row.time()), y, timeColor.get());
-            y += ROW_H;
+    }
+
+    private void drawEntry(GuiGraphics graphics, Entry entry, int x, int y) {
+        // migotanie, gdy efekt zaraz sie skonczy (jak w vanilli)
+        boolean blink = !entry.infinite() && entry.ticks() <= 200;
+        int color = 0xFFFFFFFF;
+        if (blink) {
+            float pulse = (float) (0.5 + 0.5 * Math.cos(System.currentTimeMillis() / 160.0));
+            color = ((int) (255 * (0.3f + 0.7f * pulse)) << 24) | 0xFFFFFF;
         }
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, entry.ambient() ? BG_AMBIENT : BG, x, y, ICON, ICON);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, entry.sprite(), x + 3, y + 3, 18, 18, color);
+
+        String text = entry.infinite() ? "**" : format(entry.ticks());
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + ICON / 2f, y + ICON - 8f);
+        graphics.pose().scale(0.75f, 0.75f);
+        graphics.drawString(mc.font, text, -mc.font.width(text) / 2, 0, timeColor.get(), true);
+        graphics.pose().popMatrix();
     }
 }
