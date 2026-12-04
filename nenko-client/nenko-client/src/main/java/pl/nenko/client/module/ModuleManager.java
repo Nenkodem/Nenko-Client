@@ -7,6 +7,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import pl.nenko.client.module.impl.ArmorHudWidget;
 import pl.nenko.client.module.impl.BorderlessModule;
 import pl.nenko.client.module.impl.ComboWidget;
+import pl.nenko.client.module.impl.EffectTimerWidget;
 import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
 import pl.nenko.client.module.impl.FullbrightModule;
@@ -34,6 +35,7 @@ public class ModuleManager {
                 () -> getPing() + " " + pl.nenko.client.Lang.tr("hud.ms")));
         add(new ComboWidget(6, 66));
         add(new ArmorHudWidget());
+        add(new EffectTimerWidget(6, 90));
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
         // pozostale funkcje
