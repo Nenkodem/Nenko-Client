@@ -28,7 +28,7 @@ public abstract class Module {
 
     /** Nazwa pokazywana w menu. */
     public String getName() {
-        return name;
+        return pl.nenko.client.Lang.tr("module." + id, name);
     }
 
     /** Dodaje ustawienie funkcji (pokaze sie po kliknieciu w kafelek). */

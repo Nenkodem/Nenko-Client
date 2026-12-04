@@ -17,6 +17,6 @@ public abstract class Setting {
 
     /** Nazwa pokazywana w menu. */
     public String getLabel() {
-        return label;
+        return pl.nenko.client.Lang.tr("setting." + id, label);
     }
 }
