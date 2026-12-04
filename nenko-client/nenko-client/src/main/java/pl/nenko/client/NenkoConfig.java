@@ -2,6 +2,7 @@ package pl.nenko.client;
 
 import net.fabricmc.loader.api.FabricLoader;
 import pl.nenko.client.module.BoolSetting;
+import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.HudWidget;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.ModuleManager;
@@ -50,6 +51,15 @@ public final class NenkoConfig {
                     if (value != null) {
                         bool.set(Boolean.parseBoolean(value));
                     }
+                } else if (setting instanceof ColorSetting color) {
+                    String value = props.getProperty(module.getId() + "." + setting.getId());
+                    if (value != null) {
+                        try {
+                            color.set((int) Long.parseLong(value, 16));
+                        } catch (NumberFormatException ignored) {
+                            // zostaje domyslny kolor
+                        }
+                    }
                 }
             }
             if (module instanceof HudWidget widget) {
@@ -73,6 +83,9 @@ public final class NenkoConfig {
             for (Setting setting : module.getSettings()) {
                 if (setting instanceof BoolSetting bool) {
                     props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(bool.get()));
+                } else if (setting instanceof ColorSetting color) {
+                    props.setProperty(module.getId() + "." + setting.getId(),
+                            String.format("%08X", color.get()));
                 }
             }
             if (module instanceof HudWidget widget) {
