@@ -24,6 +24,7 @@ public class HudEditorScreen extends Screen {
     /** Rozmiar uchwytu w rogu i promien, w jakim mozna go zlapac. */
     private static final int HANDLE = 8;
     private static final int GRAB = 7;
+    private static final int CLOSE = 12;
     private static final int DONE_W = 100;
     private static final int DONE_H = 20;
 
@@ -49,6 +50,24 @@ public class HudEditorScreen extends Screen {
     }
 
     /** Pozycja rogu elementu: 0 = lewy gorny, 1 = prawy gorny, 2 = lewy dolny, 3 = prawy dolny. */
+    /** Przycisk X wybranego elementu: tuz nad jego prawym gornym rogiem (zawsze na ekranie). */
+    private int closeX() {
+        return Math.min(selected.getX() + selected.scaledWidth() - CLOSE, this.width - CLOSE - 1);
+    }
+
+    private int closeY() {
+        return Math.max(1, selected.getY() - CLOSE - 6);
+    }
+
+    /** Wylacza wybrany element; pozycja i skala zostaja w configu, wiec po ponownym wlaczeniu wroci na swoje miejsce. */
+    private void disableSelected() {
+        selected.setEnabled(false);
+        selected = null;
+        dragging = null;
+        resizing = null;
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
     private static int cornerX(HudWidget w, int c) {
         return (c & 1) == 0 ? w.getX() : w.getX() + w.scaledWidth();
     }
@@ -119,13 +138,21 @@ public class HudEditorScreen extends Screen {
             }
         }
 
+        // przycisk X nad wybranym elementem
+        if (selected != null) {
+            boolean over = Ui.inRect(mouseX, mouseY, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.draw9(graphics, over ? Ui.BTN_O_HOVER : Ui.BTN_O, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.centeredText(graphics, "x", closeX() + CLOSE / 2, closeY() + (CLOSE - 8) / 2, 1.0f, Theme.TEXT);
+        }
+
         // pasek na gorze: nazwa i skala wybranego elementu
         if (selected != null) {
             Ui.centeredText(graphics, selectedLabel(), this.width / 2, 12, 1.0f, Theme.TEXT);
         } else {
             Ui.centeredText(graphics, "Click an element to select it", this.width / 2, 12, 1.0f, Theme.TEXT);
         }
-        Ui.centeredText(graphics, "Drag to move  -  drag a corner to resize  -  Backspace / X to turn off", this.width / 2, 34, 1.0f, Theme.MUTED);
+        Ui.centeredText(graphics, "Drag to move  -  drag a corner to resize  -  Backspace or the X button to turn off", this.width / 2, 34, 1.0f, Theme.MUTED);
 
         Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, "Done",
                 Ui.inRect(mouseX, mouseY, doneX(), doneY(), DONE_W, DONE_H));
@@ -138,6 +165,12 @@ public class HudEditorScreen extends Screen {
         }
         double mx = event.x();
         double my = event.y();
+
+        // przycisk X: wylacza wybrany element
+        if (selected != null && Ui.inRect(mx, my, closeX(), closeY(), CLOSE, CLOSE)) {
+            disableSelected();
+            return true;
+        }
 
         // uchwyt w rogu wybranego elementu: zaczynamy zmiane rozmiaru
         int grabbed = cornerAt(mx, my);
@@ -177,14 +210,8 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int code = event.key();
-        if (selected != null && (code == GLFW.GLFW_KEY_BACKSPACE || code == GLFW.GLFW_KEY_X
-                || code == GLFW.GLFW_KEY_DELETE)) {
-            // wylaczamy element; pozycja i skala zostaja w configu, wiec po ponownym wlaczeniu wroci na swoje miejsce
-            selected.setEnabled(false);
-            selected = null;
-            dragging = null;
-            resizing = null;
-            NenkoConfig.save(NenkoClient.MODULES);
+        if (selected != null && (code == GLFW.GLFW_KEY_BACKSPACE || code == GLFW.GLFW_KEY_DELETE)) {
+            disableSelected();
             return true;
         }
         return super.keyPressed(event);
