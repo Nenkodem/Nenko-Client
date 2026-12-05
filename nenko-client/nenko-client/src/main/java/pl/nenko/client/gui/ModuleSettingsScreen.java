@@ -76,14 +76,7 @@ public class ModuleSettingsScreen extends Screen {
     private record Row(Setting setting, String header) {
     }
 
-    /** Kategorie zwiniete w tej sesji (klucz: id funkcji + nazwa kategorii) - domyslnie wszystkie sa zwiniete. */
-    private static final java.util.Set<String> EXPANDED = new java.util.HashSet<>();
-
-    private String categoryKey(String category) {
-        return module.getId() + ":" + category;
-    }
-
-    /** Ustawienia ogolne, a pod nimi kategorie (np. Colors) z naglowkiem, ktory zwija i rozwija ich zawartosc. */
+    /** Ustawienia ogolne, a pod nimi kategorie (np. Colors) z naglowkiem; kategorie sa zawsze rozlozone. */
     private List<Row> rows() {
         List<Row> rows = new java.util.ArrayList<>();
         for (Setting setting : module.getSettings()) {
@@ -99,11 +92,9 @@ public class ModuleSettingsScreen extends Screen {
         }
         for (String category : categories) {
             rows.add(new Row(null, category));
-            if (EXPANDED.contains(categoryKey(category))) {
-                for (Setting setting : module.getSettings()) {
-                    if (category.equals(setting.getCategory())) {
-                        rows.add(new Row(setting, null));
-                    }
+            for (Setting setting : module.getSettings()) {
+                if (category.equals(setting.getCategory())) {
+                    rows.add(new Row(setting, null));
                 }
             }
         }
@@ -112,10 +103,8 @@ public class ModuleSettingsScreen extends Screen {
 
     private void drawHeader(GuiGraphics graphics, String category, int row, int mouseX, int mouseY) {
         int y = rowY(row);
-        boolean open = EXPANDED.contains(categoryKey(category));
-        boolean hover = Ui.inRect(mouseX, mouseY, panelX() + 8, y, panelW() - 16, ROW_H);
-        graphics.fill(panelX() + 8, y + 2, panelX() + panelW() - 8, y + ROW_H - 3, hover ? 0x33FFFFFF : 0x22FFFFFF);
-        graphics.drawString(this.font, (open ? "- " : "+ ") + Lang.tr("category." + category.toLowerCase(), category),
+        graphics.fill(panelX() + 8, y + 2, panelX() + panelW() - 8, y + ROW_H - 3, 0x22FFFFFF);
+        graphics.drawString(this.font, Lang.tr("category." + category.toLowerCase(), category),
                 panelX() + 14, y + 9, Theme.ACCENT);
     }
 
@@ -546,13 +535,6 @@ public class ModuleSettingsScreen extends Screen {
                 Row entry = rows.get(i);
                 int y = rowY(i + 1);
                 if (entry.header() != null) {
-                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
-                        String key = categoryKey(entry.header());
-                        if (!EXPANDED.remove(key)) {
-                            EXPANDED.add(key);
-                        }
-                        return true;
-                    }
                     continue;
                 }
                 Setting setting = entry.setting();
