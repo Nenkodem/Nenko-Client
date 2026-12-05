@@ -18,6 +18,9 @@ public class Waypoint {
     public String icon = "";
     public int color = 0xFF2ECC71;
     public boolean visible = true;
+    /** Ukrywanie tego waypointu, gdy gracz jest blizej niz nearDistance blokow. */
+    public boolean hideNear = false;
+    public int nearDistance = 10;
 
     private transient String cachedFor;
     private transient ItemStack cachedStack = ItemStack.EMPTY;
