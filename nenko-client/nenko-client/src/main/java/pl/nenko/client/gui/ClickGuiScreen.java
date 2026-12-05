@@ -137,6 +137,11 @@ public class ClickGuiScreen extends Screen {
     }
 
     private int editY() {
+        return panelY() + panelH() - 68;
+    }
+
+    /** Przycisk ustawien klienta (zebatka) pod przyciskiem edytora HUD. */
+    private int gearY() {
         return panelY() + panelH() - 44;
     }
 
@@ -159,7 +164,7 @@ public class ClickGuiScreen extends Screen {
 
         // animacja wejscia kafelkow (lekki wjazd z dolu)
         float t = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
-        int offset = Math.round((1 - t) * (1 - t) * 14);
+        int offset = pl.nenko.client.ClientSettings.menuAnimations ? Math.round((1 - t) * (1 - t) * 14) : 0;
 
         Grid grid = grid(list.size());
         for (int i = 0; i < list.size(); i++) {
@@ -199,6 +204,12 @@ public class ClickGuiScreen extends Screen {
         // edytor HUD
         Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, Lang.tr("ui.edithud"),
                 Ui.inRect(mouseX, mouseY, px + 6, editY(), SIDEBAR_W - 12, 20));
+
+        // ustawienia klienta (jezyk, klawisz menu...)
+        boolean gearHover = Ui.inRect(mouseX, mouseY, px + 6, gearY(), SIDEBAR_W - 12, 20);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, px + 6, gearY(), SIDEBAR_W - 12, 20);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, px + 6, gearY(), SIDEBAR_W - 12, 20);
+        Icons.draw(graphics, "settings", px + 6 + (SIDEBAR_W - 12 - 14) / 2, gearY() + 3, 14, Theme.TEXT);
     }
 
     private void drawTile(GuiGraphics graphics, Module module, int x, int y, int w, int h, int mouseX, int mouseY) {
@@ -251,6 +262,11 @@ public class ClickGuiScreen extends Screen {
             // edytor HUD
             if (Ui.inRect(mx, my, px + 6, editY(), SIDEBAR_W - 12, 20)) {
                 Minecraft.getInstance().setScreen(new HudEditorScreen());
+                return true;
+            }
+            // ustawienia klienta
+            if (Ui.inRect(mx, my, px + 6, gearY(), SIDEBAR_W - 12, 20)) {
+                Minecraft.getInstance().setScreen(new ClientSettingsScreen());
                 return true;
             }
             // kafelki
