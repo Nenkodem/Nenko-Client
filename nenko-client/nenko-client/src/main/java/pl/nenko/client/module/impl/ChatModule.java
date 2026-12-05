@@ -28,6 +28,11 @@ public class ChatModule extends Module {
 
     private static final Map<UUID, Optional<Component>> HEADS = new HashMap<>();
 
+    /** Tekst poprzedniej wiadomosci (bez licznika) i ile razy z rzedu sie powtorzyla - do stackowania. */
+    private static String lastRaw = null;
+    private static int lastCount = 1;
+
+    private final BoolSetting stack;
     private final BoolSetting search;
     private final BoolSetting heads;
     private final ChoiceSetting history;
@@ -35,11 +40,30 @@ public class ChatModule extends Module {
     public ChatModule() {
         super("chat", "Chat", false);
         instance = this;
+        stack = addSetting(new BoolSetting("stack", "Stack repeated messages", true));
         search = addSetting(new BoolSetting("search", "Message search", true));
         heads = addSetting(new BoolSetting("heads", "Player heads", true));
         history = addSetting(new ChoiceSetting("history", "History size",
                 new int[]{100, 200, 500, 1000, 2000, 5000},
                 new String[]{"100 (vanilla)", "200", "500", "1000", "2000", "5000"}, 0));
+    }
+
+    public static boolean stackEnabled() {
+        return instance != null && instance.isEnabled() && instance.stack.get();
+    }
+
+    /**
+     * Rejestruje nowa wiadomosc. Zwraca ile razy z rzedu juz sie pojawila: 1 = nowa, 2+ = powtorzenie
+     * poprzedniej (wtedy poprzednia wiadomosc jest zastepowana jedna z licznikiem [xN]).
+     */
+    public static int registerMessage(String raw, boolean chatHasMessages) {
+        if (!raw.isBlank() && chatHasMessages && raw.equals(lastRaw)) {
+            lastCount++;
+        } else {
+            lastRaw = raw;
+            lastCount = 1;
+        }
+        return lastCount;
     }
 
     public static boolean searchEnabled() {
