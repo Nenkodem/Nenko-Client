@@ -22,10 +22,10 @@ import pl.nenko.client.Theme;
  * (albo przycisk myszy); Esc anuluje.
  */
 public class ClientSettingsScreen extends Screen {
-    private static final int PANEL_W = 320;
-    private static final int PANEL_H = 170;
+    private static final int PANEL_W = 364;
+    private static final int PANEL_H = 204;
     private static final int ROW_H = 26;
-    private static final int BTN_W = 120;
+    private static final int BTN_W = 130;
     private static final int BTN_H = 18;
     private static final int SWITCH_W = 36;
     private static final int SWITCH_H = 14;
