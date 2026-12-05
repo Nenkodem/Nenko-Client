@@ -11,8 +11,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.gui.WaypointScreen;
+import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
+import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Waypoint;
 
 import java.io.IOException;
@@ -38,12 +40,17 @@ public class WaypointModule extends Module {
     private final List<Waypoint> all = new ArrayList<>();
     /** Globalne ukrycie wszystkich waypointow (przycisk w menu waypointow); zapisywane w pliku waypointow. */
     private boolean hidden;
+    private final BoolSetting deathWaypoints;
+    private final NumberSetting deathRemoveDistance;
+    private boolean deathHandled;
 
     public WaypointModule() {
         super("waypoints", "Waypoints", false);
         instance = this;
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
+        deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
+        deathRemoveDistance = addSetting(new NumberSetting("deathdist", "Remove death waypoint within (m)", 1, 50, 5));
         load();
     }
 
@@ -147,6 +154,54 @@ public class WaypointModule extends Module {
         all.add(waypoint);
         save();
         return waypoint;
+    }
+
+    @Override
+    public void onTick() {
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+        if (mc.player.isDeadOrDying()) {
+            // jeden waypoint na smierc, w miejscu, gdzie gracz zginal
+            if (!deathHandled && deathWaypoints.get()) {
+                Waypoint waypoint = new Waypoint();
+                waypoint.world = worldKey();
+                waypoint.dimension = dimension();
+                waypoint.name = "Death";
+                waypoint.x = mc.player.getBlockX();
+                waypoint.y = mc.player.getBlockY();
+                waypoint.z = mc.player.getBlockZ();
+                waypoint.icon = "minecraft:skeleton_skull";
+                waypoint.color = 0xFFFF5555;
+                waypoint.death = true;
+                all.add(waypoint);
+                save();
+            }
+            deathHandled = true;
+            return;
+        }
+        deathHandled = false;
+
+        // waypoint smierci znika, gdy gracz do niego podejdzie
+        String world = worldKey();
+        String dimension = dimension();
+        double limit = deathRemoveDistance.get();
+        boolean removed = false;
+        for (Waypoint waypoint : new ArrayList<>(all)) {
+            if (!waypoint.death || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
+                continue;
+            }
+            double dx = waypoint.x + 0.5 - mc.player.getX();
+            double dy = waypoint.y + 0.5 - mc.player.getY();
+            double dz = waypoint.z + 0.5 - mc.player.getZ();
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < limit) {
+                all.remove(waypoint);
+                removed = true;
+            }
+        }
+        if (removed) {
+            save();
+        }
     }
 
     /** Bind: tworzy waypoint w miejscu gracza bez otwierania menu i pokazuje krotki komunikat. */
