@@ -35,7 +35,7 @@ public class ChatModule extends Module {
         stack = addSetting(new BoolSetting("stack", "Stack repeated messages", true));
         search = addSetting(new BoolSetting("search", "Message search", true));
         heads = addSetting(new BoolSetting("heads", "Player heads", true));
-        history = addSetting(new NumberSetting("history", "History size (100 = vanilla)", 100, 5000, 100));
+        history = addSetting(new NumberSetting("history", "History size", 100, 5000, 100));
     }
 
     public static boolean stackEnabled() {
