@@ -31,7 +31,7 @@ import java.util.List;
  * Esc anuluje, Delete / Backspace usuwa bind.
  */
 public class ModuleSettingsScreen extends Screen {
-    private static final int PANEL_H = 240;
+    private static final int PANEL_H = 284;
     private static final int ROW_H = 26;
     private static final int SWITCH_W = 36;
     private static final int SWITCH_H = 14;
@@ -72,17 +72,64 @@ public class ModuleSettingsScreen extends Screen {
         this.module = module;
     }
 
+    /** Wiersz listy: zwykle ustawienie albo naglowek kategorii (header != null). */
+    private record Row(Setting setting, String header) {
+    }
+
+    /** Kategorie zwiniete w tej sesji (klucz: id funkcji + nazwa kategorii) - domyslnie wszystkie sa zwiniete. */
+    private static final java.util.Set<String> EXPANDED = new java.util.HashSet<>();
+
+    private String categoryKey(String category) {
+        return module.getId() + ":" + category;
+    }
+
+    /** Ustawienia ogolne, a pod nimi kategorie (np. Colors) z naglowkiem, ktory zwija i rozwija ich zawartosc. */
+    private List<Row> rows() {
+        List<Row> rows = new java.util.ArrayList<>();
+        for (Setting setting : module.getSettings()) {
+            if (setting.getCategory() == null) {
+                rows.add(new Row(setting, null));
+            }
+        }
+        java.util.LinkedHashSet<String> categories = new java.util.LinkedHashSet<>();
+        for (Setting setting : module.getSettings()) {
+            if (setting.getCategory() != null) {
+                categories.add(setting.getCategory());
+            }
+        }
+        for (String category : categories) {
+            rows.add(new Row(null, category));
+            if (EXPANDED.contains(categoryKey(category))) {
+                for (Setting setting : module.getSettings()) {
+                    if (category.equals(setting.getCategory())) {
+                        rows.add(new Row(setting, null));
+                    }
+                }
+            }
+        }
+        return rows;
+    }
+
+    private void drawHeader(GuiGraphics graphics, String category, int row, int mouseX, int mouseY) {
+        int y = rowY(row);
+        boolean open = EXPANDED.contains(categoryKey(category));
+        boolean hover = Ui.inRect(mouseX, mouseY, panelX() + 8, y, panelW() - 16, ROW_H);
+        graphics.fill(panelX() + 8, y + 2, panelX() + panelW() - 8, y + ROW_H - 3, hover ? 0x33FFFFFF : 0x22FFFFFF);
+        graphics.drawString(this.font, (open ? "- " : "+ ") + Lang.tr("category." + category.toLowerCase(), category),
+                panelX() + 14, y + 9, Theme.ACCENT);
+    }
+
     private List<Setting> settings() {
         return module.getSettings();
     }
 
     private int panelW() {
-        return Math.min(340, this.width - 16);
+        return Math.min(384, this.width - 16);
     }
 
     /** Wysokosc wszystkich wierszy ustawien. */
     private int contentH() {
-        return (1 + settings().size()) * ROW_H;
+        return (1 + rows().size()) * ROW_H;
     }
 
     /** Stala wysokosc okna (miesci ok. 6 wierszy); gdy ustawien jest wiecej, lista sie przewija. */
@@ -149,9 +196,15 @@ public class ModuleSettingsScreen extends Screen {
         drawSwitch(graphics, controlRight() - SWITCH_W, rowY(0) + 6, module.isEnabled());
 
         // pozostale ustawienia
-        for (int i = 0; i < settings().size(); i++) {
-            Setting setting = settings().get(i);
+        List<Row> rows = rows();
+        for (int i = 0; i < rows.size(); i++) {
+            Row entry = rows.get(i);
             int row = i + 1;
+            if (entry.header() != null) {
+                drawHeader(graphics, entry.header(), row, mouseX, mouseY);
+                continue;
+            }
+            Setting setting = entry.setting();
             drawRowLabel(graphics, setting.getLabel(), row);
             if (setting instanceof BoolSetting bool) {
                 drawSwitch(graphics, controlRight() - SWITCH_W, rowY(row) + 6, bool.get());
@@ -174,8 +227,7 @@ public class ModuleSettingsScreen extends Screen {
                 if (!number.isDefault()) {
                     drawReset(graphics, bx - RESET_W - 6, by, mouseX, mouseY);
                 }
-                String shown = active ? (buffer.isEmpty() ? String.valueOf(number.get()) : buffer)
-                        + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "") : String.valueOf(number.get());
+                String shown = active && !buffer.isEmpty() ? buffer : String.valueOf(number.get());
                 int color = active && buffer.isEmpty() ? Theme.MUTED : Theme.TEXT;
                 graphics.drawString(this.font, shown, bx + (KEY_W - this.font.width(shown)) / 2, by + (KEY_H - 8) / 2,
                         color);
@@ -489,9 +541,21 @@ public class ModuleSettingsScreen extends Screen {
                 return true;
             }
 
-            for (int i = 0; i < settings().size(); i++) {
-                Setting setting = settings().get(i);
+            List<Row> rows = rows();
+            for (int i = 0; i < rows.size(); i++) {
+                Row entry = rows.get(i);
                 int y = rowY(i + 1);
+                if (entry.header() != null) {
+                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                        String key = categoryKey(entry.header());
+                        if (!EXPANDED.remove(key)) {
+                            EXPANDED.add(key);
+                        }
+                        return true;
+                    }
+                    continue;
+                }
+                Setting setting = entry.setting();
                 if (setting instanceof BoolSetting bool) {
                     if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
                         bool.toggle();
