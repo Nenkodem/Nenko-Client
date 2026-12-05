@@ -42,6 +42,14 @@ public final class NenkoConfig {
             return;
         }
 
+        String language = props.getProperty("client.language", "auto");
+        try {
+            Lang.setOverride("auto".equals(language) ? null : Lang.Language.valueOf(language));
+        } catch (IllegalArgumentException ignored) {
+            Lang.setOverride(null);
+        }
+        ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
+
         for (Module module : manager.getModules()) {
             String enabled = props.getProperty(module.getId() + ".enabled");
             if (enabled != null) {
@@ -98,6 +106,8 @@ public final class NenkoConfig {
 
     public static void save(ModuleManager manager) {
         Properties props = new Properties();
+        props.setProperty("client.language", Lang.getOverride() == null ? "auto" : Lang.getOverride().name());
+        props.setProperty("client.menuanim", String.valueOf(ClientSettings.menuAnimations));
         for (Module module : manager.getModules()) {
             props.setProperty(module.getId() + ".enabled", String.valueOf(module.isEnabled()));
             for (Setting setting : module.getSettings()) {
