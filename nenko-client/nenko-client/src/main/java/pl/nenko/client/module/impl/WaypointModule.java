@@ -1,182 +1,222 @@
-Run cd nenko-client/nenko-client && gradle build
-Starting a Gradle Daemon (subsequent builds will be faster)
+package pl.nenko.client.module.impl;
 
-> Configure project :
-Fabric Loom: 1.14.10
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.phys.Vec3;
+import pl.nenko.client.NenkoClient;
+import pl.nenko.client.gui.WaypointScreen;
+import pl.nenko.client.module.BoolSetting;
+import pl.nenko.client.module.KeySetting;
+import pl.nenko.client.module.Module;
+import pl.nenko.client.module.NumberSetting;
+import pl.nenko.client.module.Waypoint;
 
-Cannot remap modifiers because it does not exists in any of the targets [] or their parents.
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:14: error: package pl.nenko.client.waypoint does not exist
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
-> Task :compileJava
-import pl.nenko.client.waypoint.Waypoint;
-                               ^
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:35: error: cannot find symbol
+/**
+ * Waypointy: znaczniki w swiecie z ikona (kolor albo dowolny przedmiot), nazwa i odlegloscia
+ * (m, a od 1000 m w km). Klik w kafelek albo bind otwiera duze menu waypointow (WaypointScreen).
+ * Gdy funkcja jest wylaczona, waypointy sa ukryte, a bind nic nie robi.
+ * Waypointy zapisuja sie osobno dla kazdego swiata/serwera w config/nenkoclient-waypoints.json.
+ */
+public class WaypointModule extends Module {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static WaypointModule instance;
+
     private final List<Waypoint> all = new ArrayList<>();
-                       ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:115: error: cannot find symbol
-    public List<Waypoint> forWorld() {
-                ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:127: error: cannot find symbol
-    public Waypoint addHere() {
-           ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:142: error: cannot find symbol
-    public void remove(Waypoint waypoint) {
-                       ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:208: error: cannot find symbol
-    private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance) {
-                                                  ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:71: error: cannot find symbol
+    private final BoolSetting show;
+    private final BoolSetting hideNear;
+    private final NumberSetting nearDistance;
+
+    public WaypointModule() {
+        super("waypoints", "Waypoints", false);
+        instance = this;
+        addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
+        show = addSetting(new BoolSetting("show", "Show waypoints", true));
+        hideNear = addSetting(new BoolSetting("hidenear", "Hide when near", false));
+        nearDistance = addSetting(new NumberSetting("neardist", "Hide distance (blocks)", 1, 500, 10));
+        load();
+    }
+
+    public static WaypointModule get() {
+        return instance;
+    }
+
+    /** Czy funkcja dziala (wlaczona) - tylko wtedy bind otwiera menu i widac waypointy. */
+    public static boolean active() {
+        return instance != null && instance.isEnabled();
+    }
+
+    // ---------- dane ----------
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("nenkoclient-waypoints.json");
+    }
+
+    private void load() {
+        Path path = file();
+        if (!Files.exists(path)) {
+            return;
+        }
+        try (Reader reader = Files.newBufferedReader(path)) {
             Waypoint[] loaded = GSON.fromJson(reader, Waypoint[].class);
-            ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:71: error: cannot find symbol
-            Waypoint[] loaded = GSON.fromJson(reader, Waypoint[].class);
-                                                      ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:73: error: cannot find symbol
+            if (loaded != null) {
                 for (Waypoint waypoint : loaded) {
-                     ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:86: error: cannot find symbol
+                    if (waypoint != null) {
+                        all.add(waypoint);
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            NenkoClient.LOGGER.warn("Nie udalo sie wczytac waypointow", e);
+        }
+    }
+
+    public void save() {
+        try (Writer writer = Files.newBufferedWriter(file())) {
             GSON.toJson(all.toArray(new Waypoint[0]), writer);
-                                        ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:117: error: cannot find symbol
+        } catch (IOException e) {
+            NenkoClient.LOGGER.warn("Nie udalo sie zapisac waypointow", e);
+        }
+    }
+
+    /** Klucz aktualnego swiata: adres serwera albo nazwa zapisu singleplayer. */
+    public static String worldKey() {
+        if (mc.getCurrentServer() != null) {
+            return mc.getCurrentServer().ip;
+        }
+        if (mc.getSingleplayerServer() != null) {
+            return "sp:" + mc.getSingleplayerServer().getWorldData().getLevelName();
+        }
+        return "unknown";
+    }
+
+    /** Id aktualnego wymiaru, np. minecraft:overworld. */
+    public static String dimension() {
+        if (mc.level == null) {
+            return "minecraft:overworld";
+        }
+        // ResourceKey.toString() ma postac "ResourceKey[minecraft:dimension / minecraft:overworld]"
+        String text = mc.level.dimension().toString();
+        int slash = text.lastIndexOf('/');
+        return text.substring(slash + 1).replace("]", "").trim();
+    }
+
+    /** Waypointy aktualnego swiata (wszystkie wymiary). */
+    public List<Waypoint> forWorld() {
+        String key = worldKey();
         List<Waypoint> result = new ArrayList<>();
-             ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:118: error: cannot find symbol
         for (Waypoint waypoint : all) {
-             ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:128: error: cannot find symbol
+            if (key.equals(waypoint.world)) {
+                result.add(waypoint);
+            }
+        }
+        return result;
+    }
+
+    /** Dodaje waypoint w miejscu gracza (albo w 0,64,0, gdy nie ma gracza) i zwraca go. */
+    public Waypoint addHere() {
         Waypoint waypoint = new Waypoint();
-        ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:128: error: cannot find symbol
-        Waypoint waypoint = new Waypoint();
-                                ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-/home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:182: error: cannot find symbol
+        waypoint.world = worldKey();
+        waypoint.dimension = dimension();
+        waypoint.name = "Waypoint " + (forWorld().size() + 1);
+        if (mc.player != null) {
+            waypoint.x = mc.player.getBlockX();
+            waypoint.y = mc.player.getBlockY();
+            waypoint.z = mc.player.getBlockZ();
+        }
+        all.add(waypoint);
+        save();
+        return waypoint;
+    }
+
+    public void remove(Waypoint waypoint) {
+        all.remove(waypoint);
+        save();
+    }
+
+    public static String formatDistance(double meters) {
+        if (meters < 1000) {
+            return (int) meters + "m";
+        }
+        return String.format(Locale.ROOT, "%.1fkm", meters / 1000.0);
+    }
+
+    // ---------- rysowanie w swiecie ----------
+
+    /** Rysuje waypointy na ekranie: rzutuje ich pozycje z swiata na ekran na podstawie kamery gracza. */
+    public void renderWorld(GuiGraphics graphics) {
+        if (!isEnabled() || !show.get() || mc.player == null || mc.level == null) {
+            return;
+        }
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 eye = mc.player.getEyePosition(partial);
+        double yaw = Math.toRadians(mc.player.getViewYRot(partial));
+        double pitch = Math.toRadians(mc.player.getViewXRot(partial));
+        // wektory kamery: do przodu, w prawo i w gore
+        double fx = -Math.sin(yaw) * Math.cos(pitch);
+        double fy = -Math.sin(pitch);
+        double fz = Math.cos(yaw) * Math.cos(pitch);
+        double rx = -Math.cos(yaw);
+        double rz = -Math.sin(yaw);
+        double ux = -rz * fy;
+        double uy = rz * fx - rx * fz;
+        double uz = rx * fy;
+
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+        double aspect = width / (double) height;
+        String world = worldKey();
+        String dimension = dimension();
+
         for (Waypoint waypoint : all) {
-             ^
-  symbol:   class Waypoint
-  location: class WaypointModule
-15 errors
+            if (!waypoint.visible || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
+                continue;
+            }
+            double dx = waypoint.x + 0.5 - eye.x;
+            double dy = waypoint.y + 0.5 - eye.y;
+            double dz = waypoint.z + 0.5 - eye.z;
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (hideNear.get() && distance < nearDistance.get()) {
+                continue;
+            }
+            double depth = dx * fx + dy * fy + dz * fz;
+            if (depth < 0.1) {
+                continue; // za plecami
+            }
+            double side = dx * rx + dz * rz;
+            double up = dx * ux + dy * uy + dz * uz;
+            int sx = (int) Math.round(width / 2.0 + side / (depth * tanHalf * aspect) * (width / 2.0));
+            int sy = (int) Math.round(height / 2.0 - up / (depth * tanHalf) * (height / 2.0));
+            if (sx < 0 || sx > width || sy < 0 || sy > height) {
+                continue;
+            }
+            drawMarker(graphics, waypoint, sx, sy, distance);
+        }
+    }
 
-> Task :compileJava FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796485301258.json
-
-
-FAILURE: Build failed with an exception.
-[Incubating] Problems report is available at: file:///home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/build/reports/problems/problems-report.html
-
-
-* What went wrong:
-Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
-> Compilation failed; see the compiler output below.
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:14: error: package pl.nenko.client.waypoint does not exist
-  import pl.nenko.client.waypoint.Waypoint;
-                                 ^
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:35: error: cannot find symbol
-      private final List<Waypoint> all = new ArrayList<>();
-                         ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:115: error: cannot find symbol
-      public List<Waypoint> forWorld() {
-                  ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:127: error: cannot find symbol
-      public Waypoint addHere() {
-             ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:142: error: cannot find symbol
-      public void remove(Waypoint waypoint) {
-                         ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:208: error: cannot find symbol
-      private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance) {
-                                                    ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:71: error: cannot find symbol
-              Waypoint[] loaded = GSON.fromJson(reader, Waypoint[].class);
-              ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:71: error: cannot find symbol
-              Waypoint[] loaded = GSON.fromJson(reader, Waypoint[].class);
-                                                        ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:73: error: cannot find symbol
-                  for (Waypoint waypoint : loaded) {
-                       ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:86: error: cannot find symbol
-              GSON.toJson(all.toArray(new Waypoint[0]), writer);
-                                          ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:117: error: cannot find symbol
-          List<Waypoint> result = new ArrayList<>();
-               ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:118: error: cannot find symbol
-          for (Waypoint waypoint : all) {
-               ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:128: error: cannot find symbol
-          Waypoint waypoint = new Waypoint();
-          ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:128: error: cannot find symbol
-          Waypoint waypoint = new Waypoint();
-                                  ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  /home/runner/work/Nenko-Client/Nenko-Client/nenko-client/nenko-client/src/main/java/pl/nenko/client/module/impl/WaypointModule.java:182: error: cannot find symbol
-          for (Waypoint waypoint : all) {
-               ^
-    symbol:   class Waypoint
-    location: class WaypointModule
-  15 errors
-
-* Try:
-> Check your code and dependencies to fix the compilation error(s)
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-
-BUILD FAILED in 38s
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-1 actionable task: 1 executed
-Error: Process completed with exit code 1.
+    private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance) {
+        int color = waypoint.color | 0xFF000000;
+        if (waypoint.stack().isEmpty()) {
+            // zwykly znacznik: kolorowa kropka z biala obwodka
+            graphics.fill(sx - 4, sy - 4, sx + 4, sy + 4, 0xFFFFFFFF);
+            graphics.fill(sx - 3, sy - 3, sx + 3, sy + 3, color);
+        } else {
+            graphics.renderItem(waypoint.stack(), sx - 8, sy - 8);
+        }
+        String name = waypoint.name;
+        graphics.drawString(mc.font, name, sx - mc.font.width(name) / 2, sy - 22, color, true);
+        String dist = formatDistance(distance);
+        graphics.drawString(mc.font, dist, sx - mc.font.width(dist) / 2, sy + 10, 0xFFFFFFFF, true);
+    }
+}
