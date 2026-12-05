@@ -20,6 +20,7 @@ import pl.nenko.client.module.ChoiceSetting;
 import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
+import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Setting;
 
 import java.util.List;
@@ -51,6 +52,9 @@ public class ModuleSettingsScreen extends Screen {
 
     private final Module module;
     private KeySetting listening;
+    /** Pole liczbowe, do ktorego wlasnie wpisujesz cyfry (null = nic nie edytujemy) i wpisany tekst. */
+    private NumberSetting editing;
+    private String buffer = "";
     /** Otwarty selektor koloru (kolko barw): ustawienie, ktore edytuje, i jego skladowe HSV + przezroczystosc. */
     private ColorSetting picking;
     private float hue;
@@ -157,6 +161,16 @@ public class ModuleSettingsScreen extends Screen {
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, color.get());
                 Ui.outline(graphics, cx - 2, cy - 2, COLOR_W + 4, COLOR_H + 4, hovered ? Theme.ACCENT : Theme.TEXT);
+            } else if (setting instanceof NumberSetting number) {
+                int bx = controlRight() - KEY_W;
+                int by = rowY(row) + 4;
+                boolean active = number == editing;
+                Ui.button(graphics, bx, by, KEY_W, KEY_H, "", Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || active);
+                String shown = active ? (buffer.isEmpty() ? String.valueOf(number.get()) : buffer)
+                        + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "") : String.valueOf(number.get());
+                int color = active && buffer.isEmpty() ? Theme.MUTED : Theme.TEXT;
+                graphics.drawString(this.font, shown, bx + (KEY_W - this.font.width(shown)) / 2, by + (KEY_H - 8) / 2,
+                        color);
             } else if (setting instanceof ChoiceSetting choice) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
@@ -395,6 +409,20 @@ public class ModuleSettingsScreen extends Screen {
         return true;
     }
 
+    /** Zatwierdza wpisana liczbe (pusty tekst zostawia dotychczasowa wartosc) i zapisuje config. */
+    private void commitEdit() {
+        if (editing != null && !buffer.isEmpty()) {
+            try {
+                editing.set(Integer.parseInt(buffer));
+            } catch (NumberFormatException ignored) {
+                // zostaje stara wartosc
+            }
+            NenkoConfig.save(NenkoClient.MODULES);
+        }
+        editing = null;
+        buffer = "";
+    }
+
     private void drawRowLabel(GuiGraphics graphics, String label, int row) {
         int y = rowY(row);
         graphics.fill(panelX() + 8, y + ROW_H - 2, panelX() + panelW() - 8, y + ROW_H - 1, 0x22FFFFFF);
@@ -423,6 +451,9 @@ public class ModuleSettingsScreen extends Screen {
 
         if (picking != null) {
             return event.button() != 0 || pickerClicked(event.x(), event.y());
+        }
+        if (editing != null) {
+            commitEdit();
         }
 
         if (event.button() == 0) {
@@ -458,6 +489,12 @@ public class ModuleSettingsScreen extends Screen {
                 } else if (setting instanceof ColorSetting color) {
                     if (Ui.inRect(mx, my, controlRight() - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
+                        return true;
+                    }
+                } else if (setting instanceof NumberSetting number) {
+                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                        editing = number;
+                        buffer = "";
                         return true;
                     }
                 } else if (setting instanceof ChoiceSetting choice) {
@@ -501,6 +538,21 @@ public class ModuleSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (editing != null) {
+            int code = event.key();
+            if (code == GLFW.GLFW_KEY_ENTER || code == GLFW.GLFW_KEY_KP_ENTER || code == GLFW.GLFW_KEY_ESCAPE) {
+                commitEdit();
+            } else if (code == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!buffer.isEmpty()) {
+                    buffer = buffer.substring(0, buffer.length() - 1);
+                }
+            } else if (buffer.length() < 6 && code >= GLFW.GLFW_KEY_0 && code <= GLFW.GLFW_KEY_9) {
+                buffer += (char) ('0' + code - GLFW.GLFW_KEY_0);
+            } else if (buffer.length() < 6 && code >= GLFW.GLFW_KEY_KP_0 && code <= GLFW.GLFW_KEY_KP_9) {
+                buffer += (char) ('0' + code - GLFW.GLFW_KEY_KP_0);
+            }
+            return true;
+        }
         if (picking != null) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
                 closePicker();
