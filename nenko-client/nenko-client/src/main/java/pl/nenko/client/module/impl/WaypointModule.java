@@ -2,15 +2,17 @@ package pl.nenko.client.module.impl;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.gui.WaypointScreen;
-import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
-import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Waypoint;
 
 import java.io.IOException;
@@ -25,7 +27,8 @@ import java.util.Locale;
 /**
  * Waypointy: znaczniki w swiecie z ikona (kolor albo dowolny przedmiot), nazwa i odlegloscia
  * (m, a od 1000 m w km). Klik w kafelek albo bind otwiera duze menu waypointow (WaypointScreen).
- * Gdy funkcja jest wylaczona, waypointy sa ukryte, a bind nic nie robi.
+ * Gdy funkcja jest wylaczona, waypointy sa ukryte, a bindy nic nie robia.
+ * Ukrywanie przy zblizeniu ustawia sie osobno dla kazdego waypointu.
  * Waypointy zapisuja sie osobno dla kazdego swiata/serwera w config/nenkoclient-waypoints.json.
  */
 public class WaypointModule extends Module {
@@ -33,17 +36,14 @@ public class WaypointModule extends Module {
     private static WaypointModule instance;
 
     private final List<Waypoint> all = new ArrayList<>();
-    private final BoolSetting show;
-    private final BoolSetting hideNear;
-    private final NumberSetting nearDistance;
+    /** Globalne ukrycie wszystkich waypointow (przycisk w menu waypointow); zapisywane w pliku waypointow. */
+    private boolean hidden;
 
     public WaypointModule() {
         super("waypoints", "Waypoints", false);
         instance = this;
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
-        show = addSetting(new BoolSetting("show", "Show waypoints", true));
-        hideNear = addSetting(new BoolSetting("hidenear", "Hide when near", false));
-        nearDistance = addSetting(new NumberSetting("neardist", "Hide distance (blocks)", 1, 500, 10));
+        addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
         load();
     }
 
@@ -68,7 +68,14 @@ public class WaypointModule extends Module {
             return;
         }
         try (Reader reader = Files.newBufferedReader(path)) {
-            Waypoint[] loaded = GSON.fromJson(reader, Waypoint[].class);
+            JsonElement root = JsonParser.parseReader(reader);
+            JsonElement list = root;
+            if (root != null && root.isJsonObject()) {
+                JsonObject object = root.getAsJsonObject();
+                hidden = object.has("hidden") && object.get("hidden").getAsBoolean();
+                list = object.get("waypoints");
+            }
+            Waypoint[] loaded = list == null || !list.isJsonArray() ? null : GSON.fromJson(list, Waypoint[].class);
             if (loaded != null) {
                 for (Waypoint waypoint : loaded) {
                     if (waypoint != null) {
@@ -83,7 +90,10 @@ public class WaypointModule extends Module {
 
     public void save() {
         try (Writer writer = Files.newBufferedWriter(file())) {
-            GSON.toJson(all.toArray(new Waypoint[0]), writer);
+            JsonObject root = new JsonObject();
+            root.addProperty("hidden", hidden);
+            root.add("waypoints", GSON.toJsonTree(all.toArray(new Waypoint[0])));
+            GSON.toJson(root, writer);
         } catch (IOException e) {
             NenkoClient.LOGGER.warn("Nie udalo sie zapisac waypointow", e);
         }
@@ -139,6 +149,23 @@ public class WaypointModule extends Module {
         return waypoint;
     }
 
+    /** Bind: tworzy waypoint w miejscu gracza bez otwierania menu i pokazuje krotki komunikat. */
+    public void quickAdd() {
+        Waypoint waypoint = addHere();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(Component.literal("Waypoint added: " + waypoint.name), true);
+        }
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public void toggleHidden() {
+        hidden = !hidden;
+        save();
+    }
+
     public void remove(Waypoint waypoint) {
         all.remove(waypoint);
         save();
@@ -155,7 +182,7 @@ public class WaypointModule extends Module {
 
     /** Rysuje waypointy na ekranie: rzutuje ich pozycje z swiata na ekran na podstawie kamery gracza. */
     public void renderWorld(GuiGraphics graphics) {
-        if (!isEnabled() || !show.get() || mc.player == null || mc.level == null) {
+        if (!isEnabled() || hidden || mc.player == null || mc.level == null) {
             return;
         }
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -187,7 +214,7 @@ public class WaypointModule extends Module {
             double dy = waypoint.y + 0.5 - eye.y;
             double dz = waypoint.z + 0.5 - eye.z;
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (hideNear.get() && distance < nearDistance.get()) {
+            if (waypoint.hideNear && distance < waypoint.nearDistance) {
                 continue;
             }
             double depth = dx * fx + dy * fy + dz * fz;
