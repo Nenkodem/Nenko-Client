@@ -26,6 +26,8 @@ public final class Lang {
     private static final Map<String, String[]> TEXT = new HashMap<>();
     private static String lastCode = "";
     private static Language cached = Language.EN;
+    /** Jezyk wybrany recznie w ustawieniach klienta (null = automatycznie wg jezyka Minecrafta). */
+    private static Language override = null;
 
     private Lang() {
     }
@@ -357,8 +359,19 @@ public final class Lang {
         return BY_BASE.getOrDefault(base, Language.EN);
     }
 
+    public static Language getOverride() {
+        return override;
+    }
+
+    public static void setOverride(Language language) {
+        override = language;
+    }
+
     /** Aktualny jezyk klienta (nadaza za zmiana jezyka w Minecrafcie). */
     public static Language current() {
+        if (override != null) {
+            return override;
+        }
         Minecraft mc = Minecraft.getInstance();
         String code = mc == null || mc.getLanguageManager() == null ? "" : mc.getLanguageManager().getSelected();
         if (code != null && !code.equals(lastCode)) {
