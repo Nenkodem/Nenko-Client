@@ -80,20 +80,20 @@ public class ModuleSettingsScreen extends Screen {
     private List<Row> rows() {
         List<Row> rows = new java.util.ArrayList<>();
         for (Setting setting : module.getSettings()) {
-            if (setting.getCategory() == null) {
+            if (setting.isVisible() && setting.getCategory() == null) {
                 rows.add(new Row(setting, null));
             }
         }
         java.util.LinkedHashSet<String> categories = new java.util.LinkedHashSet<>();
         for (Setting setting : module.getSettings()) {
-            if (setting.getCategory() != null) {
+            if (setting.isVisible() && setting.getCategory() != null) {
                 categories.add(setting.getCategory());
             }
         }
         for (String category : categories) {
             rows.add(new Row(null, category));
             for (Setting setting : module.getSettings()) {
-                if (category.equals(setting.getCategory())) {
+                if (setting.isVisible() && category.equals(setting.getCategory())) {
                     rows.add(new Row(setting, null));
                 }
             }
