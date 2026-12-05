@@ -22,6 +22,17 @@ import java.util.Locale;
 public abstract class ChatScreenMixin extends Screen {
     @Unique
     private EditBox nenko$search;
+    /** Zapamietany wynik wyszukiwania - liczony tylko gdy zmieni sie zapytanie albo przyjdzie nowa wiadomosc. */
+    @Unique
+    private final List<String> nenko$found = new ArrayList<>();
+    @Unique
+    private int nenko$total;
+    @Unique
+    private String nenko$lastQuery = null;
+    @Unique
+    private int nenko$lastSize = -1;
+    @Unique
+    private Object nenko$lastNewest;
 
     protected ChatScreenMixin(Component title) {
         super(title);
@@ -47,18 +58,27 @@ public abstract class ChatScreenMixin extends Screen {
             return;
         }
         String needle = ChatModule.query.trim().toLowerCase(Locale.ROOT);
-        List<String> found = new ArrayList<>();
-        int total = 0;
-        // allMessages jest posortowane od najnowszej
-        for (GuiMessage message : ((ChatAccessor) this.minecraft.gui.getChat()).nenko$allMessages()) {
-            String plain = message.content().getString();
-            if (plain.toLowerCase(Locale.ROOT).contains(needle)) {
-                total++;
-                if (found.size() < 10) {
-                    found.add(plain);
+        List<GuiMessage> all = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$allMessages();
+        Object newest = all.isEmpty() ? null : all.get(0);
+        if (!needle.equals(nenko$lastQuery) || all.size() != nenko$lastSize || newest != nenko$lastNewest) {
+            nenko$lastQuery = needle;
+            nenko$lastSize = all.size();
+            nenko$lastNewest = newest;
+            nenko$found.clear();
+            nenko$total = 0;
+            // allMessages jest posortowane od najnowszej
+            for (GuiMessage message : all) {
+                String plain = message.content().getString();
+                if (plain.toLowerCase(Locale.ROOT).contains(needle)) {
+                    nenko$total++;
+                    if (nenko$found.size() < 10) {
+                        nenko$found.add(plain);
+                    }
                 }
             }
         }
+        List<String> found = nenko$found;
+        int total = nenko$total;
         int width = Math.min(this.width - 8, 380);
         int lineH = 11;
         int height = (found.isEmpty() ? 1 : found.size()) * lineH + 14;
