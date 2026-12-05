@@ -8,6 +8,7 @@ public class ColorSetting extends Setting {
 
     public ColorSetting(String id, String label, int defaultValue, int... presets) {
         super(id, label);
+        setCategory("Colors");
         this.presets = presets;
         this.defaultValue = defaultValue;
         this.value = defaultValue;
