@@ -7,6 +7,7 @@ import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.HudWidget;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.ModuleManager;
+import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Setting;
 
 import java.io.IOException;
@@ -52,6 +53,15 @@ public final class NenkoConfig {
                     if (value != null) {
                         bool.set(Boolean.parseBoolean(value));
                     }
+                } else if (setting instanceof NumberSetting number) {
+                    String value = props.getProperty(module.getId() + "." + setting.getId());
+                    if (value != null) {
+                        try {
+                            number.set(Integer.parseInt(value.trim()));
+                        } catch (NumberFormatException ignored) {
+                            // zostaje domyslna wartosc
+                        }
+                    }
                 } else if (setting instanceof ChoiceSetting choice) {
                     String value = props.getProperty(module.getId() + "." + setting.getId());
                     if (value != null) {
@@ -93,6 +103,8 @@ public final class NenkoConfig {
             for (Setting setting : module.getSettings()) {
                 if (setting instanceof BoolSetting bool) {
                     props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(bool.get()));
+                } else if (setting instanceof NumberSetting number) {
+                    props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(number.get()));
                 } else if (setting instanceof ChoiceSetting choice) {
                     props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(choice.get()));
                 } else if (setting instanceof ColorSetting color) {
