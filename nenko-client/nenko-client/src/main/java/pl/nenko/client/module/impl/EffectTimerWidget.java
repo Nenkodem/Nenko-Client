@@ -178,7 +178,7 @@ public class EffectTimerWidget extends HudWidget {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 if (dx != 0 || dy != 0) {
-                    graphics.drawString(mc.font, text, -half + dx, dy, 0xCC000000, false);
+                    graphics.drawString(mc.font, text, -half + dx, dy, 0xAA3A3A3A, false);
                 }
             }
         }
