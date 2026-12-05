@@ -19,6 +19,8 @@ public class Waypoint {
     public int color = 0xFF2ECC71;
     public boolean visible = true;
     /** Ukrywanie tego waypointu, gdy gracz jest blizej niz nearDistance blokow. */
+    /** Waypoint smierci - znika sam, gdy gracz do niego podejdzie. */
+    public boolean death = false;
     public boolean hideNear = false;
     public int nearDistance = 10;
 
