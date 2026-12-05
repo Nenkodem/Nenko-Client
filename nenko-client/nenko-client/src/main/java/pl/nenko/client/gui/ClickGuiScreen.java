@@ -284,6 +284,8 @@ public class ClickGuiScreen extends Screen {
                     if (onSwitch || module.getSettings().isEmpty()) {
                         module.toggle();
                         NenkoConfig.save(NenkoClient.MODULES);
+                    } else if (module instanceof pl.nenko.client.module.impl.WaypointModule) {
+                        Minecraft.getInstance().setScreen(new WaypointScreen(true));
                     } else {
                         Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
                     }
