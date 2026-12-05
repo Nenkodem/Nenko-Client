@@ -35,7 +35,7 @@ public class ModuleManager {
                 () -> getPing() + " " + pl.nenko.client.Lang.tr("hud.ms")));
         add(new ComboWidget(6, 66));
         add(new ArmorHudWidget());
-        add(new EffectTimerWidget(6, 90));
+        add(new EffectTimerWidget(10000, 1));
         add(new KeystrokesWidget(10000, 6)); // duza wartosc x = prawa krawedz ekranu
 
         // pozostale funkcje
