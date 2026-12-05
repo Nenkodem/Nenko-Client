@@ -4,10 +4,20 @@ package pl.nenko.client.module;
 public abstract class Setting {
     private final String id;
     private final String label;
+    private String category;
 
     protected Setting(String id, String label) {
         this.id = id;
         this.label = label;
+    }
+
+    /** Nazwa kategorii w menu ustawien (null = ogolne, bez naglowka). */
+    public String getCategory() {
+        return category;
+    }
+
+    protected void setCategory(String category) {
+        this.category = category;
     }
 
     /** Stala nazwa uzywana w pliku konfiguracji. */
