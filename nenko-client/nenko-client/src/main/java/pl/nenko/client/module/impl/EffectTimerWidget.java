@@ -47,7 +47,21 @@ public class EffectTimerWidget extends HudWidget {
         return Identifier.fromNamespaceAndPath(namespace, "mob_effect/" + path);
     }
 
+    /** Lista efektow jest przeliczana raz na tick gry (a nie kilka razy na klatke). */
+    private List<Entry> cached = new ArrayList<>();
+    private int cachedTick = -1;
+
     private List<Entry> entries() {
+        int tick = mc.player == null ? -2 : mc.player.tickCount;
+        if (tick == cachedTick) {
+            return new ArrayList<>(cached);
+        }
+        cachedTick = tick;
+        cached = buildEntries();
+        return new ArrayList<>(cached);
+    }
+
+    private List<Entry> buildEntries() {
         List<Entry> good = new ArrayList<>();
         List<Entry> bad = new ArrayList<>();
         if (mc.player != null) {
