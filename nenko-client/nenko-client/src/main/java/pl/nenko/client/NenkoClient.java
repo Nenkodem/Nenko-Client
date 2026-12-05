@@ -57,11 +57,6 @@ public class NenkoClient implements ClientModInitializer {
                     client.setScreen(new pl.nenko.client.gui.WaypointScreen(false));
                 }
             }
-            while (WAYPOINT_ADD_KEY.consumeClick()) {
-                if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
-                    pl.nenko.client.module.impl.WaypointModule.get().quickAdd();
-                }
-            }
             while (OPEN_GUI_KEY.consumeClick()) {
                 client.setScreen(new ClickGuiScreen());
             }
