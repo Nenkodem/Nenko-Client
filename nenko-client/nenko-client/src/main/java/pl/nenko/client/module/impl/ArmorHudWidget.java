@@ -21,7 +21,7 @@ public class ArmorHudWidget extends HudWidget {
     private static final int WIDTH = CELL * SLOTS.length + 2;
     private static final int HEIGHT = 22;
     /** Odstep od slotu offhand (taki "oddech" jak miedzy offhandem a hotbarem). */
-    private static final int GAP = 4;
+    private static final int GAP = 12;
     /** Pozycja "jeszcze nie ustawiona" - wyliczana na podstawie rozmiaru ekranu. */
     private static final int UNSET = -10000;
 

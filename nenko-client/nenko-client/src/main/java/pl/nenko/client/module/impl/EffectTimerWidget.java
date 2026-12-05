@@ -159,7 +159,10 @@ public class EffectTimerWidget extends HudWidget {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x + ICON / 2f, y + ICON - 8f);
         graphics.pose().scale(0.75f, 0.75f);
-        graphics.drawString(mc.font, text, -mc.font.width(text) / 2, 0, timeColor.get(), true);
+        int half = mc.font.width(text) / 2;
+        // ciemne tlo pod licznikiem, zeby nie zlewal sie z ikonka
+        graphics.fill(-half - 2, -1, half + 3, 9, 0xAA000000);
+        graphics.drawString(mc.font, text, -half, 0, timeColor.get(), true);
         graphics.pose().popMatrix();
     }
 }
