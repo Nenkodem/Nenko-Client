@@ -171,7 +171,7 @@ public class WaypointScreen extends Screen {
     }
 
     private EditBox coordBox(int x, int y, int w, int axis) {
-        EditBox box = new EditBox(this.font, x, y, w, 18, Component.literal(String.valueOf("XYZ".charAt(axis))));
+        EditBox box = new EditBox(this.font, x, y, w, 18, Component.literal("XYZ"[axis] + ""));
         box.setMaxLength(9);
         box.setFilter(value -> value.matches("-?\\d*"));
         box.setResponder(value -> {
