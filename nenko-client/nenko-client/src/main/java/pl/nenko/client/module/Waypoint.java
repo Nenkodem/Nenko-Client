@@ -1,4 +1,4 @@
-package pl.nenko.client.waypoint;
+package pl.nenko.client.module;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
