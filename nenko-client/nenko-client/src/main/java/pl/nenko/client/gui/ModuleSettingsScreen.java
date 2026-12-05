@@ -35,8 +35,8 @@ public class ModuleSettingsScreen extends Screen {
     private static final int SWITCH_H = 14;
     private static final int KEY_W = 96;
     private static final int KEY_H = 18;
-    private static final int SWATCH = 12;
-    private static final int SWATCH_GAP = 3;
+    private static final int COLOR_W = 36;
+    private static final int COLOR_H = 16;
     private static final int BACK_W = 80;
     private static final int BACK_H = 20;
 
@@ -111,12 +111,6 @@ public class ModuleSettingsScreen extends Screen {
         return panelX() + panelW() - 14;
     }
 
-    /** Lewy brzeg palety kolorow w wierszu (paleta jest przyklejona do prawej strony). */
-    private int swatchStartX(ColorSetting color) {
-        int n = color.getPresets().length;
-        return controlRight() - (n * (SWATCH + SWATCH_GAP) - SWATCH_GAP);
-    }
-
     private int backX() {
         return panelX() + (panelW() - BACK_W) / 2;
     }
@@ -155,22 +149,13 @@ public class ModuleSettingsScreen extends Screen {
             if (setting instanceof BoolSetting bool) {
                 drawSwitch(graphics, controlRight() - SWITCH_W, rowY(row) + 6, bool.get());
             } else if (setting instanceof ColorSetting color) {
-                int[] presets = color.getPresets();
-                int sy = rowY(row) + (ROW_H - SWATCH) / 2 - 1;
-                // przycisk "dowolny kolor": otwiera kolko barw
-                int cbx = swatchStartX(color) - SWATCH - 8;
-                Ui.draw9Tinted(graphics, Ui.KNOB, cbx, sy, SWATCH, SWATCH, 0xFF3A3A3A);
-                Ui.draw9Tinted(graphics, Ui.KNOB, cbx, sy, SWATCH, SWATCH, color.get());
-                Ui.outline(graphics, cbx - 2, sy - 2, SWATCH + 4, SWATCH + 4, Theme.TEXT);
-                for (int p = 0; p < presets.length; p++) {
-                    int sx = swatchStartX(color) + p * (SWATCH + SWATCH_GAP);
-                    // ciemne podloze, zeby bylo widac przezroczystosc tla
-                    Ui.draw9Tinted(graphics, Ui.KNOB, sx, sy, SWATCH, SWATCH, 0xFF3A3A3A);
-                    Ui.draw9Tinted(graphics, Ui.KNOB, sx, sy, SWATCH, SWATCH, presets[p]);
-                    if (presets[p] == color.get()) {
-                        Ui.outline(graphics, sx - 2, sy - 2, SWATCH + 4, SWATCH + 4, Theme.ACCENT);
-                    }
-                }
+                // jedno pole z aktualnym kolorem: klik otwiera kolko barw
+                int cx = controlRight() - COLOR_W;
+                int cy = rowY(row) + 5;
+                boolean hovered = Ui.inRect(mouseX, mouseY, cx, cy, COLOR_W, COLOR_H);
+                Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
+                Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, color.get());
+                Ui.outline(graphics, cx - 2, cy - 2, COLOR_W + 4, COLOR_H + 4, hovered ? Theme.ACCENT : Theme.TEXT);
             } else if (setting instanceof KeySetting key) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
@@ -465,19 +450,9 @@ public class ModuleSettingsScreen extends Screen {
                         return true;
                     }
                 } else if (setting instanceof ColorSetting color) {
-                    int[] presets = color.getPresets();
-                    int sy = y + (ROW_H - SWATCH) / 2 - 1;
-                    if (Ui.inRect(mx, my, swatchStartX(color) - SWATCH - 10, sy - 2, SWATCH + 4, SWATCH + 4)) {
+                    if (Ui.inRect(mx, my, controlRight() - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
                         return true;
-                    }
-                    for (int p = 0; p < presets.length; p++) {
-                        int sx = swatchStartX(color) + p * (SWATCH + SWATCH_GAP);
-                        if (Ui.inRect(mx, my, sx - 1, sy - 1, SWATCH + 2, SWATCH + 2)) {
-                            color.set(presets[p]);
-                            NenkoConfig.save(NenkoClient.MODULES);
-                            return true;
-                        }
                     }
                 } else if (setting instanceof KeySetting key) {
                     if (Ui.inRect(mx, my, controlRight() - KEY_W, y + 4, KEY_W, KEY_H)) {
