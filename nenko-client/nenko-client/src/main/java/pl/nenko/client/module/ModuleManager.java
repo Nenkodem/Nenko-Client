@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import pl.nenko.client.module.impl.ArmorHudWidget;
 import pl.nenko.client.module.impl.BorderlessModule;
+import pl.nenko.client.module.impl.ChatModule;
 import pl.nenko.client.module.impl.ComboWidget;
 import pl.nenko.client.module.impl.EffectTimerWidget;
 import pl.nenko.client.module.impl.CpsWidget;
@@ -46,6 +47,7 @@ public class ModuleManager {
         add(new SaturationModule());
         add(new NametagModule());
         add(new TntTimerModule());
+        add(new ChatModule());
     }
 
     private void add(Module module) {
