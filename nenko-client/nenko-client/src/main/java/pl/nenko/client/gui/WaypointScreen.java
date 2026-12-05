@@ -54,6 +54,7 @@ public class WaypointScreen extends Screen {
     private EditBox xBox;
     private EditBox yBox;
     private EditBox zBox;
+    private EditBox nearBox;
     private EditBox searchBox;
     private boolean syncing;
 
@@ -105,7 +106,11 @@ public class WaypointScreen extends Screen {
     }
 
     private int listBottom() {
-        return py() + ph() - 42;
+        return py() + ph() - 60;
+    }
+
+    private int hideY() {
+        return py() + ph() - 56;
     }
 
     private int editTop() {
@@ -154,6 +159,19 @@ public class WaypointScreen extends Screen {
         xBox = coordBox(rightX(), editTop() + 44, bw, 0);
         yBox = coordBox(rightX() + bw + 4, editTop() + 44, bw, 1);
         zBox = coordBox(rightX() + (bw + 4) * 2, editTop() + 44, bw, 2);
+        nearBox = new EditBox(this.font, rightX() + rightW() - 36 - 6 - 40, editTop() + 190, 40, 18, Component.literal("Distance"));
+        nearBox.setMaxLength(3);
+        nearBox.setFilter(value -> value.matches("\\d*"));
+        nearBox.setResponder(value -> {
+            if (syncing || selected == null) {
+                return;
+            }
+            try {
+                selected.nearDistance = Math.max(1, Math.min(500, Integer.parseInt(value)));
+            } catch (NumberFormatException ignored) {
+                // puste pole - zostaje stara wartosc
+            }
+        });
         searchBox = new EditBox(this.font, popX() + (POP_W - 252) / 2, popY() + 26, 252, 18, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search items..."));
         searchBox.setMaxLength(32);
@@ -165,6 +183,7 @@ public class WaypointScreen extends Screen {
         this.addRenderableWidget(xBox);
         this.addRenderableWidget(yBox);
         this.addRenderableWidget(zBox);
+        this.addRenderableWidget(nearBox);
         this.addRenderableWidget(searchBox);
         rebuildResults("");
         refreshBoxes();
@@ -206,6 +225,8 @@ public class WaypointScreen extends Screen {
         yBox.active = editing;
         zBox.visible = editing;
         zBox.active = editing;
+        nearBox.visible = editing;
+        nearBox.active = editing;
         searchBox.visible = pickingIcon;
         searchBox.active = pickingIcon;
         if (selected != null) {
@@ -213,6 +234,7 @@ public class WaypointScreen extends Screen {
             xBox.setValue(String.valueOf(selected.x));
             yBox.setValue(String.valueOf(selected.y));
             zBox.setValue(String.valueOf(selected.z));
+            nearBox.setValue(String.valueOf(selected.nearDistance));
         }
         syncing = false;
     }
@@ -291,7 +313,7 @@ public class WaypointScreen extends Screen {
         pl.nenko.client.Icons.draw(graphics, "waypoints", px + 14, py + 12, 22, Theme.ACCENT);
         Ui.text(graphics, "Waypoints", px + 42, py + 13, 2.0f, Theme.TEXT);
 
-        // ustawienia funkcji (bind, ukrywanie przy zblizeniu...) - zebatka w rogu
+        // ustawienia funkcji (bindy) - zebatka w rogu
         int gx = px + pw() - 34;
         boolean gearHover = Ui.inRect(mouseX, mouseY, gx, py + 10, 22, 22);
         Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gx, py + 10, 22, 22);
@@ -300,6 +322,10 @@ public class WaypointScreen extends Screen {
 
         drawList(graphics, mouseX, mouseY);
         drawEditor(graphics, mouseX, mouseY);
+
+        // pod lista: ukrycie wszystkich waypointow naraz
+        Ui.button(graphics, listX(), hideY(), listW(), 20, module.isHidden() ? "Show waypoints" : "Hide waypoints",
+                Ui.inRect(mouseX, mouseY, listX(), hideY(), listW(), 20));
 
         // dol: dodawanie, usuwanie, powrot
         Ui.button(graphics, listX(), bottomY(), listW(), 20, "+ Add waypoint here",
@@ -318,6 +344,7 @@ public class WaypointScreen extends Screen {
         xBox.render(graphics, mouseX, mouseY, delta);
         yBox.render(graphics, mouseX, mouseY, delta);
         zBox.render(graphics, mouseX, mouseY, delta);
+        nearBox.render(graphics, mouseX, mouseY, delta);
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
@@ -422,6 +449,10 @@ public class WaypointScreen extends Screen {
         // widocznosc
         graphics.drawString(this.font, "Visible", rx, ey + 174, Theme.TEXT);
         Ui.toggle(graphics, rx + rightW() - 36, ey + 171, 36, 14, selected.visible);
+
+        // ukrywanie tego waypointu przy zblizeniu
+        graphics.drawString(this.font, "Hide within (m)", rx, ey + 195, Theme.TEXT);
+        Ui.toggle(graphics, rx + rightW() - 36, ey + 193, 36, 14, selected.hideNear);
     }
 
     private void drawIconPicker(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -513,6 +544,10 @@ public class WaypointScreen extends Screen {
                 }
                 return true;
             }
+            if (Ui.inRect(mx, my, listX(), hideY(), listW(), 20)) {
+                module.toggleHidden();
+                return true;
+            }
             if (Ui.inRect(mx, my, listX(), bottomY(), listW(), 20)) {
                 select(module.addHere());
                 return true;
@@ -577,6 +612,10 @@ public class WaypointScreen extends Screen {
         }
         if (Ui.inRect(mx, my, rx, ey + 168, rightW(), 22)) {
             selected.visible = !selected.visible;
+            return true;
+        }
+        if (Ui.inRect(mx, my, rx + rightW() - 40, ey + 190, 40, 22)) {
+            selected.hideNear = !selected.hideNear;
             return true;
         }
         return false;
