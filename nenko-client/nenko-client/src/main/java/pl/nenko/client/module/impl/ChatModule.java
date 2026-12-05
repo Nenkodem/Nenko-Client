@@ -93,8 +93,9 @@ public class ChatModule extends Module {
         if (best == null) {
             return message;
         }
+        final String headName = best.getProfile().name();
         Optional<Component> head = HEADS.computeIfAbsent(best.getProfile().id(),
-                id -> buildHead(best.getProfile().name(), id));
+                id -> buildHead(headName, id));
         if (head.isEmpty()) {
             return message;
         }
