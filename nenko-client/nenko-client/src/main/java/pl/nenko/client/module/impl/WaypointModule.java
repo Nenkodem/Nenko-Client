@@ -61,8 +61,11 @@ public class WaypointModule extends Module {
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
+        deathWaypoints.setCategory("Death");
         highlight = addSetting(new BoolSetting("highlight", "Highlight blocks", true));
-        deathRemoveDistance = addSetting(new NumberSetting("deathdist", "Remove death waypoint within (m)", 1, 50, 5));
+        deathRemoveDistance = addSetting(new NumberSetting("deathdist", "Remove within (m)", 1, 50, 5));
+        deathRemoveDistance.setCategory("Death");
+        deathRemoveDistance.setVisibleWhen(deathWaypoints::get);
         load();
     }
 
