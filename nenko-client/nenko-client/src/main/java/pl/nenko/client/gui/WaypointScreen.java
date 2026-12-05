@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Theme;
 import pl.nenko.client.module.impl.WaypointModule;
-import pl.nenko.client.waypoint.Waypoint;
+import pl.nenko.client.module.Waypoint;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -171,7 +171,7 @@ public class WaypointScreen extends Screen {
     }
 
     private EditBox coordBox(int x, int y, int w, int axis) {
-        EditBox box = new EditBox(this.font, x, y, w, 18, Component.literal("XYZ"[axis] + ""));
+        EditBox box = new EditBox(this.font, x, y, w, 18, Component.literal(String.valueOf("XYZ".charAt(axis))));
         box.setMaxLength(9);
         box.setFilter(value -> value.matches("-?\\d*"));
         box.setResponder(value -> {
