@@ -1,19 +1,13 @@
 package pl.nenko.client.module.impl;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.contents.objects.PlayerSprite;
+import net.minecraft.world.item.component.ResolvableProfile;
 import pl.nenko.client.module.BoolSetting;
-import pl.nenko.client.module.ChoiceSetting;
+import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Module;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Czat: wyszukiwarka wiadomosci (pole na gorze ekranu czatu), dluzsza historia (domyslnie 100 jak w vanilli,
@@ -26,8 +20,6 @@ public class ChatModule extends Module {
     /** Ostatnie zapytanie z wyszukiwarki (zostaje po zamknieciu czatu). */
     public static String query = "";
 
-    private static final Map<UUID, Optional<Component>> HEADS = new HashMap<>();
-
     /** Tekst poprzedniej wiadomosci (bez licznika) i ile razy z rzedu sie powtorzyla - do stackowania. */
     private static String lastRaw = null;
     private static int lastCount = 1;
@@ -35,7 +27,7 @@ public class ChatModule extends Module {
     private final BoolSetting stack;
     private final BoolSetting search;
     private final BoolSetting heads;
-    private final ChoiceSetting history;
+    private final NumberSetting history;
 
     public ChatModule() {
         super("chat", "Chat", false);
@@ -43,9 +35,7 @@ public class ChatModule extends Module {
         stack = addSetting(new BoolSetting("stack", "Stack repeated messages", true));
         search = addSetting(new BoolSetting("search", "Message search", true));
         heads = addSetting(new BoolSetting("heads", "Player heads", true));
-        history = addSetting(new ChoiceSetting("history", "History size",
-                new int[]{100, 200, 500, 1000, 2000, 5000},
-                new String[]{"100 (vanilla)", "200", "500", "1000", "2000", "5000"}, 0));
+        history = addSetting(new NumberSetting("history", "History size (100 = vanilla)", 100, 5000, 100));
     }
 
     public static boolean stackEnabled() {
@@ -117,29 +107,8 @@ public class ChatModule extends Module {
         if (best == null) {
             return message;
         }
-        final String headName = best.getProfile().name();
-        Optional<Component> head = HEADS.computeIfAbsent(best.getProfile().id(),
-                id -> buildHead(headName, id));
-        if (head.isEmpty()) {
-            return message;
-        }
-        return Component.empty().append(head.get()).append(Component.literal(" ")).append(message);
-    }
-
-    /** Skladnik "object" (glowa gracza, od 1.21.9) zbudowany z JSON-a, tak jak w komendach. */
-    private static Optional<Component> buildHead(String name, UUID id) {
-        JsonObject obj = new JsonObject();
-        obj.addProperty("object", "player");
-        JsonObject player = new JsonObject();
-        player.addProperty("name", name);
-        JsonArray ints = new JsonArray();
-        ints.add((int) (id.getMostSignificantBits() >> 32));
-        ints.add((int) id.getMostSignificantBits());
-        ints.add((int) (id.getLeastSignificantBits() >> 32));
-        ints.add((int) id.getLeastSignificantBits());
-        player.add("id", ints);
-        obj.add("player", player);
-        obj.addProperty("hat", true);
-        return ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, obj).result();
+        // glowa z gotowego profilu gracza z listy graczy (zawiera skorke z serwera, nic nie trzeba doczytywac)
+        Component head = Component.object(new PlayerSprite(ResolvableProfile.createResolved(best.getProfile()), true));
+        return Component.empty().append(head).append(Component.literal(" ")).append(message);
     }
 }
