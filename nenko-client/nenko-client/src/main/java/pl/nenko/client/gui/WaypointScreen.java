@@ -1,0 +1,622 @@
+package pl.nenko.client.gui;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+import pl.nenko.client.NenkoClient;
+import pl.nenko.client.Theme;
+import pl.nenko.client.module.impl.WaypointModule;
+import pl.nenko.client.waypoint.Waypoint;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Duze menu waypointow: po lewej lista (z przelacznikiem widocznosci), po prawej edycja wybranego waypointu
+ * (nazwa, wspolrzedne, wymiar, kolor, ikona z dowolnego przedmiotu), na dole dodawanie i usuwanie.
+ */
+public class WaypointScreen extends Screen {
+    private static final int ROW_H = 26;
+    private static final int SWATCH = 14;
+    private static final int[] COLORS = {0xFF2ECC71, 0xFF55FFFF, 0xFF5599FF, 0xFFFF77FF, 0xFFFF5555, 0xFFFFC832,
+            0xFFFFFFFF, 0xFFAAAAAA};
+    private static final String[] DIM_IDS = {"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"};
+    private static final String[] DIM_NAMES = {"Overworld", "Nether", "End"};
+    private static final String[] CURATED = {"compass", "recovery_compass", "red_bed", "chest", "ender_chest",
+            "barrel", "crafting_table", "furnace", "anvil", "enchanting_table", "brewing_stand", "beacon",
+            "diamond", "emerald", "gold_ingot", "iron_ingot", "netherite_ingot", "coal", "redstone",
+            "ender_pearl", "ender_eye", "nether_star", "totem_of_undying", "elytra", "diamond_pickaxe",
+            "diamond_sword", "bow", "shield", "tnt", "obsidian", "spawner", "lodestone", "map", "spyglass",
+            "oak_sapling", "wheat", "bread", "golden_apple", "oak_log", "grass_block", "water_bucket",
+            "lava_bucket", "oak_boat", "saddle", "name_tag", "bell", "campfire", "lantern"};
+
+    private record IconEntry(Item item, String lowerName, ItemStack stack) {
+    }
+
+    private static List<IconEntry> allIcons;
+
+    private final boolean fromMenu;
+    private final WaypointModule module = WaypointModule.get();
+    private Waypoint selected;
+    private boolean confirmDelete;
+    private int listScroll;
+
+    private EditBox nameBox;
+    private EditBox xBox;
+    private EditBox yBox;
+    private EditBox zBox;
+    private EditBox searchBox;
+    private boolean syncing;
+
+    private boolean pickingIcon;
+    private List<IconEntry> results = new ArrayList<>();
+    private int iconScroll;
+
+    public WaypointScreen(boolean fromMenu) {
+        super(Component.literal("Waypoints"));
+        this.fromMenu = fromMenu;
+    }
+
+    // ---------- uklad ----------
+
+    private int px() {
+        return Math.max(8, this.width / 14);
+    }
+
+    private int py() {
+        return Math.max(6, this.height / 14);
+    }
+
+    private int pw() {
+        return this.width - px() * 2;
+    }
+
+    private int ph() {
+        return this.height - py() * 2;
+    }
+
+    private int listX() {
+        return px() + 12;
+    }
+
+    private int listW() {
+        return Math.max(150, (int) (pw() * 0.38));
+    }
+
+    private int rightX() {
+        return listX() + listW() + 14;
+    }
+
+    private int rightW() {
+        return px() + pw() - 12 - rightX();
+    }
+
+    private int listTop() {
+        return py() + 46;
+    }
+
+    private int listBottom() {
+        return py() + ph() - 42;
+    }
+
+    private int editTop() {
+        return py() + 46;
+    }
+
+    private int bottomY() {
+        return py() + ph() - 32;
+    }
+
+    // popup wyboru ikony
+    private static final int POP_W = 292;
+    private static final int POP_H = 216;
+    private static final int CELL = 28;
+    private static final int COLS = 9;
+    private static final int ROWS = 5;
+
+    private int popX() {
+        return (this.width - POP_W) / 2;
+    }
+
+    private int popY() {
+        return (this.height - POP_H) / 2;
+    }
+
+    private int gridX() {
+        return popX() + (POP_W - COLS * CELL) / 2;
+    }
+
+    private int gridY() {
+        return popY() + 52;
+    }
+
+    // ---------- init ----------
+
+    @Override
+    protected void init() {
+        int bw = (rightW() - 8) / 3;
+        nameBox = new EditBox(this.font, rightX(), editTop() + 10, rightW(), 18, Component.literal("Name"));
+        nameBox.setMaxLength(32);
+        nameBox.setResponder(value -> {
+            if (!syncing && selected != null) {
+                selected.name = value;
+            }
+        });
+        xBox = coordBox(rightX(), editTop() + 44, bw, 0);
+        yBox = coordBox(rightX() + bw + 4, editTop() + 44, bw, 1);
+        zBox = coordBox(rightX() + (bw + 4) * 2, editTop() + 44, bw, 2);
+        searchBox = new EditBox(this.font, popX() + (POP_W - 252) / 2, popY() + 26, 252, 18, Component.literal("Search"));
+        searchBox.setHint(Component.literal("Search items..."));
+        searchBox.setMaxLength(32);
+        searchBox.setResponder(value -> {
+            iconScroll = 0;
+            rebuildResults(value);
+        });
+        this.addRenderableWidget(nameBox);
+        this.addRenderableWidget(xBox);
+        this.addRenderableWidget(yBox);
+        this.addRenderableWidget(zBox);
+        this.addRenderableWidget(searchBox);
+        rebuildResults("");
+        refreshBoxes();
+    }
+
+    private EditBox coordBox(int x, int y, int w, int axis) {
+        EditBox box = new EditBox(this.font, x, y, w, 18, Component.literal("XYZ"[axis] + ""));
+        box.setMaxLength(9);
+        box.setFilter(value -> value.matches("-?\\d*"));
+        box.setResponder(value -> {
+            if (syncing || selected == null) {
+                return;
+            }
+            try {
+                int number = Integer.parseInt(value);
+                if (axis == 0) {
+                    selected.x = number;
+                } else if (axis == 1) {
+                    selected.y = number;
+                } else {
+                    selected.z = number;
+                }
+            } catch (NumberFormatException ignored) {
+                // puste albo sam minus - zostaje stara wartosc
+            }
+        });
+        return box;
+    }
+
+    /** Ustawia zawartosc pol wg wybranego waypointu i pokazuje/chowa pola edycji. */
+    private void refreshBoxes() {
+        syncing = true;
+        boolean editing = selected != null && !pickingIcon;
+        nameBox.visible = editing;
+        nameBox.active = editing;
+        xBox.visible = editing;
+        xBox.active = editing;
+        yBox.visible = editing;
+        yBox.active = editing;
+        zBox.visible = editing;
+        zBox.active = editing;
+        searchBox.visible = pickingIcon;
+        searchBox.active = pickingIcon;
+        if (selected != null) {
+            nameBox.setValue(selected.name);
+            xBox.setValue(String.valueOf(selected.x));
+            yBox.setValue(String.valueOf(selected.y));
+            zBox.setValue(String.valueOf(selected.z));
+        }
+        syncing = false;
+    }
+
+    private void select(Waypoint waypoint) {
+        selected = waypoint;
+        confirmDelete = false;
+        refreshBoxes();
+    }
+
+    // ---------- ikony przedmiotow ----------
+
+    private static List<IconEntry> allIcons() {
+        if (allIcons == null) {
+            allIcons = new ArrayList<>();
+            for (Item item : BuiltInRegistries.ITEM) {
+                ItemStack stack = item.getDefaultInstance();
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                allIcons.add(new IconEntry(item, stack.getHoverName().getString().toLowerCase(Locale.ROOT), stack));
+            }
+        }
+        return allIcons;
+    }
+
+    private void rebuildResults(String query) {
+        results = new ArrayList<>();
+        String needle = query.trim().toLowerCase(Locale.ROOT);
+        if (needle.isEmpty()) {
+            for (String id : CURATED) {
+                ItemStack stack = Waypoint.resolve(id);
+                if (!stack.isEmpty()) {
+                    results.add(new IconEntry(stack.getItem(), id, stack));
+                }
+            }
+            return;
+        }
+        for (IconEntry entry : allIcons()) {
+            if (entry.lowerName().contains(needle)) {
+                results.add(entry);
+                if (results.size() >= 300) {
+                    break;
+                }
+            }
+        }
+    }
+
+    private void openIconPicker() {
+        pickingIcon = true;
+        searchBox.setValue("");
+        iconScroll = 0;
+        rebuildResults("");
+        refreshBoxes();
+        this.setFocused(searchBox);
+    }
+
+    private void closeIconPicker() {
+        pickingIcon = false;
+        refreshBoxes();
+    }
+
+    // ---------- rysowanie ----------
+
+    private int maxListScroll() {
+        return Math.max(0, module.forWorld().size() * ROW_H - (listBottom() - listTop()));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
+        int px = px();
+        int py = py();
+        Ui.draw9(graphics, Ui.PANEL, px, py, pw(), ph());
+        Ui.draw9(graphics, Ui.PANEL_O, px, py, pw(), ph());
+        pl.nenko.client.Icons.draw(graphics, "waypoints", px + 14, py + 12, 22, Theme.ACCENT);
+        Ui.text(graphics, "Waypoints", px + 42, py + 13, 2.0f, Theme.TEXT);
+
+        // ustawienia funkcji (bind, ukrywanie przy zblizeniu...) - zebatka w rogu
+        int gx = px + pw() - 34;
+        boolean gearHover = Ui.inRect(mouseX, mouseY, gx, py + 10, 22, 22);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gx, py + 10, 22, 22);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, gx, py + 10, 22, 22);
+        pl.nenko.client.Icons.draw(graphics, "settings", gx + 4, py + 14, 14, Theme.TEXT);
+
+        drawList(graphics, mouseX, mouseY);
+        drawEditor(graphics, mouseX, mouseY);
+
+        // dol: dodawanie, usuwanie, powrot
+        Ui.button(graphics, listX(), bottomY(), listW(), 20, "+ Add waypoint here",
+                Ui.inRect(mouseX, mouseY, listX(), bottomY(), listW(), 20));
+        int backX = px + pw() - 12 - 80;
+        Ui.button(graphics, backX, bottomY(), 80, 20, fromMenu ? "Back" : "Close",
+                Ui.inRect(mouseX, mouseY, backX, bottomY(), 80, 20));
+        if (selected != null) {
+            int delX = backX - 8 - 90;
+            Ui.button(graphics, delX, bottomY(), 90, 20, confirmDelete ? "Confirm?" : "Delete",
+                    Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete);
+        }
+
+        // pola tekstowe (widoczne tylko podczas edycji; pole wyszukiwania rysuje okno wyboru ikony)
+        nameBox.render(graphics, mouseX, mouseY, delta);
+        xBox.render(graphics, mouseX, mouseY, delta);
+        yBox.render(graphics, mouseX, mouseY, delta);
+        zBox.render(graphics, mouseX, mouseY, delta);
+        if (pickingIcon) {
+            drawIconPicker(graphics, mouseX, mouseY);
+        }
+    }
+
+    private void drawList(GuiGraphics graphics, int mouseX, int mouseY) {
+        List<Waypoint> list = module.forWorld();
+        int top = listTop();
+        graphics.fill(listX() - 2, top - 2, listX() + listW() + 2, listBottom() + 2, 0x33000000);
+        listScroll = Math.max(0, Math.min(listScroll, maxListScroll()));
+        graphics.enableScissor(listX() - 2, top - 2, listX() + listW() + 2, listBottom() + 2);
+        if (list.isEmpty()) {
+            graphics.drawString(this.font, "No waypoints yet.", listX() + 6, top + 8, Theme.MUTED);
+        }
+        String dimension = WaypointModule.dimension();
+        for (int i = 0; i < list.size(); i++) {
+            Waypoint waypoint = list.get(i);
+            int y = top + i * ROW_H - listScroll;
+            boolean isSelected = waypoint == selected;
+            boolean hover = Ui.inRect(mouseX, mouseY, listX(), y, listW(), ROW_H - 2);
+            Ui.draw9(graphics, isSelected || hover ? Ui.TILE_HOVER : Ui.TILE, listX(), y, listW(), ROW_H - 2);
+            if (isSelected) {
+                Ui.draw9(graphics, Ui.TILE_O_ON, listX(), y, listW(), ROW_H - 2);
+            }
+            drawWaypointIcon(graphics, waypoint, listX() + 6, y + 4);
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(waypoint.name, listW() - 80), listX() + 28, y + 4,
+                    waypoint.visible ? Theme.TEXT : Theme.MUTED);
+            String sub = waypoint.x + ", " + waypoint.y + ", " + waypoint.z;
+            if (dimension.equals(waypoint.dimension) && Minecraft.getInstance().player != null) {
+                double dx = waypoint.x + 0.5 - Minecraft.getInstance().player.getX();
+                double dy = waypoint.y + 0.5 - Minecraft.getInstance().player.getY();
+                double dz = waypoint.z + 0.5 - Minecraft.getInstance().player.getZ();
+                sub += "  " + WaypointModule.formatDistance(Math.sqrt(dx * dx + dy * dy + dz * dz));
+            } else {
+                sub += "  " + dimensionName(waypoint.dimension);
+            }
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(sub, listW() - 80), listX() + 28, y + 14,
+                    Theme.MUTED);
+            Ui.toggle(graphics, listX() + listW() - 36, y + 5, 30, 12, waypoint.visible);
+        }
+        graphics.disableScissor();
+    }
+
+    private void drawWaypointIcon(GuiGraphics graphics, Waypoint waypoint, int x, int y) {
+        if (waypoint.stack().isEmpty()) {
+            graphics.fill(x + 3, y + 3, x + 13, y + 13, 0xFFFFFFFF);
+            graphics.fill(x + 4, y + 4, x + 12, y + 12, waypoint.color | 0xFF000000);
+        } else {
+            graphics.renderItem(waypoint.stack(), x, y);
+        }
+    }
+
+    private static String dimensionName(String id) {
+        for (int i = 0; i < DIM_IDS.length; i++) {
+            if (DIM_IDS[i].equals(id)) {
+                return DIM_NAMES[i];
+            }
+        }
+        return id;
+    }
+
+    private void drawEditor(GuiGraphics graphics, int mouseX, int mouseY) {
+        int rx = rightX();
+        int ey = editTop();
+        if (selected == null) {
+            graphics.drawString(this.font, "Select a waypoint on the left or add a new one.", rx, ey + 8, Theme.MUTED);
+            return;
+        }
+        graphics.drawString(this.font, "Name", rx, ey, Theme.MUTED);
+        int bw = (rightW() - 8) / 3;
+        graphics.drawString(this.font, "X", rx, ey + 34, Theme.MUTED);
+        graphics.drawString(this.font, "Y", rx + bw + 4, ey + 34, Theme.MUTED);
+        graphics.drawString(this.font, "Z", rx + (bw + 4) * 2, ey + 34, Theme.MUTED);
+
+        // wymiar + przycisk "Here"
+        int dimW = rightW() - 70;
+        Ui.button(graphics, rx, ey + 68, dimW, 18, "Dimension: " + dimensionName(selected.dimension),
+                Ui.inRect(mouseX, mouseY, rx, ey + 68, dimW, 18));
+        Ui.button(graphics, rx + dimW + 4, ey + 68, 66, 18, "Here",
+                Ui.inRect(mouseX, mouseY, rx + dimW + 4, ey + 68, 66, 18));
+
+        // kolor
+        graphics.drawString(this.font, "Color", rx, ey + 94, Theme.MUTED);
+        for (int i = 0; i < COLORS.length; i++) {
+            int sx = rx + i * (SWATCH + 4);
+            graphics.fill(sx, ey + 106, sx + SWATCH, ey + 106 + SWATCH, 0xFF000000);
+            graphics.fill(sx + 1, ey + 107, sx + SWATCH - 1, ey + 105 + SWATCH, COLORS[i]);
+            if ((selected.color | 0xFF000000) == COLORS[i]) {
+                Ui.outline(graphics, sx - 2, ey + 104, SWATCH + 4, SWATCH + 4, Theme.ACCENT);
+            }
+        }
+
+        // ikona
+        graphics.drawString(this.font, "Icon", rx, ey + 128, Theme.MUTED);
+        Ui.draw9(graphics, Ui.TILE, rx, ey + 138, 24, 24);
+        drawWaypointIcon(graphics, selected, rx + 4, ey + 142);
+        Ui.button(graphics, rx + 30, ey + 140, 100, 18, "Choose icon",
+                Ui.inRect(mouseX, mouseY, rx + 30, ey + 140, 100, 18));
+        Ui.button(graphics, rx + 134, ey + 140, 50, 18, "Clear",
+                Ui.inRect(mouseX, mouseY, rx + 134, ey + 140, 50, 18));
+
+        // widocznosc
+        graphics.drawString(this.font, "Visible", rx, ey + 174, Theme.TEXT);
+        Ui.toggle(graphics, rx + rightW() - 36, ey + 171, 36, 14, selected.visible);
+    }
+
+    private void drawIconPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.fill(0, 0, this.width, this.height, 0x99000000);
+        Ui.draw9(graphics, Ui.PANEL, popX(), popY(), POP_W, POP_H);
+        Ui.draw9(graphics, Ui.PANEL_O, popX(), popY(), POP_W, POP_H);
+        graphics.drawString(this.font, "Choose icon", popX() + 14, popY() + 10, Theme.TEXT);
+        searchBox.render(graphics, mouseX, mouseY, 0f);
+
+        IconEntry hovered = null;
+        int totalRows = (results.size() + COLS - 1) / COLS;
+        iconScroll = Math.max(0, Math.min(iconScroll, Math.max(0, totalRows - ROWS)));
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                int index = (iconScroll + r) * COLS + c;
+                if (index >= results.size()) {
+                    continue;
+                }
+                IconEntry entry = results.get(index);
+                int x = gridX() + c * CELL;
+                int y = gridY() + r * CELL;
+                boolean over = Ui.inRect(mouseX, mouseY, x, y, CELL - 2, CELL - 2);
+                Ui.draw9(graphics, over ? Ui.TILE_HOVER : Ui.TILE, x, y, CELL - 2, CELL - 2);
+                graphics.renderItem(entry.stack(), x + 5, y + 5);
+                if (over) {
+                    hovered = entry;
+                }
+            }
+        }
+        if (results.isEmpty()) {
+            graphics.drawString(this.font, "No items found.", gridX() + 4, gridY() + 8, Theme.MUTED);
+        }
+        if (hovered != null) {
+            graphics.drawString(this.font, hovered.stack().getHoverName().getString(), popX() + 14,
+                    popY() + POP_H - 16, Theme.ACCENT);
+        }
+    }
+
+    // ---------- klikniecia ----------
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x();
+        double my = event.y();
+
+        if (pickingIcon) {
+            if (event.button() == 0) {
+                if (!Ui.inRect(mx, my, popX(), popY(), POP_W, POP_H)) {
+                    closeIconPicker();
+                    return true;
+                }
+                for (int r = 0; r < ROWS; r++) {
+                    for (int c = 0; c < COLS; c++) {
+                        int index = (iconScroll + r) * COLS + c;
+                        if (index < results.size()
+                                && Ui.inRect(mx, my, gridX() + c * CELL, gridY() + r * CELL, CELL - 2, CELL - 2)) {
+                            if (selected != null) {
+                                selected.icon = Waypoint.idOf(results.get(index).item());
+                            }
+                            closeIconPicker();
+                            return true;
+                        }
+                    }
+                }
+            }
+            return super.mouseClicked(event, doubleClick); // pole wyszukiwania
+        }
+
+        if (event.button() == 0) {
+            int px = px();
+            int py = py();
+            // zebatka: ustawienia funkcji
+            if (Ui.inRect(mx, my, px + pw() - 34, py + 10, 22, 22)) {
+                module.save();
+                Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
+                return true;
+            }
+            int backX = px + pw() - 12 - 80;
+            if (Ui.inRect(mx, my, backX, bottomY(), 80, 20)) {
+                onClose();
+                return true;
+            }
+            if (selected != null && Ui.inRect(mx, my, backX - 8 - 90, bottomY(), 90, 20)) {
+                if (confirmDelete) {
+                    module.remove(selected);
+                    select(null);
+                } else {
+                    confirmDelete = true;
+                }
+                return true;
+            }
+            if (Ui.inRect(mx, my, listX(), bottomY(), listW(), 20)) {
+                select(module.addHere());
+                return true;
+            }
+            // lista
+            if (my >= listTop() && my < listBottom() && mx >= listX() && mx < listX() + listW()) {
+                List<Waypoint> list = module.forWorld();
+                int index = (int) ((my - listTop() + listScroll) / ROW_H);
+                if (index >= 0 && index < list.size()) {
+                    Waypoint waypoint = list.get(index);
+                    int rowY = listTop() + index * ROW_H - listScroll;
+                    if (Ui.inRect(mx, my, listX() + listW() - 40, rowY, 40, ROW_H)) {
+                        waypoint.visible = !waypoint.visible;
+                    } else {
+                        select(waypoint);
+                    }
+                    return true;
+                }
+            }
+            if (selected != null && clickEditor(mx, my)) {
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    private boolean clickEditor(double mx, double my) {
+        int rx = rightX();
+        int ey = editTop();
+        int dimW = rightW() - 70;
+        if (Ui.inRect(mx, my, rx, ey + 68, dimW, 18)) {
+            int index = 0;
+            for (int i = 0; i < DIM_IDS.length; i++) {
+                if (DIM_IDS[i].equals(selected.dimension)) {
+                    index = i + 1;
+                }
+            }
+            selected.dimension = DIM_IDS[index % DIM_IDS.length];
+            return true;
+        }
+        if (Ui.inRect(mx, my, rx + dimW + 4, ey + 68, 66, 18) && Minecraft.getInstance().player != null) {
+            selected.x = Minecraft.getInstance().player.getBlockX();
+            selected.y = Minecraft.getInstance().player.getBlockY();
+            selected.z = Minecraft.getInstance().player.getBlockZ();
+            selected.dimension = WaypointModule.dimension();
+            refreshBoxes();
+            return true;
+        }
+        for (int i = 0; i < COLORS.length; i++) {
+            if (Ui.inRect(mx, my, rx + i * (SWATCH + 4), ey + 106, SWATCH, SWATCH)) {
+                selected.color = COLORS[i];
+                return true;
+            }
+        }
+        if (Ui.inRect(mx, my, rx + 30, ey + 140, 100, 18)) {
+            openIconPicker();
+            return true;
+        }
+        if (Ui.inRect(mx, my, rx + 134, ey + 140, 50, 18)) {
+            selected.icon = "";
+            return true;
+        }
+        if (Ui.inRect(mx, my, rx, ey + 168, rightW(), 22)) {
+            selected.visible = !selected.visible;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int step = (int) -Math.signum(scrollY);
+        if (pickingIcon) {
+            iconScroll += step;
+            return true;
+        }
+        if (mouseX < rightX()) {
+            listScroll = Math.max(0, Math.min(maxListScroll(), listScroll + step * 16));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (pickingIcon && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            closeIconPicker();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().setScreen(fromMenu ? new ClickGuiScreen() : null);
+    }
+
+    @Override
+    public void removed() {
+        module.save();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
