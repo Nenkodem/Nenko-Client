@@ -21,6 +21,8 @@ public class Waypoint {
     /** Ukrywanie tego waypointu, gdy gracz jest blizej niz nearDistance blokow. */
     /** Waypoint smierci - znika sam, gdy gracz do niego podejdzie. */
     public boolean death = false;
+    /** Dodatkowe podswietlane bloki (x,y,z po kolei), oprocz glownego x,y,z. */
+    public int[] blocks = new int[0];
     public boolean hideNear = false;
     public int nearDistance = 10;
 
