@@ -11,7 +11,10 @@
     "EntityTurnMixin",
     "LivingEntityRendererMixin",
     "EntityRendererMixin",
-    "GuiEffectsMixin"
+    "GuiEffectsMixin",
+    "ChatAccessor",
+    "ChatComponentMixin",
+    "ChatScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
