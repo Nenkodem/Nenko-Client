@@ -8,6 +8,7 @@ import pl.nenko.client.module.impl.ArmorHudWidget;
 import pl.nenko.client.module.impl.BorderlessModule;
 import pl.nenko.client.module.impl.ChatModule;
 import pl.nenko.client.module.impl.ComboWidget;
+import pl.nenko.client.module.impl.WaypointModule;
 import pl.nenko.client.module.impl.EffectTimerWidget;
 import pl.nenko.client.module.impl.CpsWidget;
 import pl.nenko.client.module.impl.FreelookModule;
@@ -48,6 +49,7 @@ public class ModuleManager {
         add(new NametagModule());
         add(new TntTimerModule());
         add(new ChatModule());
+        add(new WaypointModule());
     }
 
     private void add(Module module) {
@@ -92,6 +94,9 @@ public class ModuleManager {
         }
         SaturationModule.renderHeld(graphics);
         for (Module module : modules) {
+            if (module instanceof WaypointModule waypoints) {
+                waypoints.renderWorld(graphics);
+            }
             if (module instanceof SaturationModule saturation && saturation.isEnabled()) {
                 saturation.render(graphics);
             }
