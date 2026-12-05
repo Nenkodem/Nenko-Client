@@ -26,9 +26,6 @@ import java.util.Locale;
  */
 public class WaypointScreen extends Screen {
     private static final int ROW_H = 26;
-    private static final int SWATCH = 14;
-    private static final int[] COLORS = {0xFF2ECC71, 0xFF55FFFF, 0xFF5599FF, 0xFFFF77FF, 0xFFFF5555, 0xFFFFC832,
-            0xFFFFFFFF, 0xFFAAAAAA};
     private static final String[] DIM_IDS = {"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"};
     private static final String[] DIM_NAMES = {"Overworld", "Nether", "End"};
     private static final String[] CURATED = {"compass", "recovery_compass", "red_bed", "chest", "ender_chest",
@@ -57,6 +54,7 @@ public class WaypointScreen extends Screen {
     private EditBox nearBox;
     private EditBox searchBox;
     private boolean syncing;
+    private final ColorPopup colorPopup = new ColorPopup();
 
     private boolean pickingIcon;
     private List<IconEntry> results = new ArrayList<>();
@@ -348,6 +346,9 @@ public class WaypointScreen extends Screen {
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
+        if (colorPopup.isOpen()) {
+            colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
+        }
     }
 
     private void drawList(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -428,14 +429,9 @@ public class WaypointScreen extends Screen {
 
         // kolor
         graphics.drawString(this.font, "Color", rx, ey + 94, Theme.MUTED);
-        for (int i = 0; i < COLORS.length; i++) {
-            int sx = rx + i * (SWATCH + 4);
-            graphics.fill(sx, ey + 106, sx + SWATCH, ey + 106 + SWATCH, 0xFF000000);
-            graphics.fill(sx + 1, ey + 107, sx + SWATCH - 1, ey + 105 + SWATCH, COLORS[i]);
-            if ((selected.color | 0xFF000000) == COLORS[i]) {
-                Ui.outline(graphics, sx - 2, ey + 104, SWATCH + 4, SWATCH + 4, Theme.ACCENT);
-            }
-        }
+        boolean colorHover = Ui.inRect(mouseX, mouseY, rx, ey + 106, 44, 16);
+        graphics.fill(rx, ey + 106, rx + 44, ey + 122, 0xFF000000 | selected.color);
+        Ui.outline(graphics, rx - 1, ey + 105, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
 
         // ikona
         graphics.drawString(this.font, "Icon", rx, ey + 128, Theme.MUTED);
@@ -498,6 +494,9 @@ public class WaypointScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
+        if (colorPopup.isOpen()) {
+            return event.button() != 0 || colorPopup.mouseClicked(mx, my);
+        }
         if (pickingIcon) {
             if (event.button() == 0) {
                 if (!Ui.inRect(mx, my, popX(), popY(), POP_W, POP_H)) {
@@ -596,11 +595,10 @@ public class WaypointScreen extends Screen {
             refreshBoxes();
             return true;
         }
-        for (int i = 0; i < COLORS.length; i++) {
-            if (Ui.inRect(mx, my, rx + i * (SWATCH + 4), ey + 106, SWATCH, SWATCH)) {
-                selected.color = COLORS[i];
-                return true;
-            }
+        if (Ui.inRect(mx, my, rx, ey + 106, 44, 16)) {
+            final Waypoint target = selected;
+            colorPopup.open("Color", target.color, rgb -> target.color = 0xFF000000 | rgb);
+            return true;
         }
         if (Ui.inRect(mx, my, rx + 30, ey + 140, 100, 18)) {
             openIconPicker();
@@ -622,7 +620,19 @@ public class WaypointScreen extends Screen {
     }
 
     @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (colorPopup.mouseReleased()) {
+            module.save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (colorPopup.isOpen()) {
+            return true;
+        }
         int step = (int) -Math.signum(scrollY);
         if (pickingIcon) {
             iconScroll += step;
@@ -637,6 +647,13 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (colorPopup.isOpen()) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
+                colorPopup.close();
+                module.save();
+            }
+            return true;
+        }
         if (pickingIcon && event.key() == GLFW.GLFW_KEY_ESCAPE) {
             closeIconPicker();
             return true;
