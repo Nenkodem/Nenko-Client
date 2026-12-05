@@ -5,7 +5,10 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +46,14 @@ public class WaypointModule extends Module {
     private final BoolSetting deathWaypoints;
     private final NumberSetting deathRemoveDistance;
     private boolean deathHandled;
+    private final BoolSetting highlight;
+
+    /** Przytrzymanie bindu dluzej niz tyle ticków wlacza zaznaczanie blokow. */
+    private static final int HOLD_TICKS = 8;
+    private static final int MAX_BLOCKS = 64;
+    private int heldTicks;
+    private boolean selecting;
+    private final List<int[]> selection = new ArrayList<>();
 
     public WaypointModule() {
         super("waypoints", "Waypoints", false);
@@ -50,6 +61,7 @@ public class WaypointModule extends Module {
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
+        highlight = addSetting(new BoolSetting("highlight", "Highlight blocks", true));
         deathRemoveDistance = addSetting(new NumberSetting("deathdist", "Remove death waypoint within (m)", 1, 50, 5));
         load();
     }
@@ -181,6 +193,7 @@ public class WaypointModule extends Module {
             return;
         }
         deathHandled = false;
+        tickAddKey();
 
         // waypoint smierci znika, gdy gracz do niego podejdzie
         String world = worldKey();
@@ -202,6 +215,74 @@ public class WaypointModule extends Module {
         if (removed) {
             save();
         }
+    }
+
+    /** Bind dodawania: krotkie klikniecie = waypoint na pozycji gracza, przytrzymanie = zaznaczanie blokow, na ktore patrzysz. */
+    private void tickAddKey() {
+        if (NenkoClient.WAYPOINT_ADD_KEY == null) {
+            return;
+        }
+        boolean clicked = false;
+        while (NenkoClient.WAYPOINT_ADD_KEY.consumeClick()) {
+            clicked = true;
+        }
+        if (mc.screen != null) {
+            resetSelection();
+            return;
+        }
+        if (NenkoClient.WAYPOINT_ADD_KEY.isDown()) {
+            heldTicks++;
+            if (heldTicks >= HOLD_TICKS) {
+                selecting = true;
+                if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+                    BlockPos pos = hit.getBlockPos();
+                    boolean known = false;
+                    for (int[] block : selection) {
+                        if (block[0] == pos.getX() && block[1] == pos.getY() && block[2] == pos.getZ()) {
+                            known = true;
+                            break;
+                        }
+                    }
+                    if (!known && selection.size() < MAX_BLOCKS) {
+                        selection.add(new int[]{pos.getX(), pos.getY(), pos.getZ()});
+                    }
+                }
+                mc.player.displayClientMessage(Component.literal("Selected blocks: " + selection.size()
+                        + " (release to create)"), true);
+            }
+            return;
+        }
+        if (selecting && !selection.isEmpty()) {
+            createFromSelection();
+        } else if (heldTicks > 0 || clicked) {
+            quickAdd();
+        }
+        resetSelection();
+    }
+
+    private void resetSelection() {
+        heldTicks = 0;
+        selecting = false;
+        selection.clear();
+    }
+
+    private void createFromSelection() {
+        Waypoint waypoint = new Waypoint();
+        waypoint.world = worldKey();
+        waypoint.dimension = dimension();
+        waypoint.name = "Waypoint " + (forWorld().size() + 1);
+        int[] first = selection.get(0);
+        waypoint.x = first[0];
+        waypoint.y = first[1];
+        waypoint.z = first[2];
+        waypoint.blocks = new int[(selection.size() - 1) * 3];
+        for (int i = 1; i < selection.size(); i++) {
+            System.arraycopy(selection.get(i), 0, waypoint.blocks, (i - 1) * 3, 3);
+        }
+        all.add(waypoint);
+        save();
+        mc.player.displayClientMessage(Component.literal("Waypoint added: " + waypoint.name + " ("
+                + selection.size() + " blocks)"), true);
     }
 
     /** Bind: tworzy waypoint w miejscu gracza bez otwierania menu i pokazuje krotki komunikat. */
@@ -235,42 +316,86 @@ public class WaypointModule extends Module {
 
     // ---------- rysowanie w swiecie ----------
 
+    private static final double NEAR = 0.05;
+    private static final double HIGHLIGHT_RANGE = 200;
+
+    // kamera z biezacej klatki
+    private double ex;
+    private double ey;
+    private double ez;
+    private double fx;
+    private double fy;
+    private double fz;
+    private double rx;
+    private double rz;
+    private double ux;
+    private double uy;
+    private double uz;
+    private int width;
+    private int height;
+    private double tanHalf;
+    private double aspect;
+    private final double[] cSide = new double[8];
+    private final double[] cUp = new double[8];
+    private final double[] cDepth = new double[8];
+
     /** Rysuje waypointy na ekranie: rzutuje ich pozycje z swiata na ekran na podstawie kamery gracza. */
     public void renderWorld(GuiGraphics graphics) {
-        if (!isEnabled() || hidden || mc.player == null || mc.level == null) {
+        if (!isEnabled() || mc.player == null || mc.level == null) {
+            return;
+        }
+        if (hidden && selection.isEmpty()) {
             return;
         }
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eye = mc.player.getEyePosition(partial);
+        ex = eye.x;
+        ey = eye.y;
+        ez = eye.z;
         double yaw = Math.toRadians(mc.player.getViewYRot(partial));
         double pitch = Math.toRadians(mc.player.getViewXRot(partial));
         // wektory kamery: do przodu, w prawo i w gore
-        double fx = -Math.sin(yaw) * Math.cos(pitch);
-        double fy = -Math.sin(pitch);
-        double fz = Math.cos(yaw) * Math.cos(pitch);
-        double rx = -Math.cos(yaw);
-        double rz = -Math.sin(yaw);
-        double ux = -rz * fy;
-        double uy = rz * fx - rx * fz;
-        double uz = rx * fy;
+        fx = -Math.sin(yaw) * Math.cos(pitch);
+        fy = -Math.sin(pitch);
+        fz = Math.cos(yaw) * Math.cos(pitch);
+        rx = -Math.cos(yaw);
+        rz = -Math.sin(yaw);
+        ux = -rz * fy;
+        uy = rz * fx - rx * fz;
+        uz = rx * fy;
 
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        double tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
-        double aspect = width / (double) height;
+        width = graphics.guiWidth();
+        height = graphics.guiHeight();
+        tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+        aspect = width / (double) height;
+
+        // podglad zaznaczanych blokow (trzymasz bind)
+        for (int[] block : selection) {
+            drawBlockBox(graphics, block[0], block[1], block[2], 0xFF2ECC71);
+        }
+        if (hidden) {
+            return;
+        }
+
         String world = worldKey();
         String dimension = dimension();
-
         for (Waypoint waypoint : all) {
             if (!waypoint.visible || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
                 continue;
             }
-            double dx = waypoint.x + 0.5 - eye.x;
-            double dy = waypoint.y + 0.5 - eye.y;
-            double dz = waypoint.z + 0.5 - eye.z;
+            double dx = waypoint.x + 0.5 - ex;
+            double dy = waypoint.y + 0.5 - ey;
+            double dz = waypoint.z + 0.5 - ez;
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (waypoint.hideNear && distance < waypoint.nearDistance) {
                 continue;
+            }
+            int color = waypoint.color | 0xFF000000;
+            if (highlight.get() && distance < HIGHLIGHT_RANGE) {
+                drawBlockBox(graphics, waypoint.x, waypoint.y, waypoint.z, color);
+                for (int i = 0; i + 2 < waypoint.blocks.length; i += 3) {
+                    drawBlockBox(graphics, waypoint.blocks[i], waypoint.blocks[i + 1], waypoint.blocks[i + 2], color);
+                }
             }
             double depth = dx * fx + dy * fy + dz * fz;
             if (depth < 0.1) {
@@ -284,6 +409,125 @@ public class WaypointModule extends Module {
                 continue;
             }
             drawMarker(graphics, waypoint, sx, sy, distance);
+        }
+    }
+
+    /** Obrys szescianu bloku (12 krawedzi) w podanym kolorze, rzutowany na ekran (widoczny tez przez sciany). */
+    private void drawBlockBox(GuiGraphics graphics, int bx, int by, int bz, int color) {
+        for (int i = 0; i < 8; i++) {
+            double dx = bx + (i & 1) - ex;
+            double dy = by + ((i >> 1) & 1) - ey;
+            double dz = bz + ((i >> 2) & 1) - ez;
+            cDepth[i] = dx * fx + dy * fy + dz * fz;
+            cSide[i] = dx * rx + dz * rz;
+            cUp[i] = dx * ux + dy * uy + dz * uz;
+        }
+        for (int i = 0; i < 8; i++) {
+            for (int bit = 1; bit <= 4; bit <<= 1) {
+                if ((i & bit) == 0) {
+                    drawEdge(graphics, i, i | bit, color);
+                }
+            }
+        }
+    }
+
+    private void drawEdge(GuiGraphics graphics, int a, int b, int color) {
+        double d0 = cDepth[a];
+        double d1 = cDepth[b];
+        if (d0 < NEAR && d1 < NEAR) {
+            return;
+        }
+        double s0 = cSide[a];
+        double u0 = cUp[a];
+        double s1 = cSide[b];
+        double u1 = cUp[b];
+        if (d0 < NEAR) {
+            double t = (NEAR - d0) / (d1 - d0);
+            s0 += (s1 - s0) * t;
+            u0 += (u1 - u0) * t;
+            d0 = NEAR;
+        } else if (d1 < NEAR) {
+            double t = (NEAR - d1) / (d0 - d1);
+            s1 += (s0 - s1) * t;
+            u1 += (u0 - u1) * t;
+            d1 = NEAR;
+        }
+        double x0 = width / 2.0 + s0 / (d0 * tanHalf * aspect) * (width / 2.0);
+        double y0 = height / 2.0 - u0 / (d0 * tanHalf) * (height / 2.0);
+        double x1 = width / 2.0 + s1 / (d1 * tanHalf * aspect) * (width / 2.0);
+        double y1 = height / 2.0 - u1 / (d1 * tanHalf) * (height / 2.0);
+
+        // przyciecie odcinka do ekranu (Liang-Barsky)
+        double ddx = x1 - x0;
+        double ddy = y1 - y0;
+        double[] p = {-ddx, ddx, -ddy, ddy};
+        double[] q = {x0, width - x0, y0, height - y0};
+        double t0 = 0;
+        double t1 = 1;
+        for (int k = 0; k < 4; k++) {
+            if (p[k] == 0) {
+                if (q[k] < 0) {
+                    return;
+                }
+            } else {
+                double r = q[k] / p[k];
+                if (p[k] < 0) {
+                    if (r > t1) {
+                        return;
+                    }
+                    t0 = Math.max(t0, r);
+                } else {
+                    if (r < t0) {
+                        return;
+                    }
+                    t1 = Math.min(t1, r);
+                }
+            }
+        }
+        line(graphics, (int) Math.round(x0 + ddx * t0), (int) Math.round(y0 + ddy * t0),
+                (int) Math.round(x0 + ddx * t1), (int) Math.round(y0 + ddy * t1), color);
+    }
+
+    /** Linia Bresenhama rysowana seriami (jeden prostokat na odcinek prosty), zeby nie rysowac piksel po pikselu. */
+    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
+        int dx = Math.abs(x1 - x0);
+        int dy = Math.abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        if (dx >= dy) {
+            int err = dx / 2;
+            int y = y0;
+            int start = x0;
+            for (int x = x0; ; x += sx) {
+                if (x == x1) {
+                    g.fill(Math.min(start, x), y, Math.max(start, x) + 1, y + 1, color);
+                    break;
+                }
+                err -= dy;
+                if (err < 0) {
+                    g.fill(Math.min(start, x), y, Math.max(start, x) + 1, y + 1, color);
+                    y += sy;
+                    err += dx;
+                    start = x + sx;
+                }
+            }
+        } else {
+            int err = dy / 2;
+            int x = x0;
+            int start = y0;
+            for (int y = y0; ; y += sy) {
+                if (y == y1) {
+                    g.fill(x, Math.min(start, y), x + 1, Math.max(start, y) + 1, color);
+                    break;
+                }
+                err -= dx;
+                if (err < 0) {
+                    g.fill(x, Math.min(start, y), x + 1, Math.max(start, y) + 1, color);
+                    x += sx;
+                    err += dy;
+                    start = y + sy;
+                }
+            }
         }
     }
 
