@@ -5,8 +5,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
+import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
@@ -28,6 +31,19 @@ public class HudEditorScreen extends Screen {
     private static final int DONE_W = 100;
     private static final int DONE_H = 20;
 
+    /** Do ilu pikseli element "przykleja sie" do linii pomocniczych (zeby sie od nich odkleic, ciagnij dalej). */
+    private static final int SNAP = 5;
+    private static final Identifier S_HOTBAR = Identifier.withDefaultNamespace("hud/hotbar");
+    private static final Identifier S_SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
+    private static final Identifier S_OFFHAND = Identifier.withDefaultNamespace("hud/hotbar_offhand_left");
+    private static final Identifier S_XP = Identifier.withDefaultNamespace("hud/experience_bar_background");
+    private static final Identifier S_HEART = Identifier.withDefaultNamespace("hud/heart/container");
+    private static final Identifier S_FOOD = Identifier.withDefaultNamespace("hud/food_empty");
+
+    /** Aktywne linie pomocnicze (-1 = brak): pionowa x i pozioma y. */
+    private int guideX = -1;
+    private int guideY = -1;
+
     private HudWidget selected;
     private HudWidget dragging;
     private int grabDx;
@@ -39,7 +55,7 @@ public class HudEditorScreen extends Screen {
     private int anchorY;
 
     public HudEditorScreen() {
-        super(Component.literal("HUD editor"));
+        super(Component.literal(Lang.tr("ui.editor.title")));
     }
 
     private String selectedLabel() {
@@ -99,6 +115,79 @@ public class HudEditorScreen extends Screen {
         resizing.setPosition(x, y);
     }
 
+    /** Rysuje elementy vanilli (hotbar, offhand, serca, glod, pasek XP), zeby bylo widac, wzgledem czego ustawiasz HUD. */
+    private void drawReference(GuiGraphics graphics) {
+        int cx = this.width / 2;
+        int bottom = this.height;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_HOTBAR, cx - 91, bottom - 22, 182, 22);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_SELECTION, cx - 92, bottom - 23, 24, 23);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_OFFHAND, cx - 91 - 29, bottom - 23, 29, 24);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_XP, cx - 91, bottom - 29, 182, 5);
+        for (int i = 0; i < 10; i++) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_HEART, cx - 91 + i * 8, bottom - 39, 9, 9);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_FOOD, cx + 91 - 9 - i * 8, bottom - 39, 9, 9);
+        }
+    }
+
+    /** Linie, do ktorych mozna przykleic element: krawedzie i srodek ekranu, hotbaru oraz innych elementow. */
+    private void collectLines(List<Integer> xs, List<Integer> ys, HudWidget moving) {
+        xs.add(0);
+        xs.add(this.width / 2);
+        xs.add(this.width);
+        xs.add(this.width / 2 - 91);
+        xs.add(this.width / 2 + 91);
+        xs.add(this.width / 2 - 91 - 29);
+        ys.add(0);
+        ys.add(this.height / 2);
+        ys.add(this.height);
+        ys.add(this.height - 22);
+        ys.add(this.height - 39);
+        for (HudWidget other : NenkoClient.MODULES.getWidgets()) {
+            if (other == moving || !other.isEnabled()) {
+                continue;
+            }
+            xs.add(other.getX());
+            xs.add(other.getX() + other.scaledWidth() / 2);
+            xs.add(other.getX() + other.scaledWidth());
+            ys.add(other.getY());
+            ys.add(other.getY() + other.scaledHeight() / 2);
+            ys.add(other.getY() + other.scaledHeight());
+        }
+    }
+
+    /** Najblizsze przesuniecie, ktore ustawia ktorys z punktow (lewo/srodek/prawo) na linii; 0 gdy nic nie jest blisko. */
+    private static int bestSnap(int start, int size, List<Integer> lines, int[] hit) {
+        int best = SNAP + 1;
+        int delta = 0;
+        int line0 = -1;
+        int[] anchors = {start, start + size / 2, start + size};
+        for (int line : lines) {
+            for (int anchor : anchors) {
+                int d = line - anchor;
+                if (Math.abs(d) < best) {
+                    best = Math.abs(d);
+                    delta = d;
+                    line0 = line;
+                }
+            }
+        }
+        hit[0] = best <= SNAP ? line0 : -1;
+        return best <= SNAP ? delta : 0;
+    }
+
+    /** Przeciaganie z magnetycznymi liniami pomocniczymi (np. dokladny srodek ekranu). */
+    private void dragWithSnap(int rawX, int rawY) {
+        List<Integer> xs = new java.util.ArrayList<>();
+        List<Integer> ys = new java.util.ArrayList<>();
+        collectLines(xs, ys, dragging);
+        int[] hit = new int[1];
+        int dx = bestSnap(rawX, dragging.scaledWidth(), xs, hit);
+        guideX = hit[0];
+        int dy = bestSnap(rawY, dragging.scaledHeight(), ys, hit);
+        guideY = hit[0];
+        dragging.setPosition(rawX + dx, rawY + dy);
+    }
+
     private int doneX() {
         return (this.width - DONE_W) / 2;
     }
@@ -110,12 +199,16 @@ public class HudEditorScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0x55000000);
+        drawReference(graphics);
 
         // zmiana rozmiaru albo przeciaganie wybranego elementu
         if (resizing != null) {
             resizeTo(mouseX, mouseY);
         } else if (dragging != null) {
-            dragging.setPosition(mouseX - grabDx, mouseY - grabDy);
+            dragWithSnap(mouseX - grabDx, mouseY - grabDy);
+        } else {
+            guideX = -1;
+            guideY = -1;
         }
 
         // elementy HUD z ramkami (w edytorze widac wszystkie wlaczone, takze TNT bez wybuchu)
@@ -128,6 +221,16 @@ public class HudEditorScreen extends Screen {
                     || (dragging == null && widget.contains(mouseX, mouseY));
             Ui.outline(graphics, widget.getX(), widget.getY(), widget.scaledWidth(), widget.scaledHeight(),
                     widget == selected ? Theme.ACCENT : (hot ? Theme.ACCENT_SOFT : 0x66FFFFFF));
+        }
+
+        // linie pomocnicze (widoczne tylko w chwili przyklejenia)
+        if (dragging != null) {
+            if (guideX >= 0) {
+                graphics.fill(guideX, 0, guideX + 1, this.height, Theme.ACCENT);
+            }
+            if (guideY >= 0) {
+                graphics.fill(0, guideY, this.width, guideY + 1, Theme.ACCENT);
+            }
         }
 
         // uchwyty w rogach wybranego elementu
@@ -150,11 +253,11 @@ public class HudEditorScreen extends Screen {
         if (selected != null) {
             Ui.centeredText(graphics, selectedLabel(), this.width / 2, 12, 1.0f, Theme.TEXT);
         } else {
-            Ui.centeredText(graphics, "Click an element to select it", this.width / 2, 12, 1.0f, Theme.TEXT);
+            Ui.centeredText(graphics, Lang.tr("ui.editor.select"), this.width / 2, 12, 1.0f, Theme.TEXT);
         }
-        Ui.centeredText(graphics, "Drag to move  -  drag a corner to resize  -  Backspace or the X button to turn off", this.width / 2, 34, 1.0f, Theme.MUTED);
+        Ui.centeredText(graphics, Lang.tr("ui.editor.hint"), this.width / 2, 34, 1.0f, Theme.MUTED);
 
-        Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, "Done",
+        Ui.button(graphics, doneX(), doneY(), DONE_W, DONE_H, Lang.tr("ui.done"),
                 Ui.inRect(mouseX, mouseY, doneX(), doneY(), DONE_W, DONE_H));
     }
 
@@ -222,6 +325,8 @@ public class HudEditorScreen extends Screen {
         if (resizing != null || dragging != null) {
             resizing = null;
             dragging = null;
+            guideX = -1;
+            guideY = -1;
             NenkoConfig.save(NenkoClient.MODULES);
             return true;
         }

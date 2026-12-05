@@ -65,6 +65,11 @@ public final class Ui {
                 tint);
     }
 
+    /** Rysuje caly kwadratowy obrazek (bok texSize px) w prostokacie x, y, w, h, z barwa ARGB. */
+    public static void blitTinted(GuiGraphics g, Identifier id, int x, int y, int w, int h, int texSize, int tint) {
+        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, texSize, texSize, texSize, texSize, tint);
+    }
+
     /** Jak draw9, ale z barwa i przezroczystoscia (ARGB) - do bialych obrazkow, np. HUD_TINT. */
     public static void draw9Tinted(GuiGraphics g, Skin s, int x, int y, int w, int h, int tint) {
         int c = Math.min(s.units(), Math.min(w, h) / 2);

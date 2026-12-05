@@ -8,8 +8,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.Icons;
+import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
@@ -38,8 +40,24 @@ public class ModuleSettingsScreen extends Screen {
     private static final int BACK_W = 80;
     private static final int BACK_H = 20;
 
+    private static final Identifier WHEEL = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID,
+            "textures/gui/colorwheel.png");
+    private static final int POP_W = 230;
+    private static final int POP_H = 162;
+    private static final int WHEEL_SIZE = 100;
+    private static final int SLIDER_W = 92;
+    private static final int SLIDER_H = 10;
+
     private final Module module;
     private KeySetting listening;
+    /** Otwarty selektor koloru (kolko barw): ustawienie, ktore edytuje, i jego skladowe HSV + przezroczystosc. */
+    private ColorSetting picking;
+    private float hue;
+    private float sat;
+    private float val;
+    private float alpha;
+    /** Co jest przeciagane: 0 nic, 1 kolko, 2 jasnosc, 3 przezroczystosc. */
+    private int dragPart;
     private int scroll;
 
     public ModuleSettingsScreen(Module module) {
@@ -126,7 +144,7 @@ public class ModuleSettingsScreen extends Screen {
         graphics.enableScissor(px, viewTop(), px + pw, viewBottom());
 
         // wiersz 0: wlaczenie funkcji
-        drawRowLabel(graphics, "Enabled", 0);
+        drawRowLabel(graphics, Lang.tr("ui.enabled"), 0);
         drawSwitch(graphics, controlRight() - SWITCH_W, rowY(0) + 6, module.isEnabled());
 
         // pozostale ustawienia
@@ -139,6 +157,11 @@ public class ModuleSettingsScreen extends Screen {
             } else if (setting instanceof ColorSetting color) {
                 int[] presets = color.getPresets();
                 int sy = rowY(row) + (ROW_H - SWATCH) / 2 - 1;
+                // przycisk "dowolny kolor": otwiera kolko barw
+                int cbx = swatchStartX(color) - SWATCH - 8;
+                Ui.draw9Tinted(graphics, Ui.KNOB, cbx, sy, SWATCH, SWATCH, 0xFF3A3A3A);
+                Ui.draw9Tinted(graphics, Ui.KNOB, cbx, sy, SWATCH, SWATCH, color.get());
+                Ui.outline(graphics, cbx - 2, sy - 2, SWATCH + 4, SWATCH + 4, Theme.TEXT);
                 for (int p = 0; p < presets.length; p++) {
                     int sx = swatchStartX(color) + p * (SWATCH + SWATCH_GAP);
                     // ciemne podloze, zeby bylo widac przezroczystosc tla
@@ -152,7 +175,7 @@ public class ModuleSettingsScreen extends Screen {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
                 boolean hovered = Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H);
-                String label = key == listening ? "Press a key..." : key.getKeyName();
+                String label = key == listening ? Lang.tr("ui.presskey") : key.getKeyName();
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, label, hovered || key == listening);
             }
         }
@@ -167,8 +190,218 @@ public class ModuleSettingsScreen extends Screen {
             Ui.draw9Tinted(graphics, Ui.KNOB, px + pw - 8, barY, 3, barH, 0x88FFFFFF);
         }
 
-        Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, "Back",
+        Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
+
+        if (picking != null) {
+            drawPicker(graphics, mouseX, mouseY);
+        }
+    }
+
+    // ---------- selektor koloru ----------
+
+    private int popX() {
+        return (this.width - POP_W) / 2;
+    }
+
+    private int popY() {
+        return (this.height - POP_H) / 2;
+    }
+
+    private int wheelX() {
+        return popX() + 12;
+    }
+
+    private int wheelY() {
+        return popY() + 28;
+    }
+
+    private int sliderX() {
+        return popX() + 126;
+    }
+
+    private int valY() {
+        return popY() + 68;
+    }
+
+    private int alphaY() {
+        return popY() + 94;
+    }
+
+    private int popDoneX() {
+        return popX() + (POP_W - 80) / 2;
+    }
+
+    private int popDoneY() {
+        return popY() + POP_H - 28;
+    }
+
+    private static int hsv(float h, float s, float v) {
+        float c = v * s;
+        float hh = (h % 1f) * 6f;
+        float x = c * (1 - Math.abs(hh % 2 - 1));
+        float r = 0;
+        float g = 0;
+        float b = 0;
+        if (hh < 1) {
+            r = c;
+            g = x;
+        } else if (hh < 2) {
+            r = x;
+            g = c;
+        } else if (hh < 3) {
+            g = c;
+            b = x;
+        } else if (hh < 4) {
+            g = x;
+            b = c;
+        } else if (hh < 5) {
+            r = x;
+            b = c;
+        } else {
+            r = c;
+            b = x;
+        }
+        float m = v - c;
+        return (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
+    }
+
+    private void openPicker(ColorSetting color) {
+        picking = color;
+        int argb = color.get();
+        float r = ((argb >> 16) & 0xFF) / 255f;
+        float g = ((argb >> 8) & 0xFF) / 255f;
+        float b = (argb & 0xFF) / 255f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float d = max - min;
+        val = max;
+        sat = max == 0 ? 0 : d / max;
+        float h;
+        if (d == 0) {
+            h = 0;
+        } else if (max == r) {
+            h = ((g - b) / d) % 6f;
+        } else if (max == g) {
+            h = (b - r) / d + 2;
+        } else {
+            h = (r - g) / d + 4;
+        }
+        hue = ((h / 6f) % 1f + 1f) % 1f;
+        alpha = ((argb >>> 24) & 0xFF) / 255f;
+    }
+
+    private void applyPicker() {
+        int argb = (Math.round(alpha * 255) << 24) | hsv(hue, sat, val);
+        picking.set(argb);
+    }
+
+    private void closePicker() {
+        picking = null;
+        dragPart = 0;
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
+    /** Przeciaganie w selektorze: aktualizuje wybrana skladowa na podstawie pozycji kursora. */
+    private void dragPicker(double mx, double my) {
+        if (dragPart == 1) {
+            double dx = mx - (wheelX() + WHEEL_SIZE / 2.0);
+            double dy = my - (wheelY() + WHEEL_SIZE / 2.0);
+            double r = Math.min(1.0, Math.hypot(dx, dy) / (WHEEL_SIZE / 2.0));
+            hue = (float) (((Math.atan2(dy, dx) / (2 * Math.PI)) % 1.0 + 1.0) % 1.0);
+            sat = (float) r;
+        } else if (dragPart == 2) {
+            val = (float) Math.max(0, Math.min(1, (mx - sliderX()) / SLIDER_W));
+        } else if (dragPart == 3) {
+            alpha = (float) Math.max(0, Math.min(1, (mx - sliderX()) / SLIDER_W));
+        } else {
+            return;
+        }
+        applyPicker();
+    }
+
+    private void drawChecker(GuiGraphics graphics, int x, int y, int w, int h) {
+        for (int cx = 0; cx < w; cx += 4) {
+            for (int cy = 0; cy < h; cy += 4) {
+                int c = ((cx / 4 + cy / 4) % 2 == 0) ? 0xFF8A8A8A : 0xFF5A5A5A;
+                graphics.fill(x + cx, y + cy, x + Math.min(w, cx + 4), y + Math.min(h, cy + 4), c);
+            }
+        }
+    }
+
+    private void drawSliderKnob(GuiGraphics graphics, int x, int y) {
+        Ui.draw9Tinted(graphics, Ui.KNOB, x - 3, y - 2, 6, SLIDER_H + 4, 0xFF000000);
+        Ui.draw9Tinted(graphics, Ui.KNOB, x - 2, y - 1, 4, SLIDER_H + 2, 0xFFFFFFFF);
+    }
+
+    private void drawPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (dragPart != 0) {
+            dragPicker(mouseX, mouseY);
+        }
+        graphics.fill(0, 0, this.width, this.height, 0x88000000);
+        int x0 = popX();
+        int y0 = popY();
+        Ui.draw9(graphics, Ui.PANEL, x0, y0, POP_W, POP_H);
+        Ui.draw9(graphics, Ui.PANEL_O, x0, y0, POP_W, POP_H);
+        graphics.drawString(this.font, picking.getLabel(), x0 + 12, y0 + 11, Theme.TEXT);
+
+        // kolko barw: odcien = kat, nasycenie = odleglosc od srodka; jasnosc przyciemnia obrazek
+        int shade = Math.round(val * 255);
+        Ui.blitTinted(graphics, WHEEL, wheelX(), wheelY(), WHEEL_SIZE, WHEEL_SIZE, 256,
+                0xFF000000 | (shade << 16) | (shade << 8) | shade);
+        double angle = hue * 2 * Math.PI;
+        int mx = (int) Math.round(wheelX() + WHEEL_SIZE / 2.0 + Math.cos(angle) * sat * WHEEL_SIZE / 2.0);
+        int my = (int) Math.round(wheelY() + WHEEL_SIZE / 2.0 + Math.sin(angle) * sat * WHEEL_SIZE / 2.0);
+        Ui.draw9Tinted(graphics, Ui.KNOB, mx - 5, my - 5, 10, 10, 0xFF000000);
+        Ui.draw9Tinted(graphics, Ui.KNOB, mx - 4, my - 4, 8, 8, 0xFFFFFFFF);
+        Ui.draw9Tinted(graphics, Ui.KNOB, mx - 3, my - 3, 6, 6, 0xFF000000 | hsv(hue, sat, val));
+
+        // podglad aktualnego koloru (z przezroczystoscia)
+        int sx = sliderX();
+        drawChecker(graphics, sx, y0 + 28, SLIDER_W, 24);
+        graphics.fill(sx, y0 + 28, sx + SLIDER_W, y0 + 52, picking.get());
+        Ui.outline(graphics, sx - 1, y0 + 27, SLIDER_W + 2, 26, Theme.TEXT);
+
+        // jasnosc: od czerni do pelnego koloru
+        graphics.drawString(this.font, "Brightness", sx, valY() - 11, Theme.MUTED);
+        int full = hsv(hue, sat, 1f);
+        for (int i = 0; i < SLIDER_W; i++) {
+            float t = i / (float) (SLIDER_W - 1);
+            graphics.fill(sx + i, valY(), sx + i + 1, valY() + SLIDER_H, 0xFF000000 | Ui.lerpColor(0xFF000000,
+                    0xFF000000 | full, t));
+        }
+        drawSliderKnob(graphics, sx + Math.round(val * (SLIDER_W - 1)), valY());
+
+        // przezroczystosc
+        graphics.drawString(this.font, "Opacity", sx, alphaY() - 11, Theme.MUTED);
+        drawChecker(graphics, sx, alphaY(), SLIDER_W, SLIDER_H);
+        int solid = hsv(hue, sat, val);
+        for (int i = 0; i < SLIDER_W; i++) {
+            int a = Math.round(i / (float) (SLIDER_W - 1) * 255);
+            graphics.fill(sx + i, alphaY(), sx + i + 1, alphaY() + SLIDER_H, (a << 24) | solid);
+        }
+        drawSliderKnob(graphics, sx + Math.round(alpha * (SLIDER_W - 1)), alphaY());
+
+        Ui.button(graphics, popDoneX(), popDoneY(), 80, 18, Lang.tr("ui.done"),
+                Ui.inRect(mouseX, mouseY, popDoneX(), popDoneY(), 80, 18));
+    }
+
+    private boolean pickerClicked(double mx, double my) {
+        if (Ui.inRect(mx, my, popDoneX(), popDoneY(), 80, 18) || !Ui.inRect(mx, my, popX(), popY(), POP_W, POP_H)) {
+            closePicker();
+            return true;
+        }
+        double cx = wheelX() + WHEEL_SIZE / 2.0;
+        double cy = wheelY() + WHEEL_SIZE / 2.0;
+        if (Math.hypot(mx - cx, my - cy) <= WHEEL_SIZE / 2.0 + 3) {
+            dragPart = 1;
+        } else if (Ui.inRect(mx, my, sliderX() - 4, valY() - 3, SLIDER_W + 8, SLIDER_H + 6)) {
+            dragPart = 2;
+        } else if (Ui.inRect(mx, my, sliderX() - 4, alphaY() - 3, SLIDER_W + 8, SLIDER_H + 6)) {
+            dragPart = 3;
+        }
+        dragPicker(mx, my);
+        return true;
     }
 
     private void drawRowLabel(GuiGraphics graphics, String label, int row) {
@@ -195,6 +428,10 @@ public class ModuleSettingsScreen extends Screen {
             bind(listening, InputConstants.Type.MOUSE.getOrCreate(event.button()));
             listening = null;
             return true;
+        }
+
+        if (picking != null) {
+            return event.button() != 0 || pickerClicked(event.x(), event.y());
         }
 
         if (event.button() == 0) {
@@ -230,6 +467,10 @@ public class ModuleSettingsScreen extends Screen {
                 } else if (setting instanceof ColorSetting color) {
                     int[] presets = color.getPresets();
                     int sy = y + (ROW_H - SWATCH) / 2 - 1;
+                    if (Ui.inRect(mx, my, swatchStartX(color) - SWATCH - 10, sy - 2, SWATCH + 4, SWATCH + 4)) {
+                        openPicker(color);
+                        return true;
+                    }
                     for (int p = 0; p < presets.length; p++) {
                         int sx = swatchStartX(color) + p * (SWATCH + SWATCH_GAP);
                         if (Ui.inRect(mx, my, sx - 1, sy - 1, SWATCH + 2, SWATCH + 2)) {
@@ -250,7 +491,20 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragPart != 0) {
+            dragPart = 0;
+            NenkoConfig.save(NenkoClient.MODULES);
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (picking != null) {
+            return true;
+        }
         if (maxScroll() > 0) {
             scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(scrollY) * 16));
             return true;
@@ -260,6 +514,12 @@ public class ModuleSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (picking != null) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
+                closePicker();
+            }
+            return true;
+        }
         if (listening != null) {
             int code = event.key();
             if (code == GLFW.GLFW_KEY_ESCAPE) {
