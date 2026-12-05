@@ -28,6 +28,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping ZOOM_KEY;
     public static KeyMapping FREELOOK_KEY;
     public static KeyMapping WAYPOINT_KEY;
+    public static KeyMapping WAYPOINT_ADD_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -47,11 +48,18 @@ public class NenkoClient implements ClientModInitializer {
         // domyslnie bez klawisza, zeby nie kolidowal z innymi - ustawia sie go w Controls albo w ustawieniach funkcji
         WAYPOINT_KEY = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nenkoclient.waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+        WAYPOINT_ADD_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.WaypointScreen(false));
+                }
+            }
+            while (WAYPOINT_ADD_KEY.consumeClick()) {
+                if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
+                    pl.nenko.client.module.impl.WaypointModule.get().quickAdd();
                 }
             }
             while (OPEN_GUI_KEY.consumeClick()) {
