@@ -16,6 +16,7 @@ import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
 import pl.nenko.client.module.BoolSetting;
+import pl.nenko.client.module.ChoiceSetting;
 import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
@@ -156,6 +157,11 @@ public class ModuleSettingsScreen extends Screen {
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, color.get());
                 Ui.outline(graphics, cx - 2, cy - 2, COLOR_W + 4, COLOR_H + 4, hovered ? Theme.ACCENT : Theme.TEXT);
+            } else if (setting instanceof ChoiceSetting choice) {
+                int bx = controlRight() - KEY_W;
+                int by = rowY(row) + 4;
+                Ui.button(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
+                        Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H));
             } else if (setting instanceof KeySetting key) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
@@ -452,6 +458,12 @@ public class ModuleSettingsScreen extends Screen {
                 } else if (setting instanceof ColorSetting color) {
                     if (Ui.inRect(mx, my, controlRight() - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
+                        return true;
+                    }
+                } else if (setting instanceof ChoiceSetting choice) {
+                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                        choice.cycle();
+                        NenkoConfig.save(NenkoClient.MODULES);
                         return true;
                     }
                 } else if (setting instanceof KeySetting key) {
