@@ -37,6 +37,8 @@ public class ModuleSettingsScreen extends Screen {
     private static final int SWITCH_H = 14;
     private static final int KEY_W = 96;
     private static final int KEY_H = 18;
+    private static final int RESET_W = 38;
+    private static final int RESET_H = 16;
     private static final int COLOR_W = 36;
     private static final int COLOR_H = 16;
     private static final int BACK_W = 80;
@@ -161,11 +163,17 @@ public class ModuleSettingsScreen extends Screen {
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, color.get());
                 Ui.outline(graphics, cx - 2, cy - 2, COLOR_W + 4, COLOR_H + 4, hovered ? Theme.ACCENT : Theme.TEXT);
+                if (!color.isDefault()) {
+                    drawReset(graphics, cx - RESET_W - 10, rowY(row) + 5, mouseX, mouseY);
+                }
             } else if (setting instanceof NumberSetting number) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
                 boolean active = number == editing;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, "", Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || active);
+                if (!number.isDefault()) {
+                    drawReset(graphics, bx - RESET_W - 6, by, mouseX, mouseY);
+                }
                 String shown = active ? (buffer.isEmpty() ? String.valueOf(number.get()) : buffer)
                         + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "") : String.valueOf(number.get());
                 int color = active && buffer.isEmpty() ? Theme.MUTED : Theme.TEXT;
@@ -409,6 +417,10 @@ public class ModuleSettingsScreen extends Screen {
         return true;
     }
 
+    private void drawReset(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
+        Ui.button(graphics, x, y, RESET_W, RESET_H, "Reset", Ui.inRect(mouseX, mouseY, x, y, RESET_W, RESET_H));
+    }
+
     /** Zatwierdza wpisana liczbe (pusty tekst zostawia dotychczasowa wartosc) i zapisuje config. */
     private void commitEdit() {
         if (editing != null && !buffer.isEmpty()) {
@@ -487,11 +499,23 @@ public class ModuleSettingsScreen extends Screen {
                         return true;
                     }
                 } else if (setting instanceof ColorSetting color) {
+                    if (!color.isDefault()
+                            && Ui.inRect(mx, my, controlRight() - COLOR_W - RESET_W - 10, y + 5, RESET_W, RESET_H)) {
+                        color.reset();
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        return true;
+                    }
                     if (Ui.inRect(mx, my, controlRight() - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
                         return true;
                     }
                 } else if (setting instanceof NumberSetting number) {
+                    if (!number.isDefault()
+                            && Ui.inRect(mx, my, controlRight() - KEY_W - RESET_W - 6, y + 4, RESET_W, RESET_H)) {
+                        number.reset();
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        return true;
+                    }
                     if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
                         editing = number;
                         buffer = "";
