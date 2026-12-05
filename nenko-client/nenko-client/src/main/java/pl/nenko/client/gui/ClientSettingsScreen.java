@@ -1,0 +1,185 @@
+package pl.nenko.client.gui;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+import pl.nenko.client.ClientSettings;
+import pl.nenko.client.Icons;
+import pl.nenko.client.Lang;
+import pl.nenko.client.NenkoClient;
+import pl.nenko.client.NenkoConfig;
+import pl.nenko.client.Theme;
+
+/**
+ * Ogolne ustawienia klienta (zebatka w menu): jezyk (automatycznie wg Minecrafta albo wybrany recznie),
+ * klawisz otwierajacy menu i animacja menu. Klawisz zmieniasz klikajac w niego i naciskajac nowy
+ * (albo przycisk myszy); Esc anuluje.
+ */
+public class ClientSettingsScreen extends Screen {
+    private static final int PANEL_W = 320;
+    private static final int PANEL_H = 170;
+    private static final int ROW_H = 26;
+    private static final int BTN_W = 120;
+    private static final int BTN_H = 18;
+    private static final int SWITCH_W = 36;
+    private static final int SWITCH_H = 14;
+    private static final int BACK_W = 80;
+    private static final int BACK_H = 20;
+
+    /** Nazwy jezykow w ich wlasnych jezykach, w kolejnosci Lang.Language. */
+    private static final String[] NAMES = {"English", "Polski", "Español", "Русский", "Deutsch", "Français",
+            "Italiano", "中文", "हिन्दी", "العربية", "বাংলা", "Português", "Bahasa Indonesia", "日本語", "Türkçe",
+            "Українська", "Română"};
+
+    private boolean listening;
+
+    public ClientSettingsScreen() {
+        super(Component.literal("Nenko Client"));
+    }
+
+    private int panelX() {
+        return (this.width - PANEL_W) / 2;
+    }
+
+    private int panelY() {
+        return Math.max(4, (this.height - PANEL_H) / 2);
+    }
+
+    private int controlRight() {
+        return panelX() + PANEL_W - 14;
+    }
+
+    private int rowY(int index) {
+        return panelY() + 44 + index * ROW_H;
+    }
+
+    private int backX() {
+        return panelX() + (PANEL_W - BACK_W) / 2;
+    }
+
+    private int backY() {
+        return panelY() + PANEL_H - BACK_H - 10;
+    }
+
+    private static String languageLabel() {
+        Lang.Language chosen = Lang.getOverride();
+        return chosen == null ? "Auto (" + NAMES[Lang.current().ordinal()] + ")" : NAMES[chosen.ordinal()];
+    }
+
+    /** Przelacza jezyk: Auto -> English -> Polski -> ... -> Auto (w lewo odwrotnie). */
+    private static void cycleLanguage(int direction) {
+        Lang.Language[] all = Lang.Language.values();
+        int index = Lang.getOverride() == null ? -1 : Lang.getOverride().ordinal();
+        index += direction;
+        if (index >= all.length) {
+            index = -1;
+        } else if (index < -1) {
+            index = all.length - 1;
+        }
+        Lang.setOverride(index < 0 ? null : all[index]);
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
+    private void drawRowLabel(GuiGraphics graphics, String label, int row) {
+        int y = rowY(row);
+        graphics.fill(panelX() + 8, y + ROW_H - 2, panelX() + PANEL_W - 8, y + ROW_H - 1, 0x22FFFFFF);
+        graphics.drawString(this.font, label, panelX() + 14, y + 9, Theme.TEXT);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
+        int px = panelX();
+        int py = panelY();
+        Ui.draw9(graphics, Ui.PANEL, px, py, PANEL_W, PANEL_H);
+        Ui.draw9(graphics, Ui.PANEL_O, px, py, PANEL_W, PANEL_H);
+
+        Icons.draw(graphics, "settings", px + 14, py + 12, 22, Theme.ACCENT);
+        Ui.text(graphics, "Settings", px + 42, py + 13, 2.0f, Theme.TEXT);
+
+        // jezyk
+        drawRowLabel(graphics, "Language", 0);
+        int bx = controlRight() - BTN_W;
+        Ui.button(graphics, bx, rowY(0) + 4, BTN_W, BTN_H, languageLabel(),
+                Ui.inRect(mouseX, mouseY, bx, rowY(0) + 4, BTN_W, BTN_H));
+
+        // klawisz menu
+        drawRowLabel(graphics, "Menu key", 1);
+        KeyMapping key = NenkoClient.OPEN_GUI_KEY;
+        String keyLabel = listening ? Lang.tr("ui.presskey") : key.getTranslatedKeyMessage().getString();
+        Ui.button(graphics, bx, rowY(1) + 4, BTN_W, BTN_H, keyLabel,
+                listening || Ui.inRect(mouseX, mouseY, bx, rowY(1) + 4, BTN_W, BTN_H));
+
+        // animacja menu
+        drawRowLabel(graphics, "Menu animation", 2);
+        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(2) + 6, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
+
+        Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
+                Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
+    }
+
+    private void bind(InputConstants.Key key) {
+        KeyMapping mapping = NenkoClient.OPEN_GUI_KEY;
+        mapping.setKey(key);
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (listening) {
+            bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+            listening = false;
+            return true;
+        }
+        double mx = event.x();
+        double my = event.y();
+        int bx = controlRight() - BTN_W;
+
+        if (event.button() == 0 && Ui.inRect(mx, my, backX(), backY(), BACK_W, BACK_H)) {
+            NenkoConfig.save(NenkoClient.MODULES);
+            Minecraft.getInstance().setScreen(new ClickGuiScreen());
+            return true;
+        }
+        // jezyk: lewy przycisk = dalej, prawy = wstecz
+        if (Ui.inRect(mx, my, bx, rowY(0) + 4, BTN_W, BTN_H)) {
+            cycleLanguage(event.button() == 1 ? -1 : 1);
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(1) + 4, BTN_W, BTN_H)) {
+            listening = true;
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(2), PANEL_W - 16, ROW_H)) {
+            ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
+            NenkoConfig.save(NenkoClient.MODULES);
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (listening) {
+            int code = event.key();
+            // Esc, Delete i Backspace tylko anuluja - klawisz menu nie moze zostac nieprzypisany
+            if (code != GLFW.GLFW_KEY_ESCAPE && code != GLFW.GLFW_KEY_DELETE && code != GLFW.GLFW_KEY_BACKSPACE) {
+                bind(InputConstants.Type.KEYSYM.getOrCreate(code));
+            }
+            listening = false;
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
