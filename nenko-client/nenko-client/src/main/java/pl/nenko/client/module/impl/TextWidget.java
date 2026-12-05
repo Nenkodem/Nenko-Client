@@ -1,18 +1,17 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
-import pl.nenko.client.Icons;
 import pl.nenko.client.Theme;
 import pl.nenko.client.gui.Ui;
 import pl.nenko.client.module.HudWidget;
 
 import java.util.function.Supplier;
 
-/** Element HUD z ikona i jedna linijka tekstu (np. FPS, ping). */
+/** Element HUD z jedna linijka tekstu (np. "144 FPS", "32 ms"), bez ikony. */
 public class TextWidget extends HudWidget {
     private static final int HEIGHT = 18;
     private static final int PADDING = 5;
-    private static final int MIN_WIDTH = 60;
+    private static final int MIN_WIDTH = 40;
 
     private final Supplier<String> text;
 
@@ -25,7 +24,7 @@ public class TextWidget extends HudWidget {
 
     @Override
     public int getWidth() {
-        return Math.max(MIN_WIDTH, PADDING + Icons.SIZE + PADDING + mc.font.width(text.get()) + PADDING + 2);
+        return Math.max(MIN_WIDTH, PADDING * 2 + mc.font.width(text.get()));
     }
 
     @Override
@@ -45,11 +44,11 @@ public class TextWidget extends HudWidget {
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
-        int color = getColor();
         if (isBackgroundShown()) {
             Ui.draw9Tinted(graphics, Ui.HUD_TINT, 0, 0, getWidth(), HEIGHT, getBackgroundColor());
         }
-        Icons.draw(graphics, getId(), PADDING + 1, (HEIGHT - Icons.SIZE) / 2, Icons.SIZE, color);
-        graphics.drawString(mc.font, text.get(), PADDING + 1 + Icons.SIZE + PADDING, (HEIGHT - 8) / 2, getTextColor());
+        String value = text.get();
+        // sam tekst (np. "144 FPS"), wysrodkowany w okienku
+        graphics.drawString(mc.font, value, (getWidth() - mc.font.width(value)) / 2, (HEIGHT - 8) / 2, getTextColor());
     }
 }
