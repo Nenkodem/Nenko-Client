@@ -3,6 +3,8 @@ package pl.nenko.client.mixin;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import pl.nenko.client.NenkoNet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,6 +30,12 @@ public abstract class EntityRendererMixin {
         Component tag = TntTimerModule.tagFor(entity, 0.0);
         if (tag != null) {
             cir.setReturnValue(tag);
+            return;
+        }
+        // logo Nenko Client przed nickiem graczy, ktorzy tez uzywaja clienta
+        if (entity instanceof Player player && cir.getReturnValue() != null
+                && NenkoNet.isNenko(player.getUUID())) {
+            cir.setReturnValue(NenkoNet.badge().append(cir.getReturnValue()));
         }
     }
 }
