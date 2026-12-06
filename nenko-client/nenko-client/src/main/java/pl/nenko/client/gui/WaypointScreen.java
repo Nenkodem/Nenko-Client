@@ -56,6 +56,7 @@ public class WaypointScreen extends Screen {
     private EditBox yBox;
     private EditBox zBox;
     private EditBox nearBox;
+    private EditBox sizeBox;
     private EditBox searchBox;
     private boolean syncing;
     private final ColorPopup colorPopup = new ColorPopup();
@@ -194,6 +195,19 @@ public class WaypointScreen extends Screen {
                 // puste pole - zostaje stara wartosc
             }
         });
+        sizeBox = new EditBox(this.font, rightX() + (rightW() - 10) / 2 + 10, editTop() + 129, 50, 18, Component.literal("Size"));
+        sizeBox.setMaxLength(3);
+        sizeBox.setFilter(value -> value.matches("\\d*"));
+        sizeBox.setResponder(value -> {
+            if (syncing || selected == null) {
+                return;
+            }
+            try {
+                selected.size = Math.max(25, Math.min(800, Integer.parseInt(value)));
+            } catch (NumberFormatException ignored) {
+                // puste pole - zostaje stara wartosc
+            }
+        });
         searchBox = new EditBox(this.font, popX() + (POP_W - 252) / 2, popY() + 26, 252, 18, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search items..."));
         searchBox.setMaxLength(32);
@@ -206,6 +220,7 @@ public class WaypointScreen extends Screen {
         this.addRenderableWidget(yBox);
         this.addRenderableWidget(zBox);
         this.addRenderableWidget(nearBox);
+        this.addRenderableWidget(sizeBox);
         this.addRenderableWidget(searchBox);
         rebuildResults("");
         refreshBoxes();
@@ -249,6 +264,8 @@ public class WaypointScreen extends Screen {
         zBox.active = editing;
         nearBox.visible = editing;
         nearBox.active = editing;
+        sizeBox.visible = editing;
+        sizeBox.active = editing;
         searchBox.visible = pickingIcon;
         searchBox.active = pickingIcon;
         if (selected != null) {
@@ -257,6 +274,7 @@ public class WaypointScreen extends Screen {
             yBox.setValue(String.valueOf(selected.y));
             zBox.setValue(String.valueOf(selected.z));
             nearBox.setValue(String.valueOf(selected.nearDistance));
+            sizeBox.setValue(String.valueOf(selected.size));
         }
         syncing = false;
     }
@@ -408,6 +426,7 @@ public class WaypointScreen extends Screen {
         yBox.render(graphics, mouseX, mouseY, delta);
         zBox.render(graphics, mouseX, mouseY, delta);
         nearBox.render(graphics, mouseX, mouseY, delta);
+        sizeBox.render(graphics, mouseX, mouseY, delta);
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
@@ -542,6 +561,9 @@ public class WaypointScreen extends Screen {
         Ui.toggle(graphics, rx + rightW() - 34, ey + 1, 34, 14, selected.locked);
 
         graphics.drawString(this.font, "Name", rx, ey + 24, Theme.MUTED);
+        int showW = this.font.width("Show name");
+        graphics.drawString(this.font, "Show name", rx + rightW() - 34 - 6 - showW, ey + 24, Theme.MUTED);
+        Ui.toggle(graphics, rx + rightW() - 34, ey + 21, 34, 12, selected.showName);
         int bw = (rightW() - 8) / 3;
         graphics.drawString(this.font, "X", rx, ey + 58, Theme.MUTED);
         graphics.drawString(this.font, "Y", rx + bw + 4, ey + 58, Theme.MUTED);
@@ -556,6 +578,7 @@ public class WaypointScreen extends Screen {
 
         // kolor
         graphics.drawString(this.font, "Color", rx, ey + 118, Theme.MUTED);
+        graphics.drawString(this.font, "Icon size (%)", rx + half + 10, ey + 118, Theme.MUTED);
         boolean colorHover = Ui.inRect(mouseX, mouseY, rx, ey + 130, 44, 16);
         graphics.fill(rx, ey + 130, rx + 44, ey + 146, 0xFF000000 | selected.color);
         Ui.outline(graphics, rx - 1, ey + 129, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
@@ -728,6 +751,11 @@ public class WaypointScreen extends Screen {
         if (Ui.inRect(mx, my, rx + half + 10, ey, half, 18)) {
             selected.locked = !selected.locked;
             confirmDelete = false;
+            return true;
+        }
+        int showW = this.font.width("Show name");
+        if (Ui.inRect(mx, my, rx + rightW() - 34 - 6 - showW, ey + 20, showW + 40, 14)) {
+            selected.showName = !selected.showName;
             return true;
         }
         int dimW = rightW() - 70;
