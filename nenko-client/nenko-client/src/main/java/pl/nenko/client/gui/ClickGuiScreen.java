@@ -270,10 +270,10 @@ public class ClickGuiScreen extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
-            int y = barY();
+            int by = barY();
             // zakladki
             for (int i = 0; i < TAB_COUNT; i++) {
-                if (Ui.inRect(mx, my, tabX(i), y, TAB_W, 20)) {
+                if (Ui.inRect(mx, my, tabX(i), by, TAB_W, 20)) {
                     tab = i;
                     if (!query.isEmpty()) {
                         query = "";
@@ -282,15 +282,15 @@ public class ClickGuiScreen extends Screen {
                     return true;
                 }
             }
-            if (Ui.inRect(mx, my, profX(), y, PROF_W, 20)) {
+            if (Ui.inRect(mx, my, profX(), by, PROF_W, 20)) {
                 Minecraft.getInstance().setScreen(new ProfilesScreen());
                 return true;
             }
-            if (Ui.inRect(mx, my, editX(), y, EDIT_W, 20)) {
+            if (Ui.inRect(mx, my, editX(), by, EDIT_W, 20)) {
                 Minecraft.getInstance().setScreen(new HudEditorScreen());
                 return true;
             }
-            if (Ui.inRect(mx, my, gearX(), y, GEAR_W, 20)) {
+            if (Ui.inRect(mx, my, gearX(), by, GEAR_W, 20)) {
                 Minecraft.getInstance().setScreen(new ClientSettingsScreen());
                 return true;
             }
