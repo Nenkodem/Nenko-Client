@@ -1,0 +1,35 @@
+name: Inspect Minecraft classes
+
+on:
+  workflow_dispatch:
+    inputs:
+      classes:
+        description: 'Space separated class names (net.minecraft...)'
+        required: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build (to get mapped Minecraft jar)
+        run: cd nenko-client/nenko-client && gradle build -x test
+      - name: javap
+        run: |
+          set -e
+          JAR=""
+          for j in $(find ~/.gradle -name '*.jar' -path '*loom*' -size +5M 2>/dev/null); do
+            if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/network/Connection.class'; then
+              if javap -p -cp "$j" net.minecraft.network.Connection 2>/dev/null | grep -q ' send('; then JAR="$j"; break; fi
+            fi
+          done
+          echo "JAR=$JAR"
+          for c in ${{ github.event.inputs.classes }}; do
+            echo "=================== $c"
+            javap -p -cp "$JAR" "$c" || true
+          done
