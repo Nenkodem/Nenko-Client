@@ -45,6 +45,8 @@ public class WaypointScreen extends Screen {
     private final WaypointModule module = WaypointModule.get();
     private Waypoint selected;
     private boolean confirmDelete;
+    /** Do kiedy (ms) ikona "usun wszystkie" czeka na drugie klikniecie. */
+    private long deleteAllUntil;
     private int listScroll;
 
     private EditBox nameBox;
@@ -63,6 +65,30 @@ public class WaypointScreen extends Screen {
     public WaypointScreen(boolean fromMenu) {
         super(Component.literal("Waypoints"));
         this.fromMenu = fromMenu;
+    }
+
+    // ---------- ikony rysowane z bitmap ----------
+
+    private static final String[] PLUS = {"...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."};
+    private static final String[] EYE = {"..#####..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.",
+            "..#####.."};
+    private static final String[] TRASH = {"..###..", "#######", ".#...#.", ".#.#.#.", ".#.#.#.", ".#.#.#.", ".#...#.",
+            ".#####."};
+    private static final String[] LOCK = {"..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"};
+
+    private static void bitmap(GuiGraphics graphics, String[] rows, int x, int y, int scale, int color) {
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < rows[r].length(); c++) {
+                if (rows[r].charAt(c) == '#') {
+                    graphics.fill(x + c * scale, y + r * scale, x + (c + 1) * scale, y + (r + 1) * scale, color);
+                }
+            }
+        }
+    }
+
+    /** X przycisku-ikony w rogu (0 = pierwszy od prawej). */
+    private int hx(int index) {
+        return px() + pw() - 34 - index * 26;
     }
 
     // ---------- uklad ----------
@@ -104,11 +130,7 @@ public class WaypointScreen extends Screen {
     }
 
     private int listBottom() {
-        return py() + ph() - 60;
-    }
-
-    private int hideY() {
-        return py() + ph() - 56;
+        return py() + ph() - 42;
     }
 
     private int editTop() {
@@ -147,17 +169,17 @@ public class WaypointScreen extends Screen {
     @Override
     protected void init() {
         int bw = (rightW() - 8) / 3;
-        nameBox = new EditBox(this.font, rightX(), editTop() + 10, rightW(), 18, Component.literal("Name"));
+        nameBox = new EditBox(this.font, rightX(), editTop() + 34, rightW(), 18, Component.literal("Name"));
         nameBox.setMaxLength(32);
         nameBox.setResponder(value -> {
             if (!syncing && selected != null) {
                 selected.name = value;
             }
         });
-        xBox = coordBox(rightX(), editTop() + 44, bw, 0);
-        yBox = coordBox(rightX() + bw + 4, editTop() + 44, bw, 1);
-        zBox = coordBox(rightX() + (bw + 4) * 2, editTop() + 44, bw, 2);
-        nearBox = new EditBox(this.font, rightX() + rightW() - 36 - 6 - 40, editTop() + 190, 40, 18, Component.literal("Distance"));
+        xBox = coordBox(rightX(), editTop() + 68, bw, 0);
+        yBox = coordBox(rightX() + bw + 4, editTop() + 68, bw, 1);
+        zBox = coordBox(rightX() + (bw + 4) * 2, editTop() + 68, bw, 2);
+        nearBox = new EditBox(this.font, rightX() + rightW() - 36 - 6 - 40, editTop() + 189, 40, 18, Component.literal("Distance"));
         nearBox.setMaxLength(3);
         nearBox.setFilter(value -> value.matches("\\d*"));
         nearBox.setResponder(value -> {
@@ -311,30 +333,55 @@ public class WaypointScreen extends Screen {
         pl.nenko.client.Icons.draw(graphics, "waypoints", px + 14, py + 12, 22, Theme.ACCENT);
         Ui.text(graphics, "Waypoints", px + 42, py + 13, 2.0f, Theme.TEXT);
 
-        // ustawienia funkcji (bindy) - zebatka w rogu
-        int gx = px + pw() - 34;
-        boolean gearHover = Ui.inRect(mouseX, mouseY, gx, py + 10, 22, 22);
-        Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gx, py + 10, 22, 22);
-        Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, gx, py + 10, 22, 22);
-        pl.nenko.client.Icons.draw(graphics, "settings", gx + 4, py + 14, 14, Theme.TEXT);
+        // przyciski-ikony w rogu: ustawienia (bindy), usun wszystkie, ukryj/pokaz, dodaj tu
+        String tip = null;
+        int count = module.forWorld().size();
+        for (int i = 0; i < 4; i++) {
+            int bx = hx(i);
+            boolean over = Ui.inRect(mouseX, mouseY, bx, py + 10, 22, 22);
+            Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, bx, py + 10, 22, 22);
+            Ui.draw9(graphics, over ? Ui.BTN_O_HOVER : Ui.BTN_O, bx, py + 10, 22, 22);
+            if (i == 0) {
+                pl.nenko.client.Icons.draw(graphics, "settings", bx + 4, py + 14, 14, Theme.TEXT);
+                if (over) {
+                    tip = "Settings (keybinds)";
+                }
+            } else if (i == 1) {
+                boolean armed = System.currentTimeMillis() < deleteAllUntil;
+                bitmap(graphics, TRASH, bx + 4, py + 13, 2, armed ? 0xFFFF5555 : Theme.TEXT);
+                if (over) {
+                    tip = armed ? "Click again: delete all except locked" : "Delete all (locked stay)";
+                }
+            } else if (i == 2) {
+                bitmap(graphics, EYE, bx + 2, py + 15, 2, module.isHidden() ? Theme.MUTED : Theme.TEXT);
+                if (module.isHidden()) {
+                    for (int k = 0; k < 14; k++) {
+                        graphics.fill(bx + 4 + k, py + 28 - k, bx + 6 + k, py + 30 - k, 0xFFFF5555);
+                    }
+                }
+                if (over) {
+                    tip = module.isHidden() ? "Show waypoints" : "Hide waypoints";
+                }
+            } else {
+                bitmap(graphics, PLUS, bx + 4, py + 14, 2, Theme.TEXT);
+                if (over) {
+                    tip = "Add waypoint here";
+                }
+            }
+        }
 
         drawList(graphics, mouseX, mouseY);
         drawEditor(graphics, mouseX, mouseY);
 
-        // pod lista: ukrycie wszystkich waypointow naraz
-        Ui.button(graphics, listX(), hideY(), listW(), 20, module.isHidden() ? "Show waypoints" : "Hide waypoints",
-                Ui.inRect(mouseX, mouseY, listX(), hideY(), listW(), 20));
-
-        // dol: dodawanie, usuwanie, powrot
-        Ui.button(graphics, listX(), bottomY(), listW(), 20, "+ Add waypoint here",
-                Ui.inRect(mouseX, mouseY, listX(), bottomY(), listW(), 20));
+        // dol: usuwanie wybranego i powrot
         int backX = px + pw() - 12 - 80;
         Ui.button(graphics, backX, bottomY(), 80, 20, fromMenu ? "Back" : "Close",
                 Ui.inRect(mouseX, mouseY, backX, bottomY(), 80, 20));
         if (selected != null) {
             int delX = backX - 8 - 90;
-            Ui.button(graphics, delX, bottomY(), 90, 20, confirmDelete ? "Confirm?" : "Delete",
-                    Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete);
+            Ui.button(graphics, delX, bottomY(), 90, 20,
+                    selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
+                    !selected.locked && (Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete));
         }
 
         // pola tekstowe (widoczne tylko podczas edycji; pole wyszukiwania rysuje okno wyboru ikony)
@@ -348,6 +395,11 @@ public class WaypointScreen extends Screen {
         }
         if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
+        } else if (tip != null && !pickingIcon) {
+            int tw = this.font.width(tip);
+            int tx = Math.min(mouseX + 8, this.width - tw - 8);
+            graphics.fill(tx - 3, mouseY + 8, tx + tw + 3, mouseY + 21, 0xEE101018);
+            graphics.drawString(this.font, tip, tx, mouseY + 11, Theme.TEXT);
         }
     }
 
@@ -371,7 +423,7 @@ public class WaypointScreen extends Screen {
                 Ui.draw9(graphics, Ui.TILE_O_ON, listX(), y, listW(), ROW_H - 2);
             }
             drawWaypointIcon(graphics, waypoint, listX() + 6, y + 4);
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(waypoint.name, listW() - 80), listX() + 28, y + 4,
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(waypoint.name, listW() - 96), listX() + 28, y + 4,
                     waypoint.visible ? Theme.TEXT : Theme.MUTED);
             String sub = waypoint.x + ", " + waypoint.y + ", " + waypoint.z;
             if (dimension.equals(waypoint.dimension) && Minecraft.getInstance().player != null) {
@@ -382,9 +434,12 @@ public class WaypointScreen extends Screen {
             } else {
                 sub += "  " + dimensionName(waypoint.dimension);
             }
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(sub, listW() - 80), listX() + 28, y + 14,
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(sub, listW() - 96), listX() + 28, y + 14,
                     Theme.MUTED);
             Ui.toggle(graphics, listX() + listW() - 36, y + 5, 30, 12, waypoint.visible);
+            if (waypoint.locked) {
+                bitmap(graphics, LOCK, listX() + listW() - 46, y + 15, 1, Theme.MUTED);
+            }
         }
         graphics.disableScissor();
     }
@@ -414,41 +469,44 @@ public class WaypointScreen extends Screen {
             graphics.drawString(this.font, "Select a waypoint on the left or add a new one.", rx, ey + 8, Theme.MUTED);
             return;
         }
-        graphics.drawString(this.font, "Name", rx, ey, Theme.MUTED);
+        // na samej gorze: widocznosc i blokada
+        int half = (rightW() - 10) / 2;
+        graphics.drawString(this.font, "Visible", rx, ey + 3, Theme.TEXT);
+        Ui.toggle(graphics, rx + half - 34, ey + 1, 34, 14, selected.visible);
+        graphics.drawString(this.font, "Locked", rx + half + 10, ey + 3, Theme.TEXT);
+        Ui.toggle(graphics, rx + rightW() - 34, ey + 1, 34, 14, selected.locked);
+
+        graphics.drawString(this.font, "Name", rx, ey + 24, Theme.MUTED);
         int bw = (rightW() - 8) / 3;
-        graphics.drawString(this.font, "X", rx, ey + 34, Theme.MUTED);
-        graphics.drawString(this.font, "Y", rx + bw + 4, ey + 34, Theme.MUTED);
-        graphics.drawString(this.font, "Z", rx + (bw + 4) * 2, ey + 34, Theme.MUTED);
+        graphics.drawString(this.font, "X", rx, ey + 58, Theme.MUTED);
+        graphics.drawString(this.font, "Y", rx + bw + 4, ey + 58, Theme.MUTED);
+        graphics.drawString(this.font, "Z", rx + (bw + 4) * 2, ey + 58, Theme.MUTED);
 
         // wymiar + przycisk "Here"
         int dimW = rightW() - 70;
-        Ui.button(graphics, rx, ey + 68, dimW, 18, "Dimension: " + dimensionName(selected.dimension),
-                Ui.inRect(mouseX, mouseY, rx, ey + 68, dimW, 18));
-        Ui.button(graphics, rx + dimW + 4, ey + 68, 66, 18, "Here",
-                Ui.inRect(mouseX, mouseY, rx + dimW + 4, ey + 68, 66, 18));
+        Ui.button(graphics, rx, ey + 92, dimW, 18, "Dimension: " + dimensionName(selected.dimension),
+                Ui.inRect(mouseX, mouseY, rx, ey + 92, dimW, 18));
+        Ui.button(graphics, rx + dimW + 4, ey + 92, 66, 18, "Here",
+                Ui.inRect(mouseX, mouseY, rx + dimW + 4, ey + 92, 66, 18));
 
         // kolor
-        graphics.drawString(this.font, "Color", rx, ey + 94, Theme.MUTED);
-        boolean colorHover = Ui.inRect(mouseX, mouseY, rx, ey + 106, 44, 16);
-        graphics.fill(rx, ey + 106, rx + 44, ey + 122, 0xFF000000 | selected.color);
-        Ui.outline(graphics, rx - 1, ey + 105, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
+        graphics.drawString(this.font, "Color", rx, ey + 118, Theme.MUTED);
+        boolean colorHover = Ui.inRect(mouseX, mouseY, rx, ey + 130, 44, 16);
+        graphics.fill(rx, ey + 130, rx + 44, ey + 146, 0xFF000000 | selected.color);
+        Ui.outline(graphics, rx - 1, ey + 129, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
 
         // ikona
-        graphics.drawString(this.font, "Icon", rx, ey + 128, Theme.MUTED);
-        Ui.draw9(graphics, Ui.TILE, rx, ey + 138, 24, 24);
-        drawWaypointIcon(graphics, selected, rx + 4, ey + 142);
-        Ui.button(graphics, rx + 30, ey + 140, 100, 18, "Choose icon",
-                Ui.inRect(mouseX, mouseY, rx + 30, ey + 140, 100, 18));
-        Ui.button(graphics, rx + 134, ey + 140, 50, 18, "Clear",
-                Ui.inRect(mouseX, mouseY, rx + 134, ey + 140, 50, 18));
-
-        // widocznosc
-        graphics.drawString(this.font, "Visible", rx, ey + 174, Theme.TEXT);
-        Ui.toggle(graphics, rx + rightW() - 36, ey + 171, 36, 14, selected.visible);
+        graphics.drawString(this.font, "Icon", rx, ey + 152, Theme.MUTED);
+        Ui.draw9(graphics, Ui.TILE, rx, ey + 162, 24, 24);
+        drawWaypointIcon(graphics, selected, rx + 4, ey + 166);
+        Ui.button(graphics, rx + 30, ey + 164, 100, 18, "Choose icon",
+                Ui.inRect(mouseX, mouseY, rx + 30, ey + 164, 100, 18));
+        Ui.button(graphics, rx + 134, ey + 164, 50, 18, "Clear",
+                Ui.inRect(mouseX, mouseY, rx + 134, ey + 164, 50, 18));
 
         // ukrywanie tego waypointu przy zblizeniu
         graphics.drawString(this.font, "Hide within (m)", rx, ey + 195, Theme.TEXT);
-        Ui.toggle(graphics, rx + rightW() - 36, ey + 193, 36, 14, selected.hideNear);
+        Ui.toggle(graphics, rx + rightW() - 36, ey + 192, 36, 14, selected.hideNear);
     }
 
     private void drawIconPicker(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -523,10 +581,30 @@ public class WaypointScreen extends Screen {
         if (event.button() == 0) {
             int px = px();
             int py = py();
-            // zebatka: ustawienia funkcji
-            if (Ui.inRect(mx, my, px + pw() - 34, py + 10, 22, 22)) {
+            // ikony w rogu: 0 ustawienia, 1 usun wszystkie, 2 ukryj/pokaz, 3 dodaj tu
+            if (Ui.inRect(mx, my, hx(0), py + 10, 22, 22)) {
                 module.save();
                 Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
+                return true;
+            }
+            if (Ui.inRect(mx, my, hx(1), py + 10, 22, 22)) {
+                if (System.currentTimeMillis() < deleteAllUntil) {
+                    deleteAllUntil = 0;
+                    module.removeUnlocked();
+                    if (selected != null && !module.forWorld().contains(selected)) {
+                        select(null);
+                    }
+                } else {
+                    deleteAllUntil = System.currentTimeMillis() + 3000;
+                }
+                return true;
+            }
+            if (Ui.inRect(mx, my, hx(2), py + 10, 22, 22)) {
+                module.toggleHidden();
+                return true;
+            }
+            if (Ui.inRect(mx, my, hx(3), py + 10, 22, 22)) {
+                select(module.addHere());
                 return true;
             }
             int backX = px + pw() - 12 - 80;
@@ -534,21 +612,13 @@ public class WaypointScreen extends Screen {
                 onClose();
                 return true;
             }
-            if (selected != null && Ui.inRect(mx, my, backX - 8 - 90, bottomY(), 90, 20)) {
+            if (selected != null && !selected.locked && Ui.inRect(mx, my, backX - 8 - 90, bottomY(), 90, 20)) {
                 if (confirmDelete) {
                     module.remove(selected);
                     select(null);
                 } else {
                     confirmDelete = true;
                 }
-                return true;
-            }
-            if (Ui.inRect(mx, my, listX(), hideY(), listW(), 20)) {
-                module.toggleHidden();
-                return true;
-            }
-            if (Ui.inRect(mx, my, listX(), bottomY(), listW(), 20)) {
-                select(module.addHere());
                 return true;
             }
             // lista
@@ -576,8 +646,18 @@ public class WaypointScreen extends Screen {
     private boolean clickEditor(double mx, double my) {
         int rx = rightX();
         int ey = editTop();
+        int half = (rightW() - 10) / 2;
+        if (Ui.inRect(mx, my, rx, ey, half, 18)) {
+            selected.visible = !selected.visible;
+            return true;
+        }
+        if (Ui.inRect(mx, my, rx + half + 10, ey, half, 18)) {
+            selected.locked = !selected.locked;
+            confirmDelete = false;
+            return true;
+        }
         int dimW = rightW() - 70;
-        if (Ui.inRect(mx, my, rx, ey + 68, dimW, 18)) {
+        if (Ui.inRect(mx, my, rx, ey + 92, dimW, 18)) {
             int index = 0;
             for (int i = 0; i < DIM_IDS.length; i++) {
                 if (DIM_IDS[i].equals(selected.dimension)) {
@@ -587,7 +667,7 @@ public class WaypointScreen extends Screen {
             selected.dimension = DIM_IDS[index % DIM_IDS.length];
             return true;
         }
-        if (Ui.inRect(mx, my, rx + dimW + 4, ey + 68, 66, 18) && Minecraft.getInstance().player != null) {
+        if (Ui.inRect(mx, my, rx + dimW + 4, ey + 92, 66, 18) && Minecraft.getInstance().player != null) {
             selected.x = Minecraft.getInstance().player.getBlockX();
             selected.y = Minecraft.getInstance().player.getBlockY();
             selected.z = Minecraft.getInstance().player.getBlockZ();
@@ -595,21 +675,17 @@ public class WaypointScreen extends Screen {
             refreshBoxes();
             return true;
         }
-        if (Ui.inRect(mx, my, rx, ey + 106, 44, 16)) {
+        if (Ui.inRect(mx, my, rx, ey + 130, 44, 16)) {
             final Waypoint target = selected;
             colorPopup.open("Color", target.color, rgb -> target.color = 0xFF000000 | rgb);
             return true;
         }
-        if (Ui.inRect(mx, my, rx + 30, ey + 140, 100, 18)) {
+        if (Ui.inRect(mx, my, rx + 30, ey + 164, 100, 18)) {
             openIconPicker();
             return true;
         }
-        if (Ui.inRect(mx, my, rx + 134, ey + 140, 50, 18)) {
+        if (Ui.inRect(mx, my, rx + 134, ey + 164, 50, 18)) {
             selected.icon = "";
-            return true;
-        }
-        if (Ui.inRect(mx, my, rx, ey + 168, rightW(), 22)) {
-            selected.visible = !selected.visible;
             return true;
         }
         if (Ui.inRect(mx, my, rx + rightW() - 40, ey + 190, 40, 22)) {
