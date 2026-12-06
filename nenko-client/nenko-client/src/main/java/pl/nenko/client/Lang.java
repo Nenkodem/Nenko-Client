@@ -105,12 +105,12 @@ public final class Lang {
                 "Kecerahan penuh", "明るさ最大", "Tam parlaklık",
                 "Повна яскравість", "Luminozitate maximă");
         add("module.tnt",
-                "TNT", "TNT", "TNT",
-                "TNT", "TNT", "TNT",
-                "TNT", "TNT", "TNT",
-                "TNT", "TNT", "TNT",
-                "TNT", "TNT", "TNT",
-                "TNT", "TNT");
+                "TNT timer", "Licznik TNT", "Temporizador TNT",
+                "Таймер TNT", "TNT-Timer", "Minuteur TNT",
+                "Timer TNT", "TNT 计时器", "TNT टाइमर",
+                "مؤقت TNT", "TNT টাইমার", "Timer de TNT",
+                "Timer TNT", "TNTタイマー", "TNT zamanlayıcı",
+                "Таймер TNT", "Cronometru TNT");
         add("module.freelook",
                 "Freelook", "Wolna kamera", "Cámara libre",
                 "Свободный обзор", "Freie Kamera", "Vue libre",
