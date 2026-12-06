@@ -65,6 +65,7 @@ public class NenkoClient implements ClientModInitializer {
             }
             if (client.player != null) {
                 MODULES.tick();
+                NenkoNet.tick(client);
             }
         });
 
