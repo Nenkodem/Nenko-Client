@@ -368,7 +368,7 @@ public class WaypointScreen extends Screen {
                     }
                 }
                 if (over) {
-                    tip = "Hold to delete all (locked stay)";
+                    tip = "Hold to delete all";
                 }
             } else if (i == 2) {
                 bitmap(graphics, EYE, bx + 2, py + 15, 2, module.isHidden() ? Theme.MUTED : Theme.TEXT);
