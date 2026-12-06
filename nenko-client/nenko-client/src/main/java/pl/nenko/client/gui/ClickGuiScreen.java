@@ -23,10 +23,14 @@ import java.util.List;
  * na gorze nazwa, pod nia ikona, na samym dole przelacznik.
  */
 public class ClickGuiScreen extends Screen {
-    private static final int SIDEBAR_W = 90;
+    private static final int TAB_W = 62;
+    private static final int LOGO_W = 96;
+    private static final int PROF_W = 62;
+    private static final int EDIT_W = 66;
+    private static final int GEAR_W = 24;
     private static final int PAD = 12;
     private static final int GAP = 8;
-    private static final int GRID_TOP = 40;
+    private static final int GRID_TOP = 46;
     private static final int PREF_TILE_W = 120;
     private static final int MIN_TILE_W = 72;
     private static final int MAX_TILE_W = 140;
@@ -78,8 +82,8 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     protected void init() {
-        int w = Math.min(130, Math.max(60, panelW() - SIDEBAR_W - 160));
-        search = new EditBox(this.font, panelX() + panelW() - PAD - w, panelY() + 10, w, 18,
+        int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
+        search = new EditBox(this.font, searchRight() - w, panelY() + 11, w, 18,
                 Component.literal("Search"));
         search.setHint(Component.literal("Search..."));
         search.setMaxLength(24);
@@ -114,7 +118,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private Grid grid(int count) {
-        int left = panelX() + SIDEBAR_W + PAD;
+        int left = panelX() + PAD;
         int top = panelY() + GRID_TOP;
         int availW = panelX() + panelW() - PAD - left;
         int availH = panelY() + panelH() - PAD - top;
@@ -132,22 +136,34 @@ public class ClickGuiScreen extends Screen {
         return new Grid(cols, tileW, tileH, left, top);
     }
 
-    private int tabY(int index) {
-        return panelY() + 62 + index * 24;
+    // ---------- gorny pasek: logo, zakladki, wyszukiwarka, przyciski ----------
+
+    private int barY() {
+        return panelY() + 10;
     }
 
-    /** Przycisk profili nad edytorem HUD. */
-    private int profilesY() {
-        return panelY() + panelH() - 92;
+    private int gearX() {
+        return panelX() + panelW() - PAD - GEAR_W;
     }
 
-    private int editY() {
-        return panelY() + panelH() - 68;
+    private int editX() {
+        return gearX() - 6 - EDIT_W;
     }
 
-    /** Przycisk ustawien klienta (zebatka) pod przyciskiem edytora HUD. */
-    private int gearY() {
-        return panelY() + panelH() - 44;
+    private int profX() {
+        return editX() - 6 - PROF_W;
+    }
+
+    private int searchRight() {
+        return profX() - 8;
+    }
+
+    private int tabX(int index) {
+        return panelX() + PAD + LOGO_W + index * (TAB_W + 2);
+    }
+
+    private int searchLeftMin() {
+        return tabX(TAB_COUNT) + 6;
     }
 
     @Override
@@ -162,10 +178,9 @@ public class ClickGuiScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, px, py, pw, ph);
         Ui.draw9(graphics, Ui.PANEL_O, px, py, pw, ph);
 
-        drawSidebar(graphics, mouseX, mouseY);
+        drawTopBar(graphics, mouseX, mouseY);
 
         List<Module> list = visible();
-        Ui.text(graphics, tabName(tab), px + SIDEBAR_W + PAD, py + 12, 2.0f, Theme.TEXT);
 
         // animacja wejscia kafelkow (lekki wjazd z dolu)
         float t = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
@@ -180,45 +195,41 @@ public class ClickGuiScreen extends Screen {
         search.render(graphics, mouseX, mouseY, delta);
     }
 
-    private void drawSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawTopBar(GuiGraphics graphics, int mouseX, int mouseY) {
         int px = panelX();
         int py = panelY();
-        int ph = panelH();
-        int cx = px + SIDEBAR_W / 2;
-
-        Ui.draw9(graphics, Ui.SIDEBAR, px + 5, py + 5, SIDEBAR_W - 7, ph - 10);
+        int y = barY();
 
         // logo
-        Ui.centeredText(graphics, "NENKO", cx, py + 10, 2.0f, Theme.ACCENT);
-        Ui.centeredText(graphics, "CLIENT", cx, py + 30, 1.0f, Theme.TEXT);
+        Ui.text(graphics, "NENKO", px + PAD, py + 9, 1.5f, Theme.ACCENT);
+        Ui.text(graphics, "CLIENT", px + PAD + 1, py + 23, 1.0f, Theme.TEXT);
 
         // zakladki
         for (int i = 0; i < TAB_COUNT; i++) {
-            int y = tabY(i);
-            boolean selected = i == tab;
-            boolean hovered = Ui.inRect(mouseX, mouseY, px + 6, y, SIDEBAR_W - 12, 20);
+            int x = tabX(i);
+            boolean selected = i == tab && query.isBlank();
+            boolean hovered = Ui.inRect(mouseX, mouseY, x, y, TAB_W, 20);
             if (selected || hovered) {
-                Ui.draw9(graphics, Ui.TAB, px + 8, y, SIDEBAR_W - 18, 20);
+                Ui.draw9(graphics, Ui.TAB, x, y, TAB_W, 20);
             }
             if (selected) {
-                graphics.fill(px + 8, y + 4, px + 11, y + 16, Theme.ACCENT);
+                graphics.fill(x + 8, y + 18, x + TAB_W - 8, y + 20, Theme.ACCENT);
             }
-            graphics.drawString(this.font, tabName(i), px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
+            Ui.centeredText(graphics, tabName(i), x + TAB_W / 2, y + 6, 1.0f, selected ? Theme.ACCENT : Theme.TEXT);
         }
 
-        // profile
-        Ui.button(graphics, px + 6, profilesY(), SIDEBAR_W - 12, 20, Lang.tr("ui.profiles", "Profiles"),
-                Ui.inRect(mouseX, mouseY, px + 6, profilesY(), SIDEBAR_W - 12, 20));
+        // profile, edytor HUD, ustawienia klienta
+        Ui.button(graphics, profX(), y, PROF_W, 20, Lang.tr("ui.profiles", "Profiles"),
+                Ui.inRect(mouseX, mouseY, profX(), y, PROF_W, 20));
+        Ui.button(graphics, editX(), y, EDIT_W, 20, Lang.tr("ui.edithud"),
+                Ui.inRect(mouseX, mouseY, editX(), y, EDIT_W, 20));
+        boolean gearHover = Ui.inRect(mouseX, mouseY, gearX(), y, GEAR_W, 20);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gearX(), y, GEAR_W, 20);
+        Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, gearX(), y, GEAR_W, 20);
+        Icons.draw(graphics, "settings", gearX() + (GEAR_W - 14) / 2, y + 3, 14, Theme.TEXT);
 
-        // edytor HUD
-        Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, Lang.tr("ui.edithud"),
-                Ui.inRect(mouseX, mouseY, px + 6, editY(), SIDEBAR_W - 12, 20));
-
-        // ustawienia klienta (jezyk, klawisz menu...)
-        boolean gearHover = Ui.inRect(mouseX, mouseY, px + 6, gearY(), SIDEBAR_W - 12, 20);
-        Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, px + 6, gearY(), SIDEBAR_W - 12, 20);
-        Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, px + 6, gearY(), SIDEBAR_W - 12, 20);
-        Icons.draw(graphics, "settings", px + 6 + (SIDEBAR_W - 12 - 14) / 2, gearY() + 3, 14, Theme.TEXT);
+        // linia pod paskiem
+        graphics.fill(px + PAD, py + GRID_TOP - 8, px + panelW() - PAD, py + GRID_TOP - 7, 0x33FFFFFF);
     }
 
     private void drawTile(GuiGraphics graphics, Module module, int x, int y, int w, int h, int mouseX, int mouseY) {
@@ -259,27 +270,27 @@ public class ClickGuiScreen extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
-            int px = panelX();
-
+            int y = barY();
             // zakladki
             for (int i = 0; i < TAB_COUNT; i++) {
-                if (Ui.inRect(mx, my, px + 6, tabY(i), SIDEBAR_W - 12, 20)) {
+                if (Ui.inRect(mx, my, tabX(i), y, TAB_W, 20)) {
                     tab = i;
+                    if (!query.isEmpty()) {
+                        query = "";
+                        search.setValue("");
+                    }
                     return true;
                 }
             }
-            // profile
-            if (Ui.inRect(mx, my, px + 6, profilesY(), SIDEBAR_W - 12, 20)) {
+            if (Ui.inRect(mx, my, profX(), y, PROF_W, 20)) {
                 Minecraft.getInstance().setScreen(new ProfilesScreen());
                 return true;
             }
-            // edytor HUD
-            if (Ui.inRect(mx, my, px + 6, editY(), SIDEBAR_W - 12, 20)) {
+            if (Ui.inRect(mx, my, editX(), y, EDIT_W, 20)) {
                 Minecraft.getInstance().setScreen(new HudEditorScreen());
                 return true;
             }
-            // ustawienia klienta
-            if (Ui.inRect(mx, my, px + 6, gearY(), SIDEBAR_W - 12, 20)) {
+            if (Ui.inRect(mx, my, gearX(), y, GEAR_W, 20)) {
                 Minecraft.getInstance().setScreen(new ClientSettingsScreen());
                 return true;
             }
