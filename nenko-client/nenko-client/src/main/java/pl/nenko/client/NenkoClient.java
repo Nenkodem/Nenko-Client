@@ -34,7 +34,9 @@ public class NenkoClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES = new ModuleManager();
+        Profiles.captureDefaults(MODULES);
         NenkoConfig.load(MODULES);
+        Profiles.load();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
