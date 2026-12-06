@@ -28,6 +28,7 @@ public class ClickGuiScreen extends Screen {
     private static final int PROF_W = 62;
     private static final int EDIT_W = 66;
     private static final int GEAR_W = 24;
+    private static final int FRIENDS_W = 62;
     private static final int PAD = 12;
     private static final int GAP = 8;
     private static final int GRID_TOP = 46;
@@ -154,8 +155,12 @@ public class ClickGuiScreen extends Screen {
         return editX() - 6 - PROF_W;
     }
 
+    private int friendsX() {
+        return profX() - 6 - FRIENDS_W;
+    }
+
     private int searchRight() {
-        return profX() - 8;
+        return friendsX() - 8;
     }
 
     private int tabX(int index) {
@@ -219,6 +224,10 @@ public class ClickGuiScreen extends Screen {
         }
 
         // profile, edytor HUD, ustawienia klienta
+        int pending = pl.nenko.client.NenkoNet.friends().incoming().size();
+        Ui.button(graphics, friendsX(), y, FRIENDS_W, 20,
+                Lang.tr("ui.friends", "Friends") + (pending > 0 ? " (" + pending + ")" : ""),
+                Ui.inRect(mouseX, mouseY, friendsX(), y, FRIENDS_W, 20));
         Ui.button(graphics, profX(), y, PROF_W, 20, Lang.tr("ui.profiles", "Profiles"),
                 Ui.inRect(mouseX, mouseY, profX(), y, PROF_W, 20));
         Ui.button(graphics, editX(), y, EDIT_W, 20, Lang.tr("ui.edithud"),
@@ -281,6 +290,10 @@ public class ClickGuiScreen extends Screen {
                     }
                     return true;
                 }
+            }
+            if (Ui.inRect(mx, my, friendsX(), by, FRIENDS_W, 20)) {
+                Minecraft.getInstance().setScreen(new FriendsScreen());
+                return true;
             }
             if (Ui.inRect(mx, my, profX(), by, PROF_W, 20)) {
                 Minecraft.getInstance().setScreen(new ProfilesScreen());
