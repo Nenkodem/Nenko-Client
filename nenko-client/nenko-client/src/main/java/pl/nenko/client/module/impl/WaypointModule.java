@@ -487,7 +487,7 @@ public class WaypointModule extends Module {
             if (sx < 0 || sx > width || sy < 0 || sy > height) {
                 continue;
             }
-            drawMarker(graphics, waypoint, sx, sy, distance);
+            drawMarker(graphics, waypoint, sx, sy, distance, distanceFactor(distance));
         }
     }
 
@@ -501,35 +501,50 @@ public class WaypointModule extends Module {
         return (float) (1 - t * (1 - min));
     }
 
-    private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance) {
+    /** Pierwsza litera nazwy waypointu (ikona, gdy nie wybrano przedmiotu). */
+    public static String letter(Waypoint waypoint) {
+        String name = waypoint.name == null ? "" : waypoint.name.trim();
+        if (name.isEmpty()) {
+            return "?";
+        }
+        return new String(Character.toChars(name.codePointAt(0))).toUpperCase(Locale.ROOT);
+    }
+
+    /** Podglad znacznika w kreatorze (bez zmniejszania z odleglosci). */
+    public void drawPreview(GuiGraphics graphics, Waypoint waypoint, int sx, int sy) {
+        drawMarker(graphics, waypoint, sx, sy, 50.0, 1f);
+    }
+
+    private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance, float far) {
         int color = waypoint.color | 0xFF000000;
-        float far = distanceFactor(distance);
         float iconScale = far * Math.max(0.1f, waypoint.size / 100f);
+        float textScale = far * Math.max(0.25f, waypoint.textSize / 100f);
         boolean plain = waypoint.stack().isEmpty();
 
-        // ikona (skalowana wokol swojego srodka)
+        // ikona (skalowana wokol swojego srodka); bez przedmiotu to pierwsza litera nazwy
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) sx, (float) sy);
         graphics.pose().scale(iconScale, iconScale);
         if (plain) {
-            // zwykly znacznik: kolorowa kropka z biala obwodka
-            graphics.fill(-4, -4, 4, 4, 0xFFFFFFFF);
-            graphics.fill(-3, -3, 3, 3, color);
+            graphics.pose().scale(2f, 2f);
+            String letter = letter(waypoint);
+            graphics.drawString(mc.font, letter, -mc.font.width(letter) / 2, -4, color, true);
         } else {
             graphics.renderItem(waypoint.stack(), -8, -8);
         }
         graphics.pose().popMatrix();
 
-        // nazwa nad ikona i odleglosc pod nia - skalowane tylko odlegloscia, nie rozmiarem ikony
-        int half = Math.round((plain ? 4 : 8) * iconScale / far);
+        // nazwa nad ikona i odleglosc pod nia - skalowane odlegloscia i rozmiarem tekstu, nie rozmiarem ikony
+        float half = 9 * iconScale;
+        int offset = Math.round(half / textScale);
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) sx, (float) sy);
-        graphics.pose().scale(far, far);
+        graphics.pose().scale(textScale, textScale);
         if (waypoint.showName && !waypoint.name.isEmpty()) {
-            graphics.drawString(mc.font, waypoint.name, -mc.font.width(waypoint.name) / 2, -half - 12, color, true);
+            graphics.drawString(mc.font, waypoint.name, -mc.font.width(waypoint.name) / 2, -offset - 12, color, true);
         }
         String dist = formatDistance(distance);
-        graphics.drawString(mc.font, dist, -mc.font.width(dist) / 2, half + 3, 0xFFFFFFFF, true);
+        graphics.drawString(mc.font, dist, -mc.font.width(dist) / 2, offset + 3, 0xFFFFFFFF, true);
         graphics.pose().popMatrix();
     }
 }
