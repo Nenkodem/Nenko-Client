@@ -27,6 +27,9 @@ public class Waypoint {
     public int[] blocks = new int[0];
     /** Zablokowany waypoint nie usuwa sie przyciskiem "usun wszystkie" ani automatycznie. */
     public boolean locked = false;
+    /** Rozmiar ikony w procentach (100 = normalny). */
+    public int size = 100;
+    public boolean showName = true;
     public boolean hideNear = false;
     public int nearDistance = 10;
 
