@@ -25,6 +25,7 @@ import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Waypoint;
+import pl.nenko.client.module.WaypointStyle;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -53,8 +54,9 @@ public class WaypointModule extends Module {
     private final NumberSetting deathRemoveDistance;
     private boolean deathHandled;
     private final BoolSetting highlight;
-    private final BoolSetting defName;
-    private final NumberSetting defSize;
+    /** Style wygladu waypointow: indeks 0 to wbudowany "Nenko"; domyslny styl dla nowych waypointow. */
+    private final List<WaypointStyle> styles = new ArrayList<>();
+    private WaypointStyle defaultStyle;
     private final BoolSetting distScale;
     private final NumberSetting farMin;
 
@@ -73,11 +75,8 @@ public class WaypointModule extends Module {
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
         deathWaypoints.setCategory("Death");
         highlight = addSetting(new BoolSetting("highlight", "Highlight blocks", true));
-        // domyslne wartosci dla nowych waypointow (kazdy istniejacy mozna potem zmienic osobno w menu waypointow)
-        defName = addSetting(new BoolSetting("defname", "Show name", true));
-        defName.setCategory("New waypoints");
-        defSize = addSetting(new NumberSetting("defsize", "Icon size (%)", 25, 800, 100));
-        defSize.setCategory("New waypoints");
+        styles.add(WaypointStyle.builtIn());
+        defaultStyle = styles.get(0);
         distScale = addSetting(new BoolSetting("distscale", "Smaller when far", true));
         distScale.setCategory("Distance");
         farMin = addSetting(new NumberSetting("farmin", "Min size when far (%)", 10, 100, 40));
@@ -116,6 +115,26 @@ public class WaypointModule extends Module {
                 JsonObject object = root.getAsJsonObject();
                 hidden = object.has("hidden") && object.get("hidden").getAsBoolean();
                 list = object.get("waypoints");
+                JsonElement savedStyles = object.get("styles");
+                if (savedStyles != null && savedStyles.isJsonArray()) {
+                    WaypointStyle[] custom = GSON.fromJson(savedStyles, WaypointStyle[].class);
+                    if (custom != null) {
+                        for (WaypointStyle style : custom) {
+                            if (style != null) {
+                                styles.add(style);
+                            }
+                        }
+                    }
+                }
+                if (object.has("defaultStyle")) {
+                    String wanted = object.get("defaultStyle").getAsString();
+                    for (WaypointStyle style : styles) {
+                        if (style.name.equals(wanted)) {
+                            defaultStyle = style;
+                            break;
+                        }
+                    }
+                }
             }
             Waypoint[] loaded = list == null || !list.isJsonArray() ? null : GSON.fromJson(list, Waypoint[].class);
             if (loaded != null) {
@@ -135,6 +154,8 @@ public class WaypointModule extends Module {
             JsonObject root = new JsonObject();
             root.addProperty("hidden", hidden);
             root.add("waypoints", GSON.toJsonTree(all.toArray(new Waypoint[0])));
+            root.add("styles", GSON.toJsonTree(styles.subList(1, styles.size()).toArray(new WaypointStyle[0])));
+            root.addProperty("defaultStyle", defaultStyle.name);
             GSON.toJson(root, writer);
         } catch (IOException e) {
             NenkoClient.LOGGER.warn("Nie udalo sie zapisac waypointow", e);
@@ -175,11 +196,60 @@ public class WaypointModule extends Module {
         return result;
     }
 
+    // ---------- style ----------
+
+    public List<WaypointStyle> styles() {
+        return styles;
+    }
+
+    public boolean isBuiltIn(WaypointStyle style) {
+        return style == styles.get(0);
+    }
+
+    public WaypointStyle defaultStyle() {
+        return defaultStyle;
+    }
+
+    public void setDefaultStyle(WaypointStyle style) {
+        defaultStyle = style;
+        save();
+    }
+
+    /** Dodaje nowy styl (kopia wygladu podanego stylu) o wolnej nazwie "Style N". */
+    public WaypointStyle addStyle(WaypointStyle base) {
+        int n = styles.size();
+        String name;
+        boolean taken;
+        do {
+            name = "Style " + n++;
+            taken = false;
+            for (WaypointStyle style : styles) {
+                if (style.name.equals(name)) {
+                    taken = true;
+                }
+            }
+        } while (taken);
+        WaypointStyle created = base.copy(name);
+        styles.add(created);
+        save();
+        return created;
+    }
+
+    public void removeStyle(WaypointStyle style) {
+        if (isBuiltIn(style)) {
+            return;
+        }
+        styles.remove(style);
+        if (defaultStyle == style) {
+            defaultStyle = styles.get(0);
+        }
+        save();
+    }
+
     /** Nowy waypoint z domyslnymi ustawieniami z menu funkcji (nazwa, rozmiar ikony). */
     private Waypoint newWaypoint() {
         Waypoint waypoint = new Waypoint();
-        waypoint.showName = defName.get();
-        waypoint.size = defSize.get();
+        defaultStyle.applyTo(waypoint);
         return waypoint;
     }
 
