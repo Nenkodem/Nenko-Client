@@ -9,9 +9,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.gui.WaypointScreen;
 import pl.nenko.client.module.BoolSetting;
@@ -204,7 +210,7 @@ public class WaypointModule extends Module {
         double limit = deathRemoveDistance.get();
         boolean removed = false;
         for (Waypoint waypoint : new ArrayList<>(all)) {
-            if (!waypoint.death || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
+            if (!waypoint.death || waypoint.locked || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
                 continue;
             }
             double dx = waypoint.x + 0.5 - mc.player.getX();
@@ -305,6 +311,15 @@ public class WaypointModule extends Module {
         save();
     }
 
+    /** Usuwa wszystkie waypointy tego swiata oprocz zablokowanych; zwraca liczbe usunietych. */
+    public int removeUnlocked() {
+        String key = worldKey();
+        int before = all.size();
+        all.removeIf(waypoint -> key.equals(waypoint.world) && !waypoint.locked);
+        save();
+        return before - all.size();
+    }
+
     public void remove(Waypoint waypoint) {
         all.remove(waypoint);
         save();
@@ -319,10 +334,10 @@ public class WaypointModule extends Module {
 
     // ---------- rysowanie w swiecie ----------
 
-    private static final double NEAR = 0.05;
-    private static final double HIGHLIGHT_RANGE = 200;
+    private static final double HIGHLIGHT_RANGE = 256;
+    private static final float LINE_WIDTH = 3.0f;
 
-    // kamera z biezacej klatki
+    // kamera z biezacej klatki (do rzutowania znacznikow na ekran)
     private double ex;
     private double ey;
     private double ez;
@@ -338,16 +353,70 @@ public class WaypointModule extends Module {
     private int height;
     private double tanHalf;
     private double aspect;
-    private final double[] cSide = new double[8];
-    private final double[] cUp = new double[8];
-    private final double[] cDepth = new double[8];
+
+    private VoxelShape previewShape;
+    private int previewSize = -1;
+
+    /**
+     * Podswietlenie blokow w swiecie (prawdziwe renderowanie z testem glebi - nie swieci przez sciany).
+     * Bloki jednego waypointu sa polaczone w jeden obrys. Wywolywane z eventu renderu swiata.
+     */
+    public void renderBlocks(PoseStack poseStack, MultiBufferSource consumers, Vec3 cam) {
+        if (!isEnabled() || mc.player == null || mc.level == null || consumers == null || cam == null) {
+            return;
+        }
+        VertexConsumer lines = null;
+        // podglad zaznaczanych blokow (trzymasz bind)
+        if (!selection.isEmpty()) {
+            if (previewShape == null || previewSize != selection.size()) {
+                int[] first = selection.get(0);
+                int[] rest = new int[(selection.size() - 1) * 3];
+                for (int i = 1; i < selection.size(); i++) {
+                    System.arraycopy(selection.get(i), 0, rest, (i - 1) * 3, 3);
+                }
+                previewShape = Waypoint.buildShape(first[0], first[1], first[2], rest);
+                previewSize = selection.size();
+            }
+            int[] first = selection.get(0);
+            lines = consumers.getBuffer(RenderTypes.lines());
+            ShapeRenderer.renderShape(poseStack, lines, previewShape, first[0] - cam.x, first[1] - cam.y,
+                    first[2] - cam.z, 0xFF2ECC71, LINE_WIDTH);
+        } else {
+            previewShape = null;
+            previewSize = -1;
+        }
+        if (!hidden && highlight.get()) {
+            String world = worldKey();
+            String dimension = dimension();
+            for (Waypoint waypoint : all) {
+                if (!waypoint.visible || !world.equals(waypoint.world) || !dimension.equals(waypoint.dimension)) {
+                    continue;
+                }
+                double dx = waypoint.x + 0.5 - cam.x;
+                double dy = waypoint.y + 0.5 - cam.y;
+                double dz = waypoint.z + 0.5 - cam.z;
+                double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (distance > HIGHLIGHT_RANGE || (waypoint.hideNear && distance < waypoint.nearDistance)) {
+                    continue;
+                }
+                if (lines == null) {
+                    lines = consumers.getBuffer(RenderTypes.lines());
+                }
+                ShapeRenderer.renderShape(poseStack, lines, waypoint.shape(), waypoint.x - cam.x, waypoint.y - cam.y,
+                        waypoint.z - cam.z, waypoint.color | 0xFF000000, LINE_WIDTH);
+            }
+        }
+        if (lines != null && consumers instanceof MultiBufferSource.BufferSource source) {
+            source.endBatch(RenderTypes.lines());
+        }
+    }
 
     /** Rysuje waypointy na ekranie: rzutuje ich pozycje z swiata na ekran na podstawie kamery gracza. */
     public void renderWorld(GuiGraphics graphics) {
         if (!isEnabled() || mc.player == null || mc.level == null) {
             return;
         }
-        if (hidden && selection.isEmpty()) {
+        if (hidden) {
             return;
         }
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -372,14 +441,6 @@ public class WaypointModule extends Module {
         tanHalf = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
         aspect = width / (double) height;
 
-        // podglad zaznaczanych blokow (trzymasz bind)
-        for (int[] block : selection) {
-            drawBlockBox(graphics, block[0], block[1], block[2], 0xFF2ECC71);
-        }
-        if (hidden) {
-            return;
-        }
-
         String world = worldKey();
         String dimension = dimension();
         for (Waypoint waypoint : all) {
@@ -393,13 +454,6 @@ public class WaypointModule extends Module {
             if (waypoint.hideNear && distance < waypoint.nearDistance) {
                 continue;
             }
-            int color = waypoint.color | 0xFF000000;
-            if (highlight.get() && distance < HIGHLIGHT_RANGE) {
-                drawBlockBox(graphics, waypoint.x, waypoint.y, waypoint.z, color);
-                for (int i = 0; i + 2 < waypoint.blocks.length; i += 3) {
-                    drawBlockBox(graphics, waypoint.blocks[i], waypoint.blocks[i + 1], waypoint.blocks[i + 2], color);
-                }
-            }
             double depth = dx * fx + dy * fy + dz * fz;
             if (depth < 0.1) {
                 continue; // za plecami
@@ -412,125 +466,6 @@ public class WaypointModule extends Module {
                 continue;
             }
             drawMarker(graphics, waypoint, sx, sy, distance);
-        }
-    }
-
-    /** Obrys szescianu bloku (12 krawedzi) w podanym kolorze, rzutowany na ekran (widoczny tez przez sciany). */
-    private void drawBlockBox(GuiGraphics graphics, int bx, int by, int bz, int color) {
-        for (int i = 0; i < 8; i++) {
-            double dx = bx + (i & 1) - ex;
-            double dy = by + ((i >> 1) & 1) - ey;
-            double dz = bz + ((i >> 2) & 1) - ez;
-            cDepth[i] = dx * fx + dy * fy + dz * fz;
-            cSide[i] = dx * rx + dz * rz;
-            cUp[i] = dx * ux + dy * uy + dz * uz;
-        }
-        for (int i = 0; i < 8; i++) {
-            for (int bit = 1; bit <= 4; bit <<= 1) {
-                if ((i & bit) == 0) {
-                    drawEdge(graphics, i, i | bit, color);
-                }
-            }
-        }
-    }
-
-    private void drawEdge(GuiGraphics graphics, int a, int b, int color) {
-        double d0 = cDepth[a];
-        double d1 = cDepth[b];
-        if (d0 < NEAR && d1 < NEAR) {
-            return;
-        }
-        double s0 = cSide[a];
-        double u0 = cUp[a];
-        double s1 = cSide[b];
-        double u1 = cUp[b];
-        if (d0 < NEAR) {
-            double t = (NEAR - d0) / (d1 - d0);
-            s0 += (s1 - s0) * t;
-            u0 += (u1 - u0) * t;
-            d0 = NEAR;
-        } else if (d1 < NEAR) {
-            double t = (NEAR - d1) / (d0 - d1);
-            s1 += (s0 - s1) * t;
-            u1 += (u0 - u1) * t;
-            d1 = NEAR;
-        }
-        double x0 = width / 2.0 + s0 / (d0 * tanHalf * aspect) * (width / 2.0);
-        double y0 = height / 2.0 - u0 / (d0 * tanHalf) * (height / 2.0);
-        double x1 = width / 2.0 + s1 / (d1 * tanHalf * aspect) * (width / 2.0);
-        double y1 = height / 2.0 - u1 / (d1 * tanHalf) * (height / 2.0);
-
-        // przyciecie odcinka do ekranu (Liang-Barsky)
-        double ddx = x1 - x0;
-        double ddy = y1 - y0;
-        double[] p = {-ddx, ddx, -ddy, ddy};
-        double[] q = {x0, width - x0, y0, height - y0};
-        double t0 = 0;
-        double t1 = 1;
-        for (int k = 0; k < 4; k++) {
-            if (p[k] == 0) {
-                if (q[k] < 0) {
-                    return;
-                }
-            } else {
-                double r = q[k] / p[k];
-                if (p[k] < 0) {
-                    if (r > t1) {
-                        return;
-                    }
-                    t0 = Math.max(t0, r);
-                } else {
-                    if (r < t0) {
-                        return;
-                    }
-                    t1 = Math.min(t1, r);
-                }
-            }
-        }
-        line(graphics, (int) Math.round(x0 + ddx * t0), (int) Math.round(y0 + ddy * t0),
-                (int) Math.round(x0 + ddx * t1), (int) Math.round(y0 + ddy * t1), color);
-    }
-
-    /** Linia Bresenhama rysowana seriami (jeden prostokat na odcinek prosty), zeby nie rysowac piksel po pikselu. */
-    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
-        int dx = Math.abs(x1 - x0);
-        int dy = Math.abs(y1 - y0);
-        int sx = x0 < x1 ? 1 : -1;
-        int sy = y0 < y1 ? 1 : -1;
-        if (dx >= dy) {
-            int err = dx / 2;
-            int y = y0;
-            int start = x0;
-            for (int x = x0; ; x += sx) {
-                if (x == x1) {
-                    g.fill(Math.min(start, x), y, Math.max(start, x) + 1, y + 1, color);
-                    break;
-                }
-                err -= dy;
-                if (err < 0) {
-                    g.fill(Math.min(start, x), y, Math.max(start, x) + 1, y + 1, color);
-                    y += sy;
-                    err += dx;
-                    start = x + sx;
-                }
-            }
-        } else {
-            int err = dy / 2;
-            int x = x0;
-            int start = y0;
-            for (int y = y0; ; y += sy) {
-                if (y == y1) {
-                    g.fill(x, Math.min(start, y), x + 1, Math.max(start, y) + 1, color);
-                    break;
-                }
-                err -= dx;
-                if (err < 0) {
-                    g.fill(x, Math.min(start, y), x + 1, Math.max(start, y) + 1, color);
-                    x += sx;
-                    err += dy;
-                    start = y + sy;
-                }
-            }
         }
     }
 
