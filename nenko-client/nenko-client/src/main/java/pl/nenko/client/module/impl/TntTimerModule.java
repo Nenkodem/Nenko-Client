@@ -23,7 +23,7 @@ public class TntTimerModule extends Module {
     private static TntTimerModule instance;
 
     public TntTimerModule() {
-        super("tnt", "TNT", true);
+        super("tnt", "TNT timer", true);
         instance = this;
     }
 
