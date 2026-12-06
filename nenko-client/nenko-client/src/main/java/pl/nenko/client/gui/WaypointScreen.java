@@ -81,29 +81,27 @@ public class WaypointScreen extends Screen {
         this.fromMenu = fromMenu;
     }
 
-    // ---------- ikony rysowane z bitmap ----------
-
-    private static final String[] PLUS = {"...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."};
-    private static final String[] EYE = {"..#####..", ".#.....#.", "#...#...#", "#..###..#", "#...#...#", ".#.....#.",
-            "..#####.."};
-    private static final String[] TRASH = {"..###..", "#######", ".#...#.", ".#.#.#.", ".#.#.#.", ".#.#.#.", ".#...#.",
-            ".#####."};
-    private static final String[] DROP = {"...#...", "..###..", ".#####.", "#######", "#######", "#######", ".#####."};
-    private static final String[] LOCK = {"..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"};
-
-    private static void bitmap(GuiGraphics graphics, String[] rows, int x, int y, int scale, int color) {
-        for (int r = 0; r < rows.length; r++) {
-            for (int c = 0; c < rows[r].length(); c++) {
-                if (rows[r].charAt(c) == '#') {
-                    graphics.fill(x + c * scale, y + r * scale, x + (c + 1) * scale, y + (r + 1) * scale, color);
-                }
-            }
-        }
-    }
-
-    /** X przycisku-ikony w rogu (0 = pierwszy od prawej). */
+    /** X przycisku-zebatki w prawym gornym rogu. */
     private int hx(int index) {
         return px() + pw() - 34 - index * 26;
+    }
+
+    /** Zakladki u gory: 0 = Waypoints, 1 = Styles. */
+    private int tabX(int index) {
+        return px() + 166 + index * 88;
+    }
+
+    private int tabW(int index) {
+        return index == 0 ? 84 : 64;
+    }
+
+    /** Pasek przyciskow-ikon nad lista waypointow (po lewej): 0 dodaj, 1 ukryj/pokaz, 2 usun wszystkie. */
+    private int tbX(int index) {
+        return listX() + index * 26;
+    }
+
+    private int tbY() {
+        return py() + 40;
     }
 
     // ---------- uklad ----------
@@ -141,7 +139,7 @@ public class WaypointScreen extends Screen {
     }
 
     private int listTop() {
-        return py() + 46;
+        return py() + 66;
     }
 
     private int listBottom() {
@@ -265,7 +263,7 @@ public class WaypointScreen extends Screen {
     /** Ustawia zawartosc pol wg wybranego waypointu i pokazuje/chowa pola edycji. */
     private void refreshBoxes() {
         syncing = true;
-        boolean editing = cur() != null && !pickingIcon;
+        boolean editing = cur() != null && !pickingIcon && !stylesOpen;
         boolean panel = editing && !creator;
         nameBox.visible = editing;
         nameBox.active = editing;
@@ -386,80 +384,92 @@ public class WaypointScreen extends Screen {
         pl.nenko.client.Icons.draw(graphics, "waypoints", px + 14, py + 12, 22, Theme.ACCENT);
         Ui.text(graphics, "Waypoints", px + 42, py + 13, 2.0f, Theme.TEXT);
 
-        // przyciski-ikony w rogu: ustawienia (bindy), usun wszystkie, ukryj/pokaz, dodaj tu
         String tip = null;
-        int count = module.forWorld().size();
-        for (int i = 0; i < 5; i++) {
-            int bx = hx(i);
-            boolean over = Ui.inRect(mouseX, mouseY, bx, py + 10, 22, 22);
-            Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, bx, py + 10, 22, 22);
-            Ui.draw9(graphics, over ? Ui.BTN_O_HOVER : Ui.BTN_O, bx, py + 10, 22, 22);
-            if (i == 0) {
-                pl.nenko.client.Icons.draw(graphics, "settings", bx + 4, py + 14, 14, Theme.TEXT);
-                if (over) {
-                    tip = "Settings (keybinds)";
-                }
-            } else if (i == 1) {
-                // podczas przytrzymania ikona jest stopniowo zakrywana
-                float progress = holdStart == 0 ? 0f
-                        : Math.min(1f, (System.currentTimeMillis() - holdStart) / (float) HOLD_MS);
-                bitmap(graphics, TRASH, bx + 4, py + 13, 2, Theme.TEXT);
-                if (progress > 0f) {
-                    // ciemna warstwa zakrywa ikone od lewej do prawej
-                    graphics.enableScissor(bx + 4, py + 13, bx + 4 + Math.round(14 * progress), py + 29);
-                    bitmap(graphics, TRASH, bx + 4, py + 13, 2, 0xFF15151C);
-                    graphics.disableScissor();
-                }
-                if (holdStart != 0) {
-                    if (!over) {
-                        holdStart = 0;
-                    } else if (progress >= 1f) {
-                        holdStart = 0;
-                        confirmAll = true;
-                    }
-                }
-                if (over) {
-                    tip = "Hold to delete all";
-                }
-            } else if (i == 2) {
-                bitmap(graphics, EYE, bx + 2, py + 15, 2, module.isHidden() ? Theme.MUTED : Theme.TEXT);
-                if (module.isHidden()) {
-                    for (int k = 0; k < 14; k++) {
-                        graphics.fill(bx + 4 + k, py + 28 - k, bx + 6 + k, py + 30 - k, 0xFFFF5555);
-                    }
-                }
-                if (over) {
-                    tip = module.isHidden() ? "Show waypoints" : "Hide waypoints";
-                }
-            } else if (i == 3) {
-                bitmap(graphics, PLUS, bx + 4, py + 14, 2, Theme.TEXT);
-                if (over) {
-                    tip = "Add waypoint here";
-                }
-            } else {
-                bitmap(graphics, DROP, bx + 4, py + 14, 2, Theme.TEXT);
-                if (over) {
-                    tip = "Waypoint styles";
-                }
+        // zakladki: Waypoints / Styles
+        String[] tabNames = {"Waypoints", "Styles"};
+        for (int i = 0; i < 2; i++) {
+            boolean active = (i == 1) == stylesOpen;
+            Ui.button(graphics, tabX(i), py + 11, tabW(i), 20, tabNames[i],
+                    Ui.inRect(mouseX, mouseY, tabX(i), py + 11, tabW(i), 20));
+            if (active) {
+                Ui.draw9(graphics, Ui.TILE_O_ON, tabX(i), py + 11, tabW(i), 20);
             }
         }
+        // zebatka w rogu: ustawienia funkcji (bindy)
+        boolean gearOver = Ui.inRect(mouseX, mouseY, hx(0), py + 10, 22, 22);
+        Ui.draw9(graphics, gearOver ? Ui.BTN_HOVER : Ui.BTN, hx(0), py + 10, 22, 22);
+        Ui.draw9(graphics, gearOver ? Ui.BTN_O_HOVER : Ui.BTN_O, hx(0), py + 10, 22, 22);
+        pl.nenko.client.Icons.drawUi(graphics, "gear", hx(0) + 3, py + 13, 16, Theme.TEXT);
+        if (gearOver) {
+            tip = "Settings (keybinds)";
+        }
 
-        drawList(graphics, mouseX, mouseY);
-        drawEditor(graphics, mouseX, mouseY);
-
-        // dol: usuwanie wybranego i powrot
         int backX = px + pw() - 12 - 80;
+        if (stylesOpen) {
+            drawStylesTab(graphics, mouseX, mouseY);
+        } else {
+            // pasek ikon po lewej, nad lista: dodaj, ukryj/pokaz, usun wszystkie
+            for (int i = 0; i < 3; i++) {
+                int bx = tbX(i);
+                int by = tbY();
+                boolean over = Ui.inRect(mouseX, mouseY, bx, by, 22, 22);
+                Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, bx, by, 22, 22);
+                Ui.draw9(graphics, over ? Ui.BTN_O_HOVER : Ui.BTN_O, bx, by, 22, 22);
+                if (i == 0) {
+                    pl.nenko.client.Icons.drawUi(graphics, "plus", bx + 3, by + 3, 16, Theme.TEXT);
+                    if (over) {
+                        tip = "Add waypoint here";
+                    }
+                } else if (i == 1) {
+                    // widoczne = otwarte oko (ta sama ikona co Free Look), ukryte = zamkniete oko
+                    if (module.isHidden()) {
+                        pl.nenko.client.Icons.drawUi(graphics, "eye_closed", bx + 3, by + 3, 16, Theme.ACCENT);
+                    } else {
+                        pl.nenko.client.Icons.draw(graphics, "freelook", bx + 3, by + 3, 16, Theme.TEXT);
+                    }
+                    if (over) {
+                        tip = module.isHidden() ? "Show waypoints" : "Hide waypoints";
+                    }
+                } else {
+                    // podczas przytrzymania ikona jest stopniowo zakrywana ciemna warstwa od lewej do prawej
+                    float progress = holdStart == 0 ? 0f
+                            : Math.min(1f, (System.currentTimeMillis() - holdStart) / (float) HOLD_MS);
+                    pl.nenko.client.Icons.drawUi(graphics, "trash", bx + 3, by + 3, 16, Theme.TEXT);
+                    if (progress > 0f) {
+                        graphics.enableScissor(bx + 3, by + 3, bx + 3 + Math.round(16 * progress), by + 19);
+                        pl.nenko.client.Icons.drawUi(graphics, "trash", bx + 3, by + 3, 16, 0xFF15151C);
+                        graphics.disableScissor();
+                    }
+                    if (holdStart != 0) {
+                        if (!over) {
+                            holdStart = 0;
+                        } else if (progress >= 1f) {
+                            holdStart = 0;
+                            confirmAll = true;
+                        }
+                    }
+                    if (over) {
+                        tip = "Hold to delete all";
+                    }
+                }
+            }
+
+            drawList(graphics, mouseX, mouseY);
+            drawEditor(graphics, mouseX, mouseY);
+
+            // dol: edytor, usuwanie wybranego
+            if (selected != null) {
+                int delX = backX - 8 - 90;
+                int editX = delX - 8 - 80;
+                Ui.button(graphics, editX, bottomY(), 80, 20, "Editor",
+                        Ui.inRect(mouseX, mouseY, editX, bottomY(), 80, 20));
+                Ui.button(graphics, delX, bottomY(), 90, 20,
+                        selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
+                        !selected.locked && (Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete));
+            }
+        }
         Ui.button(graphics, backX, bottomY(), 80, 20, fromMenu ? "Back" : "Close",
                 Ui.inRect(mouseX, mouseY, backX, bottomY(), 80, 20));
-        if (selected != null) {
-            int delX = backX - 8 - 90;
-            int editX = delX - 8 - 80;
-            Ui.button(graphics, editX, bottomY(), 80, 20, "Editor",
-                    Ui.inRect(mouseX, mouseY, editX, bottomY(), 80, 20));
-            Ui.button(graphics, delX, bottomY(), 90, 20,
-                    selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
-                    !selected.locked && (Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete));
-        }
 
         // pola tekstowe (widoczne tylko podczas edycji; pole wyszukiwania rysuje okno wyboru ikony)
         nameBox.render(graphics, mouseX, mouseY, delta);
@@ -473,8 +483,6 @@ public class WaypointScreen extends Screen {
         }
         if (confirmAll) {
             drawConfirmAll(graphics, mouseX, mouseY);
-        } else if (stylesOpen) {
-            drawStyles(graphics, mouseX, mouseY);
         } else if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
         } else if (tip != null && !pickingIcon && !confirmAll) {
@@ -620,9 +628,6 @@ public class WaypointScreen extends Screen {
         if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
         }
-        if (stylesOpen) {
-            drawStyles(graphics, mouseX, mouseY);
-        }
     }
 
     private boolean clickCreator(double mx, double my) {
@@ -702,116 +707,117 @@ public class WaypointScreen extends Screen {
         return false;
     }
 
-    // ---------- okno stylow ----------
+    // ---------- zakladka stylow ----------
 
-    private static final int STYLE_ROWS = 6;
     private static final int STYLE_ROW_H = 24;
 
-    private int stylesW() {
-        return 320;
+    private int styleListTop() {
+        return py() + 46;
     }
 
-    private int stylesH() {
-        return 252;
+    private int styleRows() {
+        return Math.max(1, (listBottom() - styleListTop()) / STYLE_ROW_H);
     }
 
-    private int stylesX() {
-        return (this.width - stylesW()) / 2;
-    }
-
-    private int stylesY() {
-        return (this.height - stylesH()) / 2;
+    private void setTab(boolean styles) {
+        stylesOpen = styles;
+        confirmStyleDelete = false;
+        confirmDelete = false;
+        holdStart = 0;
+        this.setFocused(null);
+        refreshBoxes();
     }
 
     private void openStyles() {
-        stylesOpen = true;
-        confirmStyleDelete = false;
+        if (creator) {
+            exitCreator();
+        }
+        setTab(true);
         styleScroll = 0;
         styleSel = Math.max(0, module.styles().indexOf(module.defaultStyle()));
-        this.setFocused(null);
     }
 
-    /** Waypoint, na ktorym mozna teraz zmienic styl (edytowany w kreatorze albo wybrany z listy). */
+    /** Waypoint, na ktorym mozna teraz zmienic styl (wybrany na zakladce Waypoints). */
     private Waypoint styleTarget() {
-        if (creator) {
-            return editingStyle == null ? target : null;
-        }
-        return selected;
+        return creator ? (editingStyle == null ? target : null) : selected;
     }
 
-    private void drawStyles(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.fill(0, 0, this.width, this.height, 0xAA000000);
-        int x = stylesX();
-        int y = stylesY();
-        Ui.draw9(graphics, Ui.PANEL, x, y, stylesW(), stylesH());
-        Ui.draw9(graphics, Ui.PANEL_O, x, y, stylesW(), stylesH());
-        graphics.drawString(this.font, "Waypoint styles", x + 14, y + 11, Theme.TEXT);
+    private long applyFlashUntil;
 
+    private void drawStylesTab(GuiGraphics graphics, int mouseX, int mouseY) {
         List<WaypointStyle> styles = module.styles();
+        int rows = styleRows();
         styleSel = Math.max(0, Math.min(styleSel, styles.size() - 1));
-        styleScroll = Math.max(0, Math.min(styleScroll, Math.max(0, styles.size() - STYLE_ROWS)));
-        int lx = x + 12;
-        int ly = y + 30;
-        int lw = stylesW() - 24;
-        graphics.fill(lx - 2, ly - 2, lx + lw + 2, ly + STYLE_ROWS * STYLE_ROW_H + 2, 0x33000000);
-        for (int r = 0; r < STYLE_ROWS; r++) {
+        styleScroll = Math.max(0, Math.min(styleScroll, Math.max(0, styles.size() - rows)));
+        int top = styleListTop();
+        graphics.fill(listX() - 2, top - 2, listX() + listW() + 2, top + rows * STYLE_ROW_H + 2, 0x33000000);
+        for (int r = 0; r < rows; r++) {
             int index = styleScroll + r;
             if (index >= styles.size()) {
                 break;
             }
             WaypointStyle style = styles.get(index);
-            int ry = ly + r * STYLE_ROW_H;
+            int ry = top + r * STYLE_ROW_H;
             boolean selectedRow = index == styleSel;
-            boolean hover = Ui.inRect(mouseX, mouseY, lx, ry, lw, STYLE_ROW_H - 2);
-            Ui.draw9(graphics, selectedRow || hover ? Ui.TILE_HOVER : Ui.TILE, lx, ry, lw, STYLE_ROW_H - 2);
+            boolean hover = Ui.inRect(mouseX, mouseY, listX(), ry, listW(), STYLE_ROW_H - 2);
+            Ui.draw9(graphics, selectedRow || hover ? Ui.TILE_HOVER : Ui.TILE, listX(), ry, listW(), STYLE_ROW_H - 2);
             if (selectedRow) {
-                Ui.draw9(graphics, Ui.TILE_O_ON, lx, ry, lw, STYLE_ROW_H - 2);
+                Ui.draw9(graphics, Ui.TILE_O_ON, listX(), ry, listW(), STYLE_ROW_H - 2);
             }
-            drawWaypointIcon(graphics, style.toWaypoint(), lx + 4, ry + 3);
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(style.name, lw - 110), lx + 26, ry + 8, Theme.TEXT);
-            String tag = style == module.defaultStyle() ? "default for new"
-                    : module.isBuiltIn(style) ? "built-in" : "";
+            drawWaypointIcon(graphics, style.toWaypoint(), listX() + 4, ry + 3);
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(style.name, listW() - 120), listX() + 26, ry + 8,
+                    Theme.TEXT);
+            String tag = style == module.defaultStyle() ? "default" : module.isBuiltIn(style) ? "built-in" : "";
             if (!tag.isEmpty()) {
-                graphics.drawString(this.font, tag, lx + lw - 6 - this.font.width(tag), ry + 8,
+                graphics.drawString(this.font, tag, listX() + listW() - 6 - this.font.width(tag), ry + 8,
                         style == module.defaultStyle() ? Theme.ACCENT : Theme.MUTED);
             }
         }
 
         WaypointStyle chosen = styles.get(styleSel);
-        boolean canApply = styleTarget() != null;
         boolean builtIn = module.isBuiltIn(chosen);
-        int by1 = y + stylesH() - 76;
-        int by2 = y + stylesH() - 50;
-        int half = (stylesW() - 24 - 8) / 2;
-        Ui.button(graphics, lx, by1, half, 20, "Use for new waypoints",
-                Ui.inRect(mouseX, mouseY, lx, by1, half, 20));
-        Ui.button(graphics, lx + half + 8, by1, half, 20, "Apply to waypoint",
-                canApply && Ui.inRect(mouseX, mouseY, lx + half + 8, by1, half, 20));
-        int qw = (stylesW() - 24 - 24) / 4;
-        String[] labels = {"New", "Edit", confirmStyleDelete ? "Confirm?" : "Delete", "Close"};
-        for (int i = 0; i < 4; i++) {
-            int bx = lx + i * (qw + 8);
-            boolean enabled = i == 0 || i == 3 || !builtIn;
-            Ui.button(graphics, bx, by2, qw, 20, labels[i],
-                    enabled && (Ui.inRect(mouseX, mouseY, bx, by2, qw, 20) || (i == 2 && confirmStyleDelete)));
+        int rx = rightX();
+        int rw = rightW();
+        // podglad wybranego stylu
+        Ui.draw9(graphics, Ui.TILE, rx, top, rw, 96);
+        graphics.enableScissor(rx, top, rx + rw, top + 96);
+        module.drawPreview(graphics, chosen.toWaypoint(), rx + rw / 2, top + 48);
+        graphics.disableScissor();
+        graphics.drawString(this.font, this.font.plainSubstrByWidth(chosen.name, rw - 70), rx, top + 102, Theme.TEXT);
+        String tag = chosen == module.defaultStyle() ? "default for new" : builtIn ? "built-in" : "";
+        if (!tag.isEmpty()) {
+            graphics.drawString(this.font, tag, rx + rw - this.font.width(tag), top + 102,
+                    chosen == module.defaultStyle() ? Theme.ACCENT : Theme.MUTED);
         }
-        graphics.drawString(this.font, "Built-in style cannot be edited or deleted.", lx, y + stylesH() - 22, Theme.MUTED);
+
+        int y0 = top + 118;
+        boolean flash = System.currentTimeMillis() < applyFlashUntil;
+        Ui.button(graphics, rx, y0, rw, 20, "Use for new waypoints", Ui.inRect(mouseX, mouseY, rx, y0, rw, 20));
+        Ui.button(graphics, rx, y0 + 24, rw, 20, flash ? "Applied!" : "Apply to waypoint",
+                styleTarget() != null && Ui.inRect(mouseX, mouseY, rx, y0 + 24, rw, 20));
+        int tw = (rw - 8) / 3;
+        String[] labels = {"New", "Edit", confirmStyleDelete ? "Confirm?" : "Delete"};
+        for (int i = 0; i < 3; i++) {
+            int bx = rx + i * (tw + 4);
+            boolean enabled = i == 0 || !builtIn;
+            Ui.button(graphics, bx, y0 + 48, tw, 20, labels[i],
+                    enabled && (Ui.inRect(mouseX, mouseY, bx, y0 + 48, tw, 20) || (i == 2 && confirmStyleDelete)));
+        }
+        String hint = selected != null ? "Apply goes to: " + selected.name
+                : "Select a waypoint on the Waypoints tab to apply a style.";
+        graphics.drawString(this.font, this.font.plainSubstrByWidth(hint, rw), rx, y0 + 74, Theme.MUTED);
+        if (builtIn) {
+            graphics.drawString(this.font, "Built-in style cannot be edited or deleted.", rx, y0 + 86, Theme.MUTED);
+        }
     }
 
     private boolean clickStyles(double mx, double my) {
-        int x = stylesX();
-        int y = stylesY();
         List<WaypointStyle> styles = module.styles();
-        int lx = x + 12;
-        int ly = y + 30;
-        int lw = stylesW() - 24;
-        if (!Ui.inRect(mx, my, x, y, stylesW(), stylesH())) {
-            stylesOpen = false;
-            return true;
-        }
-        for (int r = 0; r < STYLE_ROWS; r++) {
+        int top = styleListTop();
+        int rows = styleRows();
+        for (int r = 0; r < rows; r++) {
             int index = styleScroll + r;
-            if (index < styles.size() && Ui.inRect(mx, my, lx, ly + r * STYLE_ROW_H, lw, STYLE_ROW_H - 2)) {
+            if (index < styles.size() && Ui.inRect(mx, my, listX(), top + r * STYLE_ROW_H, listW(), STYLE_ROW_H - 2)) {
                 styleSel = index;
                 confirmStyleDelete = false;
                 return true;
@@ -819,27 +825,26 @@ public class WaypointScreen extends Screen {
         }
         WaypointStyle chosen = styles.get(Math.max(0, Math.min(styleSel, styles.size() - 1)));
         boolean builtIn = module.isBuiltIn(chosen);
-        int by1 = y + stylesH() - 76;
-        int by2 = y + stylesH() - 50;
-        int half = (stylesW() - 24 - 8) / 2;
-        if (Ui.inRect(mx, my, lx, by1, half, 20)) {
+        int rx = rightX();
+        int rw = rightW();
+        int y0 = top + 118;
+        if (Ui.inRect(mx, my, rx, y0, rw, 20)) {
             module.setDefaultStyle(chosen);
             return true;
         }
-        if (Ui.inRect(mx, my, lx + half + 8, by1, half, 20)) {
+        if (Ui.inRect(mx, my, rx, y0 + 24, rw, 20)) {
             Waypoint apply = styleTarget();
             if (apply != null) {
                 chosen.applyTo(apply);
-                refreshBoxes();
                 module.save();
-                stylesOpen = false;
+                applyFlashUntil = System.currentTimeMillis() + 1200;
             }
             return true;
         }
-        int qw = (stylesW() - 24 - 24) / 4;
-        for (int i = 0; i < 4; i++) {
-            int bx = lx + i * (qw + 8);
-            if (!Ui.inRect(mx, my, bx, by2, qw, 20)) {
+        int tw = (rw - 8) / 3;
+        for (int i = 0; i < 3; i++) {
+            int bx = rx + i * (tw + 4);
+            if (!Ui.inRect(mx, my, bx, y0 + 48, tw, 20)) {
                 continue;
             }
             if (i == 0) {
@@ -854,12 +859,10 @@ public class WaypointScreen extends Screen {
                 } else {
                     confirmStyleDelete = true;
                 }
-            } else if (i == 3) {
-                stylesOpen = false;
             }
             return true;
         }
-        return true;
+        return false;
     }
 
     private int confirmW() {
@@ -942,7 +945,7 @@ public class WaypointScreen extends Screen {
                     Theme.MUTED);
             Ui.toggle(graphics, listX() + listW() - 36, y + 5, 30, 12, waypoint.visible);
             if (waypoint.locked) {
-                bitmap(graphics, LOCK, listX() + listW() - 46, y + 15, 1, Theme.MUTED);
+                pl.nenko.client.Icons.drawUi(graphics, "lock", listX() + listW() - 48, y + 14, 9, Theme.MUTED);
             }
         }
         graphics.disableScissor();
@@ -1081,9 +1084,6 @@ public class WaypointScreen extends Screen {
             }
             return true;
         }
-        if (stylesOpen) {
-            return event.button() != 0 || clickStyles(mx, my);
-        }
         if (colorPopup.isOpen()) {
             return event.button() != 0 || colorPopup.mouseClicked(mx, my);
         }
@@ -1119,32 +1119,46 @@ public class WaypointScreen extends Screen {
         if (event.button() == 0) {
             int px = px();
             int py = py();
-            // ikony w rogu: 0 ustawienia, 1 usun wszystkie, 2 ukryj/pokaz, 3 dodaj tu
+            // zebatka: ustawienia funkcji (bindy)
             if (Ui.inRect(mx, my, hx(0), py + 10, 22, 22)) {
                 module.save();
                 Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
                 return true;
             }
-            if (Ui.inRect(mx, my, hx(1), py + 10, 22, 22)) {
-                holdStart = System.currentTimeMillis(); // okno potwierdzenia po sekundzie przytrzymania
-                return true;
-            }
-            if (Ui.inRect(mx, my, hx(2), py + 10, 22, 22)) {
-                module.toggleHidden();
-                return true;
-            }
-            if (Ui.inRect(mx, my, hx(3), py + 10, 22, 22)) {
-                select(module.addHere());
-                startCreator();
-                return true;
-            }
-            if (Ui.inRect(mx, my, hx(4), py + 10, 22, 22)) {
-                openStyles();
-                return true;
+            // zakladki
+            for (int i = 0; i < 2; i++) {
+                if (Ui.inRect(mx, my, tabX(i), py + 11, tabW(i), 20)) {
+                    setTab(i == 1);
+                    if (i == 1) {
+                        styleScroll = 0;
+                        styleSel = Math.max(0, module.styles().indexOf(module.defaultStyle()));
+                    }
+                    return true;
+                }
             }
             int backX = px + pw() - 12 - 80;
             if (Ui.inRect(mx, my, backX, bottomY(), 80, 20)) {
                 onClose();
+                return true;
+            }
+            if (stylesOpen) {
+                if (clickStyles(mx, my)) {
+                    return true;
+                }
+                return super.mouseClicked(event, doubleClick);
+            }
+            // pasek ikon nad lista: dodaj, ukryj/pokaz, usun wszystkie (przytrzymanie)
+            if (Ui.inRect(mx, my, tbX(0), tbY(), 22, 22)) {
+                select(module.addHere());
+                startCreator();
+                return true;
+            }
+            if (Ui.inRect(mx, my, tbX(1), tbY(), 22, 22)) {
+                module.toggleHidden();
+                return true;
+            }
+            if (Ui.inRect(mx, my, tbX(2), tbY(), 22, 22)) {
+                holdStart = System.currentTimeMillis(); // okno potwierdzenia po sekundzie przytrzymania
                 return true;
             }
             if (selected != null && Ui.inRect(mx, my, backX - 8 - 90 - 8 - 80, bottomY(), 80, 20)) {
@@ -1258,8 +1272,8 @@ public class WaypointScreen extends Screen {
             return true;
         }
         if (stylesOpen) {
-            int rows = module.styles().size();
-            styleScroll = Math.max(0, Math.min(Math.max(0, rows - STYLE_ROWS), styleScroll - (int) Math.signum(scrollY)));
+            int total = module.styles().size();
+            styleScroll = Math.max(0, Math.min(Math.max(0, total - styleRows()), styleScroll - (int) Math.signum(scrollY)));
             return true;
         }
         if (colorPopup.isOpen()) {
@@ -1302,11 +1316,12 @@ public class WaypointScreen extends Screen {
             }
             return true;
         }
-        if (stylesOpen) {
+        if (stylesOpen && !creator) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
-                stylesOpen = false;
+                setTab(false);
+                return true;
             }
-            return true;
+            return super.keyPressed(event);
         }
         if (creator && !pickingIcon && event.key() == GLFW.GLFW_KEY_ESCAPE) {
             exitCreator();
