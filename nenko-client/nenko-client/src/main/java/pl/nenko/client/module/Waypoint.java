@@ -30,6 +30,8 @@ public class Waypoint {
     /** Rozmiar ikony w procentach (100 = normalny). */
     public int size = 100;
     public boolean showName = true;
+    /** Rozmiar napisow (nazwa, odleglosc) w procentach. */
+    public int textSize = 100;
     public boolean hideNear = false;
     public int nearDistance = 10;
 
