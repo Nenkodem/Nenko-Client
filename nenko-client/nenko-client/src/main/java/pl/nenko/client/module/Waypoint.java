@@ -4,6 +4,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Jeden waypoint. Pola publiczne, bo sa zapisywane do JSON-a (nenkoclient-waypoints.json). */
 public class Waypoint {
@@ -23,11 +25,18 @@ public class Waypoint {
     public boolean death = false;
     /** Dodatkowe podswietlane bloki (x,y,z po kolei), oprocz glownego x,y,z. */
     public int[] blocks = new int[0];
+    /** Zablokowany waypoint nie usuwa sie przyciskiem "usun wszystkie" ani automatycznie. */
+    public boolean locked = false;
     public boolean hideNear = false;
     public int nearDistance = 10;
 
     private transient String cachedFor;
     private transient ItemStack cachedStack = ItemStack.EMPTY;
+    private transient VoxelShape cachedShape;
+    private transient int shapeLen = -1;
+    private transient int shapeX;
+    private transient int shapeY;
+    private transient int shapeZ;
 
     public Waypoint() {
     }
@@ -42,6 +51,30 @@ public class Waypoint {
             cachedStack = resolve(icon);
         }
         return cachedStack;
+    }
+
+    /** Polaczony obrys wszystkich blokow waypointu (wspolrzedne wzgledem x,y,z); liczony raz i trzymany w cache. */
+    public VoxelShape shape() {
+        if (cachedShape == null || shapeLen != blocks.length || shapeX != x || shapeY != y || shapeZ != z) {
+            cachedShape = buildShape(x, y, z, blocks);
+            shapeLen = blocks.length;
+            shapeX = x;
+            shapeY = y;
+            shapeZ = z;
+        }
+        return cachedShape;
+    }
+
+    /** Laczy blok w (ox,oy,oz) i bloki z listy (x,y,z po kolei) w jeden ksztalt - styki bloków nie maja wlasnych krawedzi. */
+    public static VoxelShape buildShape(int ox, int oy, int oz, int[] flat) {
+        VoxelShape shape = Shapes.box(0, 0, 0, 1, 1, 1);
+        for (int i = 0; i + 2 < flat.length; i += 3) {
+            double dx = flat[i] - ox;
+            double dy = flat[i + 1] - oy;
+            double dz = flat[i + 2] - oz;
+            shape = Shapes.or(shape, Shapes.box(dx, dy, dz, dx + 1, dy + 1, dz + 1));
+        }
+        return shape.optimize();
     }
 
     public static ItemStack resolve(String id) {
