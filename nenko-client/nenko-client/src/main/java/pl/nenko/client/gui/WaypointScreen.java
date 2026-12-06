@@ -45,8 +45,10 @@ public class WaypointScreen extends Screen {
     private final WaypointModule module = WaypointModule.get();
     private Waypoint selected;
     private boolean confirmDelete;
-    /** Do kiedy (ms) ikona "usun wszystkie" czeka na drugie klikniecie. */
-    private long deleteAllUntil;
+    /** Kiedy (ms) zaczelo sie przytrzymywanie kosza (0 = nie trzymasz) i czy okno potwierdzenia jest otwarte. */
+    private long holdStart;
+    private boolean confirmAll;
+    private static final long HOLD_MS = 1000;
     private int listScroll;
 
     private EditBox nameBox;
@@ -347,10 +349,26 @@ public class WaypointScreen extends Screen {
                     tip = "Settings (keybinds)";
                 }
             } else if (i == 1) {
-                boolean armed = System.currentTimeMillis() < deleteAllUntil;
-                bitmap(graphics, TRASH, bx + 4, py + 13, 2, armed ? 0xFFFF5555 : Theme.TEXT);
+                // podczas przytrzymania ikona jest stopniowo zakrywana
+                float progress = holdStart == 0 ? 0f
+                        : Math.min(1f, (System.currentTimeMillis() - holdStart) / (float) HOLD_MS);
+                bitmap(graphics, TRASH, bx + 4, py + 13, 2, Theme.TEXT);
+                if (progress > 0f) {
+                    // ciemna warstwa zakrywa ikone od lewej do prawej
+                    graphics.enableScissor(bx + 4, py + 13, bx + 4 + Math.round(14 * progress), py + 29);
+                    bitmap(graphics, TRASH, bx + 4, py + 13, 2, 0xFF15151C);
+                    graphics.disableScissor();
+                }
+                if (holdStart != 0) {
+                    if (!over) {
+                        holdStart = 0;
+                    } else if (progress >= 1f) {
+                        holdStart = 0;
+                        confirmAll = true;
+                    }
+                }
                 if (over) {
-                    tip = armed ? "Click again: delete all except locked" : "Delete all (locked stay)";
+                    tip = "Hold to delete all (locked stay)";
                 }
             } else if (i == 2) {
                 bitmap(graphics, EYE, bx + 2, py + 15, 2, module.isHidden() ? Theme.MUTED : Theme.TEXT);
@@ -393,14 +411,61 @@ public class WaypointScreen extends Screen {
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
-        if (colorPopup.isOpen()) {
+        if (confirmAll) {
+            drawConfirmAll(graphics, mouseX, mouseY);
+        } else if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
-        } else if (tip != null && !pickingIcon) {
+        } else if (tip != null && !pickingIcon && !confirmAll) {
             int tw = this.font.width(tip);
             int tx = Math.min(mouseX + 8, this.width - tw - 8);
             graphics.fill(tx - 3, mouseY + 8, tx + tw + 3, mouseY + 21, 0xEE101018);
             graphics.drawString(this.font, tip, tx, mouseY + 11, Theme.TEXT);
         }
+    }
+
+    private int confirmW() {
+        return 240;
+    }
+
+    private int confirmH() {
+        return 84;
+    }
+
+    private int confirmX() {
+        return (this.width - confirmW()) / 2;
+    }
+
+    private int confirmY() {
+        return (this.height - confirmH()) / 2;
+    }
+
+    private int unlockedCount() {
+        int n = 0;
+        for (Waypoint waypoint : module.forWorld()) {
+            if (!waypoint.locked) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Okienko na srodku ekranu: czy na pewno usunac wszystkie (niezablokowane) waypointy. */
+    private void drawConfirmAll(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.fill(0, 0, this.width, this.height, 0xAA000000);
+        int x = confirmX();
+        int y = confirmY();
+        Ui.draw9(graphics, Ui.PANEL, x, y, confirmW(), confirmH());
+        Ui.draw9(graphics, Ui.PANEL_O, x, y, confirmW(), confirmH());
+        String title = "Delete all waypoints?";
+        graphics.drawString(this.font, title, x + (confirmW() - this.font.width(title)) / 2, y + 12, Theme.TEXT);
+        String info = unlockedCount() + " will be deleted.";
+        graphics.drawString(this.font, info, x + (confirmW() - this.font.width(info)) / 2, y + 28, Theme.MUTED);
+        int bw = 90;
+        int by = y + confirmH() - 30;
+        Ui.button(graphics, x + confirmW() / 2 - bw - 6, by, bw, 20, "Delete all",
+                Ui.inRect(mouseX, mouseY, x + confirmW() / 2 - bw - 6, by, bw, 20));
+        Ui.button(graphics, x + confirmW() / 2 + 6, by, bw, 20, "Cancel",
+                Ui.inRect(mouseX, mouseY, x + confirmW() / 2 + 6, by, bw, 20));
     }
 
     private void drawList(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -552,6 +617,23 @@ public class WaypointScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
+        if (confirmAll) {
+            if (event.button() == 0) {
+                int bw = 90;
+                int by = confirmY() + confirmH() - 30;
+                if (Ui.inRect(mx, my, confirmX() + confirmW() / 2 - bw - 6, by, bw, 20)) {
+                    module.removeUnlocked();
+                    if (selected != null && !module.forWorld().contains(selected)) {
+                        select(null);
+                    }
+                    confirmAll = false;
+                } else if (Ui.inRect(mx, my, confirmX() + confirmW() / 2 + 6, by, bw, 20)
+                        || !Ui.inRect(mx, my, confirmX(), confirmY(), confirmW(), confirmH())) {
+                    confirmAll = false;
+                }
+            }
+            return true;
+        }
         if (colorPopup.isOpen()) {
             return event.button() != 0 || colorPopup.mouseClicked(mx, my);
         }
@@ -588,15 +670,7 @@ public class WaypointScreen extends Screen {
                 return true;
             }
             if (Ui.inRect(mx, my, hx(1), py + 10, 22, 22)) {
-                if (System.currentTimeMillis() < deleteAllUntil) {
-                    deleteAllUntil = 0;
-                    module.removeUnlocked();
-                    if (selected != null && !module.forWorld().contains(selected)) {
-                        select(null);
-                    }
-                } else {
-                    deleteAllUntil = System.currentTimeMillis() + 3000;
-                }
+                holdStart = System.currentTimeMillis(); // okno potwierdzenia po sekundzie przytrzymania
                 return true;
             }
             if (Ui.inRect(mx, my, hx(2), py + 10, 22, 22)) {
@@ -697,6 +771,7 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        holdStart = 0;
         if (colorPopup.mouseReleased()) {
             module.save();
             return true;
@@ -706,6 +781,9 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (confirmAll) {
+            return true;
+        }
         if (colorPopup.isOpen()) {
             return true;
         }
@@ -723,6 +801,12 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (confirmAll) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                confirmAll = false;
+            }
+            return true;
+        }
         if (colorPopup.isOpen()) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
                 colorPopup.close();
