@@ -48,6 +48,8 @@ public class WaypointScreen extends Screen {
     /** Kiedy (ms) zaczelo sie przytrzymywanie kosza (0 = nie trzymasz) i czy okno potwierdzenia jest otwarte. */
     private long holdStart;
     private boolean confirmAll;
+    /** Kreator: duzy podglad waypointu na srodku ekranu z narzedziami na dole (jak edytor HUD). */
+    private boolean creator;
     private static final long HOLD_MS = 1000;
     private int listScroll;
 
@@ -254,18 +256,28 @@ public class WaypointScreen extends Screen {
     private void refreshBoxes() {
         syncing = true;
         boolean editing = selected != null && !pickingIcon;
+        boolean panel = editing && !creator;
         nameBox.visible = editing;
         nameBox.active = editing;
-        xBox.visible = editing;
-        xBox.active = editing;
-        yBox.visible = editing;
-        yBox.active = editing;
-        zBox.visible = editing;
-        zBox.active = editing;
-        nearBox.visible = editing;
-        nearBox.active = editing;
-        sizeBox.visible = editing;
-        sizeBox.active = editing;
+        xBox.visible = panel;
+        xBox.active = panel;
+        yBox.visible = panel;
+        yBox.active = panel;
+        zBox.visible = panel;
+        zBox.active = panel;
+        nearBox.visible = panel;
+        nearBox.active = panel;
+        sizeBox.visible = panel;
+        sizeBox.active = panel;
+        if (creator) {
+            nameBox.setX(toolX() + 12);
+            nameBox.setY(toolY() + 10);
+            nameBox.setWidth(toolW() - 24 - 100);
+        } else {
+            nameBox.setX(rightX());
+            nameBox.setY(editTop() + 34);
+            nameBox.setWidth(rightW());
+        }
         searchBox.visible = pickingIcon;
         searchBox.active = pickingIcon;
         if (selected != null) {
@@ -345,6 +357,10 @@ public class WaypointScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (creator && selected != null) {
+            renderCreator(graphics, mouseX, mouseY, delta);
+            return;
+        }
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         int px = px();
         int py = py();
@@ -415,6 +431,9 @@ public class WaypointScreen extends Screen {
                 Ui.inRect(mouseX, mouseY, backX, bottomY(), 80, 20));
         if (selected != null) {
             int delX = backX - 8 - 90;
+            int editX = delX - 8 - 80;
+            Ui.button(graphics, editX, bottomY(), 80, 20, "Editor",
+                    Ui.inRect(mouseX, mouseY, editX, bottomY(), 80, 20));
             Ui.button(graphics, delX, bottomY(), 90, 20,
                     selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
                     !selected.locked && (Ui.inRect(mouseX, mouseY, delX, bottomY(), 90, 20) || confirmDelete));
@@ -440,6 +459,179 @@ public class WaypointScreen extends Screen {
             graphics.fill(tx - 3, mouseY + 8, tx + tw + 3, mouseY + 21, 0xEE101018);
             graphics.drawString(this.font, tip, tx, mouseY + 11, Theme.TEXT);
         }
+    }
+
+    // ---------- kreator ----------
+
+    private int toolW() {
+        return Math.min(this.width - 16, 400);
+    }
+
+    private int toolH() {
+        return 112;
+    }
+
+    private int toolX() {
+        return (this.width - toolW()) / 2;
+    }
+
+    private int toolY() {
+        return this.height - toolH() - 10;
+    }
+
+    /** Srodek podgladu (nad panelem narzedzi). */
+    private int previewY() {
+        return toolY() / 2;
+    }
+
+    private void startCreator() {
+        creator = true;
+        confirmDelete = false;
+        refreshBoxes();
+        this.setFocused(nameBox);
+    }
+
+    private void exitCreator() {
+        creator = false;
+        confirmDelete = false;
+        refreshBoxes();
+        module.save();
+    }
+
+    private static final int STEP_W = 16;
+
+    /** Rysuje [-] wartosc [+] i zwraca nic; polozenie przyciskow wyznaczaja stepMinusX/stepPlusX. */
+    private void drawStepper(GuiGraphics graphics, int x, int y, String label, int value, int mouseX, int mouseY) {
+        graphics.drawString(this.font, label, x, y + 4, Theme.MUTED);
+        int mx = stepMinusX(x);
+        int px = stepPlusX(x);
+        Ui.button(graphics, mx, y, STEP_W, STEP_W, "-", Ui.inRect(mouseX, mouseY, mx, y, STEP_W, STEP_W));
+        String text = value + "%";
+        graphics.drawString(this.font, text, mx + STEP_W + 3 + (36 - this.font.width(text)) / 2, y + 4, Theme.TEXT);
+        Ui.button(graphics, px, y, STEP_W, STEP_W, "+", Ui.inRect(mouseX, mouseY, px, y, STEP_W, STEP_W));
+    }
+
+    private int stepMinusX(int x) {
+        return x + 62;
+    }
+
+    private int stepPlusX(int x) {
+        return x + 62 + STEP_W + 3 + 36 + 3;
+    }
+
+    private void renderCreator(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // lekkie przyciemnienie - swiat zostaje widoczny, jak w edytorze HUD
+        graphics.fill(0, 0, this.width, this.height, 0x55000000);
+        int cx = this.width / 2;
+        int cy = previewY();
+        // linie pomocnicze na srodku
+        graphics.fill(cx, 0, cx + 1, toolY() - 6, 0x22FFFFFF);
+        graphics.fill(0, cy, this.width, cy + 1, 0x22FFFFFF);
+        module.drawPreview(graphics, selected, cx, cy);
+        String hint = "Scroll over the preview to resize the icon";
+        graphics.drawString(this.font, hint, cx - this.font.width(hint) / 2, 8, Theme.MUTED);
+
+        int x = toolX();
+        int y = toolY();
+        Ui.draw9(graphics, Ui.PANEL, x, y, toolW(), toolH());
+        Ui.draw9(graphics, Ui.PANEL_O, x, y, toolW(), toolH());
+
+        // wiersz 1: nazwa + pokazywanie nazwy
+        nameBox.render(graphics, mouseX, mouseY, delta);
+        graphics.drawString(this.font, "Name", x + toolW() - 12 - 34 - 6 - this.font.width("Name"), y + 14, Theme.MUTED);
+        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 12, 34, 14, selected.showName);
+
+        // wiersz 2: rozmiary
+        drawStepper(graphics, x + 12, y + 36, "Icon size", selected.size, mouseX, mouseY);
+        drawStepper(graphics, x + toolW() / 2 + 6, y + 36, "Text size", selected.textSize, mouseX, mouseY);
+
+        // wiersz 3: kolor, ikona
+        boolean colorHover = Ui.inRect(mouseX, mouseY, x + 12, y + 60, 44, 16);
+        graphics.fill(x + 12, y + 60, x + 56, y + 76, 0xFF000000 | selected.color);
+        Ui.outline(graphics, x + 11, y + 59, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
+        Ui.button(graphics, x + 64, y + 59, 100, 18, "Choose icon", Ui.inRect(mouseX, mouseY, x + 64, y + 59, 100, 18));
+        Ui.button(graphics, x + 168, y + 59, 60, 18, "Letter", Ui.inRect(mouseX, mouseY, x + 168, y + 59, 60, 18));
+        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 61, 34, 14, selected.visible);
+        graphics.drawString(this.font, "Visible", x + toolW() - 12 - 34 - 6 - this.font.width("Visible"), y + 63,
+                Theme.MUTED);
+
+        // wiersz 4: usun / gotowe
+        Ui.button(graphics, x + 12, y + toolH() - 28, 90, 20,
+                selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
+                !selected.locked && (Ui.inRect(mouseX, mouseY, x + 12, y + toolH() - 28, 90, 20) || confirmDelete));
+        Ui.button(graphics, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20, "Done",
+                Ui.inRect(mouseX, mouseY, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20));
+
+        if (pickingIcon) {
+            drawIconPicker(graphics, mouseX, mouseY);
+        }
+        if (colorPopup.isOpen()) {
+            colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
+        }
+    }
+
+    private boolean clickCreator(double mx, double my) {
+        int x = toolX();
+        int y = toolY();
+        if (Ui.inRect(mx, my, x + toolW() - 12 - 34 - 40, y + 10, 74, 18)) {
+            selected.showName = !selected.showName;
+            return true;
+        }
+        int lx = x + 12;
+        int rx = x + toolW() / 2 + 6;
+        int sy = y + 36;
+        if (Ui.inRect(mx, my, stepMinusX(lx), sy, STEP_W, STEP_W)) {
+            selected.size = Math.max(25, selected.size - 10);
+            return true;
+        }
+        if (Ui.inRect(mx, my, stepPlusX(lx), sy, STEP_W, STEP_W)) {
+            selected.size = Math.min(800, selected.size + 10);
+            return true;
+        }
+        if (Ui.inRect(mx, my, stepMinusX(rx), sy, STEP_W, STEP_W)) {
+            selected.textSize = Math.max(25, selected.textSize - 10);
+            return true;
+        }
+        if (Ui.inRect(mx, my, stepPlusX(rx), sy, STEP_W, STEP_W)) {
+            selected.textSize = Math.min(400, selected.textSize + 10);
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + 12, y + 60, 44, 16)) {
+            final Waypoint target = selected;
+            colorPopup.open("Color", target.color, rgb -> target.color = 0xFF000000 | rgb);
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + 64, y + 59, 100, 18)) {
+            openIconPicker();
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + 168, y + 59, 60, 18)) {
+            selected.icon = "";
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + toolW() - 12 - 34 - 50, y + 58, 90, 18)) {
+            selected.visible = !selected.visible;
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + 12, y + toolH() - 28, 90, 20)) {
+            if (selected.locked) {
+                return true;
+            }
+            if (confirmDelete) {
+                module.remove(selected);
+                select(null);
+                creator = false;
+                refreshBoxes();
+            } else {
+                confirmDelete = true;
+            }
+            return true;
+        }
+        if (Ui.inRect(mx, my, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20)) {
+            exitCreator();
+            return true;
+        }
+        return false;
     }
 
     private int confirmW() {
@@ -530,8 +722,12 @@ public class WaypointScreen extends Screen {
 
     private void drawWaypointIcon(GuiGraphics graphics, Waypoint waypoint, int x, int y) {
         if (waypoint.stack().isEmpty()) {
-            graphics.fill(x + 3, y + 3, x + 13, y + 13, 0xFFFFFFFF);
-            graphics.fill(x + 4, y + 4, x + 12, y + 12, waypoint.color | 0xFF000000);
+            String letter = WaypointModule.letter(waypoint);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(x + 8f, y + 8f);
+            graphics.pose().scale(1.6f, 1.6f);
+            graphics.drawString(this.font, letter, -this.font.width(letter) / 2, -4, waypoint.color | 0xFF000000, true);
+            graphics.pose().popMatrix();
         } else {
             graphics.renderItem(waypoint.stack(), x, y);
         }
@@ -589,7 +785,7 @@ public class WaypointScreen extends Screen {
         drawWaypointIcon(graphics, selected, rx + 4, ey + 166);
         Ui.button(graphics, rx + 30, ey + 164, 100, 18, "Choose icon",
                 Ui.inRect(mouseX, mouseY, rx + 30, ey + 164, 100, 18));
-        Ui.button(graphics, rx + 134, ey + 164, 50, 18, "Clear",
+        Ui.button(graphics, rx + 134, ey + 164, 50, 18, "Letter",
                 Ui.inRect(mouseX, mouseY, rx + 134, ey + 164, 50, 18));
 
         // ukrywanie tego waypointu przy zblizeniu
@@ -683,6 +879,12 @@ public class WaypointScreen extends Screen {
             return super.mouseClicked(event, doubleClick); // pole wyszukiwania
         }
 
+        if (creator && selected != null) {
+            if (event.button() == 0 && clickCreator(mx, my)) {
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
         if (event.button() == 0) {
             int px = px();
             int py = py();
@@ -702,11 +904,16 @@ public class WaypointScreen extends Screen {
             }
             if (Ui.inRect(mx, my, hx(3), py + 10, 22, 22)) {
                 select(module.addHere());
+                startCreator();
                 return true;
             }
             int backX = px + pw() - 12 - 80;
             if (Ui.inRect(mx, my, backX, bottomY(), 80, 20)) {
                 onClose();
+                return true;
+            }
+            if (selected != null && Ui.inRect(mx, my, backX - 8 - 90 - 8 - 80, bottomY(), 80, 20)) {
+                startCreator();
                 return true;
             }
             if (selected != null && !selected.locked && Ui.inRect(mx, my, backX - 8 - 90, bottomY(), 90, 20)) {
@@ -729,6 +936,9 @@ public class WaypointScreen extends Screen {
                         waypoint.visible = !waypoint.visible;
                     } else {
                         select(waypoint);
+                        if (doubleClick) {
+                            startCreator();
+                        }
                     }
                     return true;
                 }
@@ -815,6 +1025,16 @@ public class WaypointScreen extends Screen {
         if (colorPopup.isOpen()) {
             return true;
         }
+        if (creator && selected != null) {
+            // kolko myszy nad podgladem zmienia rozmiar ikony
+            if (!pickingIcon && Math.abs(mouseX - this.width / 2.0) < 160 && Math.abs(mouseY - previewY()) < 100) {
+                selected.size = Math.max(25, Math.min(800, selected.size - (int) Math.signum(scrollY) * 10));
+                return true;
+            }
+            if (!pickingIcon) {
+                return true;
+            }
+        }
         int step = (int) -Math.signum(scrollY);
         if (pickingIcon) {
             iconScroll += step;
@@ -840,6 +1060,10 @@ public class WaypointScreen extends Screen {
                 colorPopup.close();
                 module.save();
             }
+            return true;
+        }
+        if (creator && !pickingIcon && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            exitCreator();
             return true;
         }
         if (pickingIcon && event.key() == GLFW.GLFW_KEY_ESCAPE) {
