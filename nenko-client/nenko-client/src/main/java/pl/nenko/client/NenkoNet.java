@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Polaczenie z serwerem Nenko (Cloudflare Worker): logowanie kontem Minecraft (potwierdzane przez Mojang),
@@ -43,6 +44,22 @@ public final class NenkoNet {
     private static final Style BADGE_STYLE = Style.EMPTY
             .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
             .withColor(0xFFFFFF);
+
+    public record Friend(String uuid, String name, boolean online) {
+    }
+
+    public record FriendsData(List<Friend> friends, List<Friend> incoming, List<Friend> outgoing) {
+    }
+
+    private record Response(int status, JsonObject json) {
+    }
+
+    private static final long FRIENDS_EVERY_MS = 15_000;
+    private static volatile FriendsData friendsData = new FriendsData(List.of(), List.of(), List.of());
+    private static boolean friendsBaseline;
+    private static Set<String> prevOnline = Set.of();
+    private static Set<String> prevIncoming = Set.of();
+    private static long lastFriends;
 
     private static volatile String token;
     private static volatile Set<String> online = Set.of();
@@ -64,9 +81,17 @@ public final class NenkoNet {
         return Component.literal("").withStyle(BADGE_STYLE).append(Component.literal(" "));
     }
 
-    /** Wolane co tick klienta, gdy gracz jest w swiecie. */
+    public static boolean isConnected() {
+        return ClientSettings.onlineFeatures && token != null;
+    }
+
+    public static FriendsData friends() {
+        return friendsData;
+    }
+
+    /** Wolane co tick klienta (takze w menu glownym). */
     public static void tick(Minecraft mc) {
-        if (!ClientSettings.onlineFeatures || busy || mc.getConnection() == null) {
+        if (!ClientSettings.onlineFeatures || busy) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -84,7 +109,10 @@ public final class NenkoNet {
         if (now - lastPresence >= PRESENCE_EVERY_MS) {
             lastPresence = now;
             run(() -> post("/presence", new JsonObject(), true));
-        } else if (now - lastLookup >= LOOKUP_EVERY_MS) {
+        } else if (now - lastFriends >= FRIENDS_EVERY_MS) {
+            lastFriends = now;
+            run(NenkoNet::fetchFriends);
+        } else if (now - lastLookup >= LOOKUP_EVERY_MS && mc.getConnection() != null) {
             lastLookup = now;
             LocalPlayer self = mc.player;
             List<String> ids = new ArrayList<>();
@@ -97,6 +125,86 @@ public final class NenkoNet {
             }
             run(() -> lookup(ids));
         }
+    }
+
+    /** Odswieza liste znajomych od razu (np. po otwarciu okna albo po akcji). */
+    public static void refreshFriends() {
+        lastFriends = 0;
+    }
+
+    private static List<Friend> parseList(JsonObject json, String key) {
+        List<Friend> list = new ArrayList<>();
+        if (json.has(key)) {
+            for (JsonElement e : json.getAsJsonArray(key)) {
+                JsonObject o = e.getAsJsonObject();
+                list.add(new Friend(o.get("uuid").getAsString(), o.get("name").getAsString(),
+                        o.has("online") && o.get("online").getAsBoolean()));
+            }
+        }
+        return list;
+    }
+
+    private static void fetchFriends() {
+        JsonObject json = post("/friends/list", new JsonObject(), true);
+        if (json == null) {
+            return;
+        }
+        FriendsData data = new FriendsData(parseList(json, "friends"), parseList(json, "incoming"),
+                parseList(json, "outgoing"));
+        Set<String> nowOnline = new HashSet<>();
+        for (Friend f : data.friends()) {
+            if (f.online()) {
+                nowOnline.add(f.uuid());
+            }
+        }
+        Set<String> nowIncoming = new HashSet<>();
+        for (Friend f : data.incoming()) {
+            nowIncoming.add(f.uuid());
+        }
+        if (friendsBaseline) {
+            for (Friend f : data.friends()) {
+                if (f.online() && !prevOnline.contains(f.uuid())) {
+                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.online", "is online"));
+                }
+            }
+            for (Friend f : data.incoming()) {
+                if (!prevIncoming.contains(f.uuid())) {
+                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.request", "sent you a friend request"));
+                }
+            }
+        }
+        friendsBaseline = true;
+        prevOnline = nowOnline;
+        prevIncoming = nowIncoming;
+        friendsData = data;
+    }
+
+    /**
+     * Akcja na znajomych w tle: path = /friends/add (body: name), /friends/accept lub /friends/remove (body: uuid).
+     * done dostaje wynik ("sent", "accepted", "already", "removed") albo kod bledu ("not_found", "self", ...).
+     */
+    public static void friendAction(String path, String key, String value, Consumer<String> done) {
+        JsonObject body = new JsonObject();
+        body.addProperty(key, value);
+        Thread thread = new Thread(() -> {
+            Response r = postRaw(path, body, true);
+            String result;
+            if (r == null) {
+                result = "offline";
+            } else if (r.json() != null && r.json().has("result")) {
+                result = r.json().get("result").getAsString();
+            } else if (r.json() != null && r.json().has("error")) {
+                result = r.json().get("error").getAsString();
+            } else {
+                result = "error";
+            }
+            if (r != null && r.status() == 200) {
+                lastFriends = 0;
+            }
+            Minecraft.getInstance().execute(() -> done.accept(result));
+        }, "nenko-friends");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private static void run(Runnable task) {
@@ -155,6 +263,11 @@ public final class NenkoNet {
 
     /** POST z JSON-em; zwraca odpowiedz albo null (przy 401 zapomina token, zeby zalogowac sie od nowa). */
     private static JsonObject post(String path, JsonObject body, boolean auth) {
+        Response r = postRaw(path, body, auth);
+        return r != null && r.status() == 200 ? r.json() : null;
+    }
+
+    private static Response postRaw(String path, JsonObject body, boolean auth) {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(BASE + path))
                     .timeout(Duration.ofSeconds(10))
@@ -166,12 +279,14 @@ public final class NenkoNet {
             HttpResponse<String> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 401 && auth) {
                 token = null;
-                return null;
             }
-            if (response.statusCode() != 200) {
-                return null;
+            JsonObject json = null;
+            try {
+                json = GSON.fromJson(response.body(), JsonObject.class);
+            } catch (Exception ignored) {
+                // odpowiedz bez JSON-a
             }
-            return GSON.fromJson(response.body(), JsonObject.class);
+            return new Response(response.statusCode(), json);
         } catch (Exception e) {
             return null;
         }
