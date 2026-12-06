@@ -120,6 +120,10 @@ public class ClientSettingsScreen extends Screen {
         drawRowLabel(graphics, "Menu animation", 2);
         Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(2) + 6, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
 
+        // funkcje online
+        drawRowLabel(graphics, "Online features", 3);
+        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(3) + 6, SWITCH_W, SWITCH_H, ClientSettings.onlineFeatures);
+
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
     }
@@ -158,6 +162,11 @@ public class ClientSettingsScreen extends Screen {
         }
         if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(2), PANEL_W - 16, ROW_H)) {
             ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
+            NenkoConfig.save(NenkoClient.MODULES);
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(3), PANEL_W - 16, ROW_H)) {
+            ClientSettings.onlineFeatures = !ClientSettings.onlineFeatures;
             NenkoConfig.save(NenkoClient.MODULES);
             return true;
         }
