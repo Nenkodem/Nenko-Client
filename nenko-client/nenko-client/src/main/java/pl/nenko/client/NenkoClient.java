@@ -63,9 +63,9 @@ public class NenkoClient implements ClientModInitializer {
             while (OPEN_GUI_KEY.consumeClick()) {
                 client.setScreen(new ClickGuiScreen());
             }
+            NenkoNet.tick(client);
             if (client.player != null) {
                 MODULES.tick();
-                NenkoNet.tick(client);
             }
         });
 
@@ -88,6 +88,7 @@ public class NenkoClient implements ClientModInitializer {
                         return;
                     }
                     MODULES.renderHud(graphics);
+                    Toasts.render(graphics);
                 });
 
         LOGGER.info("Nenko Client zaladowany!");
