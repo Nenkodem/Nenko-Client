@@ -15,6 +15,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -41,7 +44,6 @@ public final class NenkoConfig {
             NenkoClient.LOGGER.warn("Nie udalo sie wczytac ustawien", e);
             return;
         }
-
         String language = props.getProperty("client.language", "auto");
         try {
             Lang.setOverride("auto".equals(language) ? null : Lang.Language.valueOf(language));
@@ -49,56 +51,74 @@ public final class NenkoConfig {
             Lang.setOverride(null);
         }
         ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
+        Map<String, String> values = new HashMap<>();
+        for (String key : props.stringPropertyNames()) {
+            values.put(key, props.getProperty(key));
+        }
+        apply(manager, values);
+    }
 
+    /** Stan wszystkich funkcji (wlaczone, ustawienia, pozycje HUD) jako klucz -> wartosc. Bez ustawien klienta. */
+    public static Map<String, String> snapshot(ModuleManager manager) {
+        Map<String, String> map = new LinkedHashMap<>();
         for (Module module : manager.getModules()) {
-            String enabled = props.getProperty(module.getId() + ".enabled");
+            String id = module.getId();
+            map.put(id + ".enabled", String.valueOf(module.isEnabled()));
+            for (Setting setting : module.getSettings()) {
+                if (setting instanceof BoolSetting bool) {
+                    map.put(id + "." + setting.getId(), String.valueOf(bool.get()));
+                } else if (setting instanceof NumberSetting number) {
+                    map.put(id + "." + setting.getId(), String.valueOf(number.get()));
+                } else if (setting instanceof ChoiceSetting choice) {
+                    map.put(id + "." + setting.getId(), String.valueOf(choice.get()));
+                } else if (setting instanceof ColorSetting color) {
+                    map.put(id + "." + setting.getId(), String.format("%08X", color.get()));
+                }
+            }
+            if (module instanceof HudWidget widget) {
+                map.put(id + ".x", String.valueOf(widget.getX()));
+                map.put(id + ".y", String.valueOf(widget.getY()));
+                map.put(id + ".scale", String.valueOf(widget.getScale()));
+            }
+        }
+        return map;
+    }
+
+    /** Ustawia funkcje wedlug mapy (brakujace klucze zostaja bez zmian). */
+    public static void apply(ModuleManager manager, Map<String, String> props) {
+        for (Module module : manager.getModules()) {
+            String id = module.getId();
+            String enabled = props.get(id + ".enabled");
             if (enabled != null) {
                 module.setEnabled(Boolean.parseBoolean(enabled));
             }
             for (Setting setting : module.getSettings()) {
-                if (setting instanceof BoolSetting bool) {
-                    String value = props.getProperty(module.getId() + "." + setting.getId());
-                    if (value != null) {
+                String value = props.get(id + "." + setting.getId());
+                if (value == null) {
+                    continue;
+                }
+                try {
+                    if (setting instanceof BoolSetting bool) {
                         bool.set(Boolean.parseBoolean(value));
+                    } else if (setting instanceof NumberSetting number) {
+                        number.set(Integer.parseInt(value.trim()));
+                    } else if (setting instanceof ChoiceSetting choice) {
+                        choice.set(Integer.parseInt(value.trim()));
+                    } else if (setting instanceof ColorSetting color) {
+                        color.set((int) Long.parseLong(value.trim(), 16));
                     }
-                } else if (setting instanceof NumberSetting number) {
-                    String value = props.getProperty(module.getId() + "." + setting.getId());
-                    if (value != null) {
-                        try {
-                            number.set(Integer.parseInt(value.trim()));
-                        } catch (NumberFormatException ignored) {
-                            // zostaje domyslna wartosc
-                        }
-                    }
-                } else if (setting instanceof ChoiceSetting choice) {
-                    String value = props.getProperty(module.getId() + "." + setting.getId());
-                    if (value != null) {
-                        try {
-                            choice.set(Integer.parseInt(value));
-                        } catch (NumberFormatException ignored) {
-                            // zostaje domyslna wartosc
-                        }
-                    }
-                } else if (setting instanceof ColorSetting color) {
-                    String value = props.getProperty(module.getId() + "." + setting.getId());
-                    if (value != null) {
-                        try {
-                            color.set((int) Long.parseLong(value, 16));
-                        } catch (NumberFormatException ignored) {
-                            // zostaje domyslny kolor
-                        }
-                    }
+                } catch (NumberFormatException ignored) {
+                    // zostaje poprzednia wartosc
                 }
             }
             if (module instanceof HudWidget widget) {
                 try {
-                    int x = Integer.parseInt(props.getProperty(module.getId() + ".x", String.valueOf(widget.getX())));
-                    int y = Integer.parseInt(props.getProperty(module.getId() + ".y", String.valueOf(widget.getY())));
+                    int x = Integer.parseInt(props.getOrDefault(id + ".x", String.valueOf(widget.getX())));
+                    int y = Integer.parseInt(props.getOrDefault(id + ".y", String.valueOf(widget.getY())));
                     widget.setPosition(x, y);
-                    widget.setScale(Float.parseFloat(
-                            props.getProperty(module.getId() + ".scale", String.valueOf(widget.getScale()))));
+                    widget.setScale(Float.parseFloat(props.getOrDefault(id + ".scale", String.valueOf(widget.getScale()))));
                 } catch (NumberFormatException ignored) {
-                    // zostaja domyslne wartosci
+                    // zostaja poprzednie wartosci
                 }
             }
         }
@@ -108,30 +128,14 @@ public final class NenkoConfig {
         Properties props = new Properties();
         props.setProperty("client.language", Lang.getOverride() == null ? "auto" : Lang.getOverride().name());
         props.setProperty("client.menuanim", String.valueOf(ClientSettings.menuAnimations));
-        for (Module module : manager.getModules()) {
-            props.setProperty(module.getId() + ".enabled", String.valueOf(module.isEnabled()));
-            for (Setting setting : module.getSettings()) {
-                if (setting instanceof BoolSetting bool) {
-                    props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(bool.get()));
-                } else if (setting instanceof NumberSetting number) {
-                    props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(number.get()));
-                } else if (setting instanceof ChoiceSetting choice) {
-                    props.setProperty(module.getId() + "." + setting.getId(), String.valueOf(choice.get()));
-                } else if (setting instanceof ColorSetting color) {
-                    props.setProperty(module.getId() + "." + setting.getId(),
-                            String.format("%08X", color.get()));
-                }
-            }
-            if (module instanceof HudWidget widget) {
-                props.setProperty(module.getId() + ".x", String.valueOf(widget.getX()));
-                props.setProperty(module.getId() + ".y", String.valueOf(widget.getY()));
-                props.setProperty(module.getId() + ".scale", String.valueOf(widget.getScale()));
-            }
+        for (Map.Entry<String, String> e : snapshot(manager).entrySet()) {
+            props.setProperty(e.getKey(), e.getValue());
         }
         try (OutputStream out = Files.newOutputStream(file())) {
             props.store(out, "Nenko Client");
         } catch (IOException e) {
             NenkoClient.LOGGER.warn("Nie udalo sie zapisac ustawien", e);
         }
+        Profiles.onSaved();
     }
 }
