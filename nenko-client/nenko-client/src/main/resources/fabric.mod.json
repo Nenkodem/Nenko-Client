@@ -9,7 +9,7 @@
   "description": "Nenko Client - HUD, zoom, fullbright, keystrokes i wlasne menu (Right Shift).",
   "authors": ["Nenko"],
   "icon": "assets/nenkoclient/icon.png",
-  "license": "MIT",
+  "license": "All Rights Reserved",
   "environment": "client",
   "entrypoints": {
     "client": ["pl.nenko.client.NenkoClient"]
