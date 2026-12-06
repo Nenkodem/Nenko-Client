@@ -15,6 +15,7 @@ import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Theme;
 import pl.nenko.client.module.impl.WaypointModule;
 import pl.nenko.client.module.Waypoint;
+import pl.nenko.client.module.WaypointStyle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,14 @@ public class WaypointScreen extends Screen {
     private boolean confirmAll;
     /** Kreator: duzy podglad waypointu na srodku ekranu z narzedziami na dole (jak edytor HUD). */
     private boolean creator;
+    /** Waypoint edytowany w kreatorze (wybrany waypoint albo roboczy podglad stylu) i edytowany styl (null = zwykly waypoint). */
+    private Waypoint target;
+    private WaypointStyle editingStyle;
+    /** Okno stylow: otwarte, zaznaczony styl, przewiniecie listy, potwierdzenie usuniecia. */
+    private boolean stylesOpen;
+    private int styleSel;
+    private int styleScroll;
+    private boolean confirmStyleDelete;
     private static final long HOLD_MS = 1000;
     private int listScroll;
 
@@ -79,6 +88,7 @@ public class WaypointScreen extends Screen {
             "..#####.."};
     private static final String[] TRASH = {"..###..", "#######", ".#...#.", ".#.#.#.", ".#.#.#.", ".#.#.#.", ".#...#.",
             ".#####."};
+    private static final String[] DROP = {"...#...", "..###..", ".#####.", "#######", "#######", "#######", ".#####."};
     private static final String[] LOCK = {"..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", "#######"};
 
     private static void bitmap(GuiGraphics graphics, String[] rows, int x, int y, int scale, int color) {
@@ -177,8 +187,8 @@ public class WaypointScreen extends Screen {
         nameBox = new EditBox(this.font, rightX(), editTop() + 34, rightW(), 18, Component.literal("Name"));
         nameBox.setMaxLength(32);
         nameBox.setResponder(value -> {
-            if (!syncing && selected != null) {
-                selected.name = value;
+            if (!syncing && cur() != null) {
+                cur().name = value;
             }
         });
         xBox = coordBox(rightX(), editTop() + 68, bw, 0);
@@ -255,7 +265,7 @@ public class WaypointScreen extends Screen {
     /** Ustawia zawartosc pol wg wybranego waypointu i pokazuje/chowa pola edycji. */
     private void refreshBoxes() {
         syncing = true;
-        boolean editing = selected != null && !pickingIcon;
+        boolean editing = cur() != null && !pickingIcon;
         boolean panel = editing && !creator;
         nameBox.visible = editing;
         nameBox.active = editing;
@@ -280,8 +290,10 @@ public class WaypointScreen extends Screen {
         }
         searchBox.visible = pickingIcon;
         searchBox.active = pickingIcon;
+        if (cur() != null) {
+            nameBox.setValue(cur().name);
+        }
         if (selected != null) {
-            nameBox.setValue(selected.name);
             xBox.setValue(String.valueOf(selected.x));
             yBox.setValue(String.valueOf(selected.y));
             zBox.setValue(String.valueOf(selected.z));
@@ -289,6 +301,11 @@ public class WaypointScreen extends Screen {
             sizeBox.setValue(String.valueOf(selected.size));
         }
         syncing = false;
+    }
+
+    /** Waypoint, ktorego dotycza pola edycji: w kreatorze edytowany cel, poza nim wybrany z listy. */
+    private Waypoint cur() {
+        return creator && target != null ? target : selected;
     }
 
     private void select(Waypoint waypoint) {
@@ -357,7 +374,7 @@ public class WaypointScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        if (creator && selected != null) {
+        if (creator && target != null) {
             renderCreator(graphics, mouseX, mouseY, delta);
             return;
         }
@@ -372,7 +389,7 @@ public class WaypointScreen extends Screen {
         // przyciski-ikony w rogu: ustawienia (bindy), usun wszystkie, ukryj/pokaz, dodaj tu
         String tip = null;
         int count = module.forWorld().size();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             int bx = hx(i);
             boolean over = Ui.inRect(mouseX, mouseY, bx, py + 10, 22, 22);
             Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, bx, py + 10, 22, 22);
@@ -414,10 +431,15 @@ public class WaypointScreen extends Screen {
                 if (over) {
                     tip = module.isHidden() ? "Show waypoints" : "Hide waypoints";
                 }
-            } else {
+            } else if (i == 3) {
                 bitmap(graphics, PLUS, bx + 4, py + 14, 2, Theme.TEXT);
                 if (over) {
                     tip = "Add waypoint here";
+                }
+            } else {
+                bitmap(graphics, DROP, bx + 4, py + 14, 2, Theme.TEXT);
+                if (over) {
+                    tip = "Waypoint styles";
                 }
             }
         }
@@ -451,6 +473,8 @@ public class WaypointScreen extends Screen {
         }
         if (confirmAll) {
             drawConfirmAll(graphics, mouseX, mouseY);
+        } else if (stylesOpen) {
+            drawStyles(graphics, mouseX, mouseY);
         } else if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
         } else if (tip != null && !pickingIcon && !confirmAll) {
@@ -486,13 +510,36 @@ public class WaypointScreen extends Screen {
 
     private void startCreator() {
         creator = true;
+        target = selected;
+        editingStyle = null;
+        confirmDelete = false;
+        refreshBoxes();
+        this.setFocused(nameBox);
+    }
+
+    /** Kreator stylu: edycja wygladu stylu na roboczym waypoincie na srodku ekranu. */
+    private void startStyleCreator(WaypointStyle style) {
+        stylesOpen = false;
+        editingStyle = style;
+        target = style.toWaypoint();
+        creator = true;
         confirmDelete = false;
         refreshBoxes();
         this.setFocused(nameBox);
     }
 
     private void exitCreator() {
+        if (editingStyle != null) {
+            // zapis stylu: nazwa (unikalna) i wyglad z roboczego waypointu
+            String name = target.name.trim().isEmpty() ? editingStyle.name : target.name.trim();
+            editingStyle.name = name;
+            editingStyle.copyLookFrom(target);
+            editingStyle = null;
+            stylesOpen = true;
+            confirmStyleDelete = false;
+        }
         creator = false;
+        target = null;
         confirmDelete = false;
         refreshBoxes();
         module.save();
@@ -527,8 +574,9 @@ public class WaypointScreen extends Screen {
         // linie pomocnicze na srodku
         graphics.fill(cx, 0, cx + 1, toolY() - 6, 0x22FFFFFF);
         graphics.fill(0, cy, this.width, cy + 1, 0x22FFFFFF);
-        module.drawPreview(graphics, selected, cx, cy);
-        String hint = "Scroll over the preview to resize the icon";
+        module.drawPreview(graphics, target, cx, cy);
+        String hint = editingStyle != null ? "Editing style - the name box is the style name"
+                : "Scroll over the preview to resize the icon";
         graphics.drawString(this.font, hint, cx - this.font.width(hint) / 2, 8, Theme.MUTED);
 
         int x = toolX();
@@ -538,27 +586,31 @@ public class WaypointScreen extends Screen {
 
         // wiersz 1: nazwa + pokazywanie nazwy
         nameBox.render(graphics, mouseX, mouseY, delta);
-        graphics.drawString(this.font, "Name", x + toolW() - 12 - 34 - 6 - this.font.width("Name"), y + 14, Theme.MUTED);
-        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 12, 34, 14, selected.showName);
+        graphics.drawString(this.font, "Show name", x + toolW() - 12 - 34 - 6 - this.font.width("Show name"), y + 14,
+                Theme.MUTED);
+        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 12, 34, 14, target.showName);
 
         // wiersz 2: rozmiary
-        drawStepper(graphics, x + 12, y + 36, "Icon size", selected.size, mouseX, mouseY);
-        drawStepper(graphics, x + toolW() / 2 + 6, y + 36, "Text size", selected.textSize, mouseX, mouseY);
+        drawStepper(graphics, x + 12, y + 36, "Icon size", target.size, mouseX, mouseY);
+        drawStepper(graphics, x + toolW() / 2 + 6, y + 36, "Text size", target.textSize, mouseX, mouseY);
 
         // wiersz 3: kolor, ikona
         boolean colorHover = Ui.inRect(mouseX, mouseY, x + 12, y + 60, 44, 16);
-        graphics.fill(x + 12, y + 60, x + 56, y + 76, 0xFF000000 | selected.color);
+        graphics.fill(x + 12, y + 60, x + 56, y + 76, 0xFF000000 | target.color);
         Ui.outline(graphics, x + 11, y + 59, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
         Ui.button(graphics, x + 64, y + 59, 100, 18, "Choose icon", Ui.inRect(mouseX, mouseY, x + 64, y + 59, 100, 18));
         Ui.button(graphics, x + 168, y + 59, 60, 18, "Letter", Ui.inRect(mouseX, mouseY, x + 168, y + 59, 60, 18));
-        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 61, 34, 14, selected.visible);
-        graphics.drawString(this.font, "Visible", x + toolW() - 12 - 34 - 6 - this.font.width("Visible"), y + 63,
-                Theme.MUTED);
+        if (editingStyle == null) {
+            Ui.button(graphics, x + 232, y + 59, 60, 18, "Style", Ui.inRect(mouseX, mouseY, x + 232, y + 59, 60, 18));
+            Ui.toggle(graphics, x + toolW() - 12 - 34, y + 61, 34, 14, target.visible);
+            graphics.drawString(this.font, "Visible", x + toolW() - 12 - 34 - 6 - this.font.width("Visible"), y + 63,
+                    Theme.MUTED);
+        }
 
         // wiersz 4: usun / gotowe
         Ui.button(graphics, x + 12, y + toolH() - 28, 90, 20,
-                selected.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
-                !selected.locked && (Ui.inRect(mouseX, mouseY, x + 12, y + toolH() - 28, 90, 20) || confirmDelete));
+                target.locked ? "Locked" : confirmDelete ? "Confirm?" : "Delete",
+                !target.locked && (Ui.inRect(mouseX, mouseY, x + 12, y + toolH() - 28, 90, 20) || confirmDelete));
         Ui.button(graphics, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20, "Done",
                 Ui.inRect(mouseX, mouseY, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20));
 
@@ -568,37 +620,40 @@ public class WaypointScreen extends Screen {
         if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
         }
+        if (stylesOpen) {
+            drawStyles(graphics, mouseX, mouseY);
+        }
     }
 
     private boolean clickCreator(double mx, double my) {
         int x = toolX();
         int y = toolY();
         if (Ui.inRect(mx, my, x + toolW() - 12 - 34 - 40, y + 10, 74, 18)) {
-            selected.showName = !selected.showName;
+            target.showName = !target.showName;
             return true;
         }
         int lx = x + 12;
         int rx = x + toolW() / 2 + 6;
         int sy = y + 36;
         if (Ui.inRect(mx, my, stepMinusX(lx), sy, STEP_W, STEP_W)) {
-            selected.size = Math.max(25, selected.size - 10);
+            target.size = Math.max(25, target.size - 10);
             return true;
         }
         if (Ui.inRect(mx, my, stepPlusX(lx), sy, STEP_W, STEP_W)) {
-            selected.size = Math.min(800, selected.size + 10);
+            target.size = Math.min(800, target.size + 10);
             return true;
         }
         if (Ui.inRect(mx, my, stepMinusX(rx), sy, STEP_W, STEP_W)) {
-            selected.textSize = Math.max(25, selected.textSize - 10);
+            target.textSize = Math.max(25, target.textSize - 10);
             return true;
         }
         if (Ui.inRect(mx, my, stepPlusX(rx), sy, STEP_W, STEP_W)) {
-            selected.textSize = Math.min(400, selected.textSize + 10);
+            target.textSize = Math.min(400, target.textSize + 10);
             return true;
         }
         if (Ui.inRect(mx, my, x + 12, y + 60, 44, 16)) {
-            final Waypoint target = selected;
-            colorPopup.open("Color", target.color, rgb -> target.color = 0xFF000000 | rgb);
+            final Waypoint edited = target;
+            colorPopup.open("Color", edited.color, rgb -> edited.color = 0xFF000000 | rgb);
             return true;
         }
         if (Ui.inRect(mx, my, x + 64, y + 59, 100, 18)) {
@@ -606,21 +661,34 @@ public class WaypointScreen extends Screen {
             return true;
         }
         if (Ui.inRect(mx, my, x + 168, y + 59, 60, 18)) {
-            selected.icon = "";
+            target.icon = "";
             return true;
         }
-        if (Ui.inRect(mx, my, x + toolW() - 12 - 34 - 50, y + 58, 90, 18)) {
-            selected.visible = !selected.visible;
+        if (editingStyle == null && Ui.inRect(mx, my, x + 232, y + 59, 60, 18)) {
+            openStyles();
+            return true;
+        }
+        if (editingStyle == null && Ui.inRect(mx, my, x + toolW() - 12 - 34 - 50, y + 58, 90, 18)) {
+            target.visible = !target.visible;
             return true;
         }
         if (Ui.inRect(mx, my, x + 12, y + toolH() - 28, 90, 20)) {
-            if (selected.locked) {
+            if (target.locked) {
                 return true;
             }
             if (confirmDelete) {
-                module.remove(selected);
-                select(null);
+                if (editingStyle != null) {
+                    module.removeStyle(editingStyle);
+                    editingStyle = null;
+                    stylesOpen = true;
+                    styleSel = 0;
+                    confirmStyleDelete = false;
+                } else {
+                    module.remove(target);
+                    select(null);
+                }
                 creator = false;
+                target = null;
                 refreshBoxes();
             } else {
                 confirmDelete = true;
@@ -632,6 +700,166 @@ public class WaypointScreen extends Screen {
             return true;
         }
         return false;
+    }
+
+    // ---------- okno stylow ----------
+
+    private static final int STYLE_ROWS = 6;
+    private static final int STYLE_ROW_H = 24;
+
+    private int stylesW() {
+        return 320;
+    }
+
+    private int stylesH() {
+        return 252;
+    }
+
+    private int stylesX() {
+        return (this.width - stylesW()) / 2;
+    }
+
+    private int stylesY() {
+        return (this.height - stylesH()) / 2;
+    }
+
+    private void openStyles() {
+        stylesOpen = true;
+        confirmStyleDelete = false;
+        styleScroll = 0;
+        styleSel = Math.max(0, module.styles().indexOf(module.defaultStyle()));
+        this.setFocused(null);
+    }
+
+    /** Waypoint, na ktorym mozna teraz zmienic styl (edytowany w kreatorze albo wybrany z listy). */
+    private Waypoint styleTarget() {
+        if (creator) {
+            return editingStyle == null ? target : null;
+        }
+        return selected;
+    }
+
+    private void drawStyles(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.fill(0, 0, this.width, this.height, 0xAA000000);
+        int x = stylesX();
+        int y = stylesY();
+        Ui.draw9(graphics, Ui.PANEL, x, y, stylesW(), stylesH());
+        Ui.draw9(graphics, Ui.PANEL_O, x, y, stylesW(), stylesH());
+        graphics.drawString(this.font, "Waypoint styles", x + 14, y + 11, Theme.TEXT);
+
+        List<WaypointStyle> styles = module.styles();
+        styleSel = Math.max(0, Math.min(styleSel, styles.size() - 1));
+        styleScroll = Math.max(0, Math.min(styleScroll, Math.max(0, styles.size() - STYLE_ROWS)));
+        int lx = x + 12;
+        int ly = y + 30;
+        int lw = stylesW() - 24;
+        graphics.fill(lx - 2, ly - 2, lx + lw + 2, ly + STYLE_ROWS * STYLE_ROW_H + 2, 0x33000000);
+        for (int r = 0; r < STYLE_ROWS; r++) {
+            int index = styleScroll + r;
+            if (index >= styles.size()) {
+                break;
+            }
+            WaypointStyle style = styles.get(index);
+            int ry = ly + r * STYLE_ROW_H;
+            boolean selectedRow = index == styleSel;
+            boolean hover = Ui.inRect(mouseX, mouseY, lx, ry, lw, STYLE_ROW_H - 2);
+            Ui.draw9(graphics, selectedRow || hover ? Ui.TILE_HOVER : Ui.TILE, lx, ry, lw, STYLE_ROW_H - 2);
+            if (selectedRow) {
+                Ui.draw9(graphics, Ui.TILE_O_ON, lx, ry, lw, STYLE_ROW_H - 2);
+            }
+            drawWaypointIcon(graphics, style.toWaypoint(), lx + 4, ry + 3);
+            graphics.drawString(this.font, this.font.plainSubstrByWidth(style.name, lw - 110), lx + 26, ry + 8, Theme.TEXT);
+            String tag = style == module.defaultStyle() ? "default for new"
+                    : module.isBuiltIn(style) ? "built-in" : "";
+            if (!tag.isEmpty()) {
+                graphics.drawString(this.font, tag, lx + lw - 6 - this.font.width(tag), ry + 8,
+                        style == module.defaultStyle() ? Theme.ACCENT : Theme.MUTED);
+            }
+        }
+
+        WaypointStyle chosen = styles.get(styleSel);
+        boolean canApply = styleTarget() != null;
+        boolean builtIn = module.isBuiltIn(chosen);
+        int by1 = y + stylesH() - 76;
+        int by2 = y + stylesH() - 50;
+        int half = (stylesW() - 24 - 8) / 2;
+        Ui.button(graphics, lx, by1, half, 20, "Use for new waypoints",
+                Ui.inRect(mouseX, mouseY, lx, by1, half, 20));
+        Ui.button(graphics, lx + half + 8, by1, half, 20, "Apply to waypoint",
+                canApply && Ui.inRect(mouseX, mouseY, lx + half + 8, by1, half, 20));
+        int qw = (stylesW() - 24 - 24) / 4;
+        String[] labels = {"New", "Edit", confirmStyleDelete ? "Confirm?" : "Delete", "Close"};
+        for (int i = 0; i < 4; i++) {
+            int bx = lx + i * (qw + 8);
+            boolean enabled = i == 0 || i == 3 || !builtIn;
+            Ui.button(graphics, bx, by2, qw, 20, labels[i],
+                    enabled && (Ui.inRect(mouseX, mouseY, bx, by2, qw, 20) || (i == 2 && confirmStyleDelete)));
+        }
+        graphics.drawString(this.font, "Built-in style cannot be edited or deleted.", lx, y + stylesH() - 22, Theme.MUTED);
+    }
+
+    private boolean clickStyles(double mx, double my) {
+        int x = stylesX();
+        int y = stylesY();
+        List<WaypointStyle> styles = module.styles();
+        int lx = x + 12;
+        int ly = y + 30;
+        int lw = stylesW() - 24;
+        if (!Ui.inRect(mx, my, x, y, stylesW(), stylesH())) {
+            stylesOpen = false;
+            return true;
+        }
+        for (int r = 0; r < STYLE_ROWS; r++) {
+            int index = styleScroll + r;
+            if (index < styles.size() && Ui.inRect(mx, my, lx, ly + r * STYLE_ROW_H, lw, STYLE_ROW_H - 2)) {
+                styleSel = index;
+                confirmStyleDelete = false;
+                return true;
+            }
+        }
+        WaypointStyle chosen = styles.get(Math.max(0, Math.min(styleSel, styles.size() - 1)));
+        boolean builtIn = module.isBuiltIn(chosen);
+        int by1 = y + stylesH() - 76;
+        int by2 = y + stylesH() - 50;
+        int half = (stylesW() - 24 - 8) / 2;
+        if (Ui.inRect(mx, my, lx, by1, half, 20)) {
+            module.setDefaultStyle(chosen);
+            return true;
+        }
+        if (Ui.inRect(mx, my, lx + half + 8, by1, half, 20)) {
+            Waypoint apply = styleTarget();
+            if (apply != null) {
+                chosen.applyTo(apply);
+                refreshBoxes();
+                module.save();
+                stylesOpen = false;
+            }
+            return true;
+        }
+        int qw = (stylesW() - 24 - 24) / 4;
+        for (int i = 0; i < 4; i++) {
+            int bx = lx + i * (qw + 8);
+            if (!Ui.inRect(mx, my, bx, by2, qw, 20)) {
+                continue;
+            }
+            if (i == 0) {
+                startStyleCreator(module.addStyle(chosen));
+            } else if (i == 1 && !builtIn) {
+                startStyleCreator(chosen);
+            } else if (i == 2 && !builtIn) {
+                if (confirmStyleDelete) {
+                    module.removeStyle(chosen);
+                    styleSel = 0;
+                    confirmStyleDelete = false;
+                } else {
+                    confirmStyleDelete = true;
+                }
+            } else if (i == 3) {
+                stylesOpen = false;
+            }
+            return true;
+        }
+        return true;
     }
 
     private int confirmW() {
@@ -853,6 +1081,9 @@ public class WaypointScreen extends Screen {
             }
             return true;
         }
+        if (stylesOpen) {
+            return event.button() != 0 || clickStyles(mx, my);
+        }
         if (colorPopup.isOpen()) {
             return event.button() != 0 || colorPopup.mouseClicked(mx, my);
         }
@@ -867,8 +1098,8 @@ public class WaypointScreen extends Screen {
                         int index = (iconScroll + r) * COLS + c;
                         if (index < results.size()
                                 && Ui.inRect(mx, my, gridX() + c * CELL, gridY() + r * CELL, CELL - 2, CELL - 2)) {
-                            if (selected != null) {
-                                selected.icon = Waypoint.idOf(results.get(index).item());
+                            if (cur() != null) {
+                                cur().icon = Waypoint.idOf(results.get(index).item());
                             }
                             closeIconPicker();
                             return true;
@@ -879,7 +1110,7 @@ public class WaypointScreen extends Screen {
             return super.mouseClicked(event, doubleClick); // pole wyszukiwania
         }
 
-        if (creator && selected != null) {
+        if (creator && target != null) {
             if (event.button() == 0 && clickCreator(mx, my)) {
                 return true;
             }
@@ -905,6 +1136,10 @@ public class WaypointScreen extends Screen {
             if (Ui.inRect(mx, my, hx(3), py + 10, 22, 22)) {
                 select(module.addHere());
                 startCreator();
+                return true;
+            }
+            if (Ui.inRect(mx, my, hx(4), py + 10, 22, 22)) {
+                openStyles();
                 return true;
             }
             int backX = px + pw() - 12 - 80;
@@ -1022,13 +1257,18 @@ public class WaypointScreen extends Screen {
         if (confirmAll) {
             return true;
         }
+        if (stylesOpen) {
+            int rows = module.styles().size();
+            styleScroll = Math.max(0, Math.min(Math.max(0, rows - STYLE_ROWS), styleScroll - (int) Math.signum(scrollY)));
+            return true;
+        }
         if (colorPopup.isOpen()) {
             return true;
         }
-        if (creator && selected != null) {
+        if (creator && target != null) {
             // kolko myszy nad podgladem zmienia rozmiar ikony
             if (!pickingIcon && Math.abs(mouseX - this.width / 2.0) < 160 && Math.abs(mouseY - previewY()) < 100) {
-                selected.size = Math.max(25, Math.min(800, selected.size - (int) Math.signum(scrollY) * 10));
+                target.size = Math.max(25, Math.min(800, target.size - (int) Math.signum(scrollY) * 10));
                 return true;
             }
             if (!pickingIcon) {
@@ -1059,6 +1299,12 @@ public class WaypointScreen extends Screen {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) {
                 colorPopup.close();
                 module.save();
+            }
+            return true;
+        }
+        if (stylesOpen) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                stylesOpen = false;
             }
             return true;
         }
