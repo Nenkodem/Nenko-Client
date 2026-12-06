@@ -4,6 +4,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
+import pl.nenko.client.gui.Ui;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,16 @@ public final class Icons {
     private static Identifier tex(String id, String variant) {
         return CACHE.computeIfAbsent("icon_" + id + "_" + variant, name ->
                 Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "textures/gui/" + name + ".png"));
+    }
+
+    private static Identifier uiTex(String id) {
+        return CACHE.computeIfAbsent("uicon_" + id, name ->
+                Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "textures/gui/" + name + ".png"));
+    }
+
+    /** Biala ikona interfejsu (plus, oko, kosz, klodka, paleta, zebatka) w dowolnym kolorze ARGB. */
+    public static void drawUi(GuiGraphics graphics, String id, int x, int y, int size, int color) {
+        Ui.blitTinted(graphics, uiTex(id), x, y, size, size, 96, color);
     }
 
     /**
