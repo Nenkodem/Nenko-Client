@@ -108,12 +108,17 @@ public class ModuleSettingsScreen extends Screen {
                 panelX() + 14, y + 9, Theme.ACCENT);
     }
 
+    /** Funkcje z duza liczba ustawien (np. waypointy) dostaja wieksze okno. */
+    private boolean bigWindow() {
+        return module.getSettings().size() > 8;
+    }
+
     private List<Setting> settings() {
         return module.getSettings();
     }
 
     private int panelW() {
-        return Math.min(384, this.width - 16);
+        return Math.min(bigWindow() ? 460 : 384, this.width - 16);
     }
 
     /** Wysokosc wszystkich wierszy ustawien. */
@@ -123,7 +128,7 @@ public class ModuleSettingsScreen extends Screen {
 
     /** Stala wysokosc okna (miesci ok. 6 wierszy); gdy ustawien jest wiecej, lista sie przewija. */
     private int panelH() {
-        return Math.min(PANEL_H, this.height - 12);
+        return Math.min(bigWindow() ? 380 : PANEL_H, this.height - 12);
     }
 
     private int viewTop() {
