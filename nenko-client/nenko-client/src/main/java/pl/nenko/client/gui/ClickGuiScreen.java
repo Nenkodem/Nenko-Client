@@ -136,6 +136,11 @@ public class ClickGuiScreen extends Screen {
         return panelY() + 62 + index * 24;
     }
 
+    /** Przycisk profili nad edytorem HUD. */
+    private int profilesY() {
+        return panelY() + panelH() - 92;
+    }
+
     private int editY() {
         return panelY() + panelH() - 68;
     }
@@ -201,6 +206,10 @@ public class ClickGuiScreen extends Screen {
             graphics.drawString(this.font, tabName(i), px + 16, y + 6, selected ? Theme.ACCENT : Theme.TEXT);
         }
 
+        // profile
+        Ui.button(graphics, px + 6, profilesY(), SIDEBAR_W - 12, 20, Lang.tr("ui.profiles", "Profiles"),
+                Ui.inRect(mouseX, mouseY, px + 6, profilesY(), SIDEBAR_W - 12, 20));
+
         // edytor HUD
         Ui.button(graphics, px + 6, editY(), SIDEBAR_W - 12, 20, Lang.tr("ui.edithud"),
                 Ui.inRect(mouseX, mouseY, px + 6, editY(), SIDEBAR_W - 12, 20));
@@ -258,6 +267,11 @@ public class ClickGuiScreen extends Screen {
                     tab = i;
                     return true;
                 }
+            }
+            // profile
+            if (Ui.inRect(mx, my, px + 6, profilesY(), SIDEBAR_W - 12, 20)) {
+                Minecraft.getInstance().setScreen(new ProfilesScreen());
+                return true;
             }
             // edytor HUD
             if (Ui.inRect(mx, my, px + 6, editY(), SIDEBAR_W - 12, 20)) {
