@@ -29,6 +29,13 @@
       "chars": ["\ue004\ue005"]
     },
     {
+      "type": "bitmap",
+      "file": "nenkoclient:font/nenko_logo.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": ["\ue010"]
+    },
+    {
       "type": "space",
       "advances": {
         "": -10
