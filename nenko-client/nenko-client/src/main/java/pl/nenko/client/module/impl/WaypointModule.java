@@ -53,6 +53,10 @@ public class WaypointModule extends Module {
     private final NumberSetting deathRemoveDistance;
     private boolean deathHandled;
     private final BoolSetting highlight;
+    private final BoolSetting defName;
+    private final NumberSetting defSize;
+    private final BoolSetting distScale;
+    private final NumberSetting farMin;
 
     /** Przytrzymanie bindu dluzej niz tyle ticków wlacza zaznaczanie blokow. */
     private static final int HOLD_TICKS = 8;
@@ -69,6 +73,16 @@ public class WaypointModule extends Module {
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
         deathWaypoints.setCategory("Death");
         highlight = addSetting(new BoolSetting("highlight", "Highlight blocks", true));
+        // domyslne wartosci dla nowych waypointow (kazdy istniejacy mozna potem zmienic osobno w menu waypointow)
+        defName = addSetting(new BoolSetting("defname", "Show name", true));
+        defName.setCategory("New waypoints");
+        defSize = addSetting(new NumberSetting("defsize", "Icon size (%)", 25, 800, 100));
+        defSize.setCategory("New waypoints");
+        distScale = addSetting(new BoolSetting("distscale", "Smaller when far", true));
+        distScale.setCategory("Distance");
+        farMin = addSetting(new NumberSetting("farmin", "Min size when far (%)", 10, 100, 40));
+        farMin.setCategory("Distance");
+        farMin.setVisibleWhen(distScale::get);
         deathRemoveDistance = addSetting(new NumberSetting("deathdist", "Remove within (m)", 1, 50, 5));
         deathRemoveDistance.setCategory("Death");
         deathRemoveDistance.setVisibleWhen(deathWaypoints::get);
@@ -161,9 +175,17 @@ public class WaypointModule extends Module {
         return result;
     }
 
+    /** Nowy waypoint z domyslnymi ustawieniami z menu funkcji (nazwa, rozmiar ikony). */
+    private Waypoint newWaypoint() {
+        Waypoint waypoint = new Waypoint();
+        waypoint.showName = defName.get();
+        waypoint.size = defSize.get();
+        return waypoint;
+    }
+
     /** Dodaje waypoint w miejscu gracza (albo w 0,64,0, gdy nie ma gracza) i zwraca go. */
     public Waypoint addHere() {
-        Waypoint waypoint = new Waypoint();
+        Waypoint waypoint = newWaypoint();
         waypoint.world = worldKey();
         waypoint.dimension = dimension();
         waypoint.name = "Waypoint " + (forWorld().size() + 1);
@@ -185,7 +207,7 @@ public class WaypointModule extends Module {
         if (mc.player.isDeadOrDying()) {
             // jeden waypoint na smierc, w miejscu, gdzie gracz zginal
             if (!deathHandled && deathWaypoints.get()) {
-                Waypoint waypoint = new Waypoint();
+                Waypoint waypoint = newWaypoint();
                 waypoint.world = worldKey();
                 waypoint.dimension = dimension();
                 waypoint.name = "Death";
@@ -276,7 +298,7 @@ public class WaypointModule extends Module {
     }
 
     private void createFromSelection() {
-        Waypoint waypoint = new Waypoint();
+        Waypoint waypoint = newWaypoint();
         waypoint.world = worldKey();
         waypoint.dimension = dimension();
         waypoint.name = "Waypoint " + (forWorld().size() + 1);
@@ -469,18 +491,45 @@ public class WaypointModule extends Module {
         }
     }
 
+    /** Im dalej od waypointu, tym mniejszy znacznik (do minimum z ustawien). */
+    private float distanceFactor(double distance) {
+        if (!distScale.get()) {
+            return 1f;
+        }
+        double t = Math.max(0, Math.min(1, (distance - 15) / (300 - 15)));
+        float min = farMin.get() / 100f;
+        return (float) (1 - t * (1 - min));
+    }
+
     private void drawMarker(GuiGraphics graphics, Waypoint waypoint, int sx, int sy, double distance) {
         int color = waypoint.color | 0xFF000000;
-        if (waypoint.stack().isEmpty()) {
+        float far = distanceFactor(distance);
+        float iconScale = far * Math.max(0.1f, waypoint.size / 100f);
+        boolean plain = waypoint.stack().isEmpty();
+
+        // ikona (skalowana wokol swojego srodka)
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) sx, (float) sy);
+        graphics.pose().scale(iconScale, iconScale);
+        if (plain) {
             // zwykly znacznik: kolorowa kropka z biala obwodka
-            graphics.fill(sx - 4, sy - 4, sx + 4, sy + 4, 0xFFFFFFFF);
-            graphics.fill(sx - 3, sy - 3, sx + 3, sy + 3, color);
+            graphics.fill(-4, -4, 4, 4, 0xFFFFFFFF);
+            graphics.fill(-3, -3, 3, 3, color);
         } else {
-            graphics.renderItem(waypoint.stack(), sx - 8, sy - 8);
+            graphics.renderItem(waypoint.stack(), -8, -8);
         }
-        String name = waypoint.name;
-        graphics.drawString(mc.font, name, sx - mc.font.width(name) / 2, sy - 22, color, true);
+        graphics.pose().popMatrix();
+
+        // nazwa nad ikona i odleglosc pod nia - skalowane tylko odlegloscia, nie rozmiarem ikony
+        int half = Math.round((plain ? 4 : 8) * iconScale / far);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) sx, (float) sy);
+        graphics.pose().scale(far, far);
+        if (waypoint.showName && !waypoint.name.isEmpty()) {
+            graphics.drawString(mc.font, waypoint.name, -mc.font.width(waypoint.name) / 2, -half - 12, color, true);
+        }
         String dist = formatDistance(distance);
-        graphics.drawString(mc.font, dist, sx - mc.font.width(dist) / 2, sy + 10, 0xFFFFFFFF, true);
+        graphics.drawString(mc.font, dist, -mc.font.width(dist) / 2, half + 3, 0xFFFFFFFF, true);
+        graphics.pose().popMatrix();
     }
 }
