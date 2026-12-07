@@ -202,11 +202,12 @@ public class FriendsScreen extends Screen {
             Ui.centeredText(graphics, Lang.tr("friends.notconnected2",
                             "Needs a premium account and \"Online features\" turned on in settings."),
                     this.width / 2, this.height / 2 + 4, 1.0f, Theme.MUTED);
-            String st = NenkoNet.status();
-            while (st.length() > 1 && this.font.width(st) > this.width - 40) {
-                st = st.substring(0, st.length() - 1);
+            int ly = this.height / 2 + 22;
+            for (net.minecraft.util.FormattedCharSequence line : this.font.split(
+                    Component.literal(NenkoNet.status()), Math.min(this.width - 40, 420))) {
+                graphics.drawString(this.font, line, this.width / 2 - 210 > 10 ? this.width / 2 - 210 : 20, ly, 0xFFFF5555);
+                ly += 11;
             }
-            Ui.centeredText(graphics, st, this.width / 2, this.height / 2 + 22, 1.0f, 0xFFFF5555);
             return;
         }
 
