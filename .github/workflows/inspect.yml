@@ -36,5 +36,5 @@ jobs:
           echo "JAR=$JAR"
           for c in $CLASSES; do
             echo "=================== $c"
-            javap -p -cp "$JAR" "$c" || true
+            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); javap -p -cp "$JAR:$AUTH" "$c" || true
           done
