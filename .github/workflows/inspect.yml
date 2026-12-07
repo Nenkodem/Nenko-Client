@@ -19,6 +19,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build (to get mapped Minecraft jar)
         run: cd nenko-client/nenko-client && gradle build -x test
+      - name: Mojang public keys
+        run: |
+          curl -s -m 20 -w '\nHTTP %{http_code}\n' https://api.minecraftservices.com/publickeys
       - name: javap
         run: |
           set -e
