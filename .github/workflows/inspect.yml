@@ -23,6 +23,8 @@ jobs:
         run: |
           curl -s -m 20 -w '\nHTTP %{http_code}\n' https://api.minecraftservices.com/publickeys
       - name: javap
+        env:
+          CLASSES: ${{ github.event.inputs.classes }}
         run: |
           set -e
           JAR=""
@@ -32,7 +34,7 @@ jobs:
             fi
           done
           echo "JAR=$JAR"
-          for c in ${{ github.event.inputs.classes }}; do
+          for c in $CLASSES; do
             echo "=================== $c"
             javap -p -cp "$JAR" "$c" || true
           done
