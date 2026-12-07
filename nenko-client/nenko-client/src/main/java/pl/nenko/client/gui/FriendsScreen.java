@@ -202,6 +202,11 @@ public class FriendsScreen extends Screen {
             Ui.centeredText(graphics, Lang.tr("friends.notconnected2",
                             "Needs a premium account and \"Online features\" turned on in settings."),
                     this.width / 2, this.height / 2 + 4, 1.0f, Theme.MUTED);
+            String st = NenkoNet.status();
+            while (st.length() > 1 && this.font.width(st) > this.width - 40) {
+                st = st.substring(0, st.length() - 1);
+            }
+            Ui.centeredText(graphics, st, this.width / 2, this.height / 2 + 22, 1.0f, 0xFFFF5555);
             return;
         }
 

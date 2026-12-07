@@ -61,6 +61,7 @@ public final class NenkoNet {
     private static Set<String> prevIncoming = Set.of();
     private static long lastFriends;
 
+    private static volatile String status = "waiting...";
     private static volatile String token;
     private static volatile Set<String> online = Set.of();
     private static volatile boolean busy;
@@ -79,6 +80,11 @@ public final class NenkoNet {
     /** Logo + spacja do dopisania przed nickiem. */
     public static MutableComponent badge() {
         return Component.literal("").withStyle(BADGE_STYLE).append(Component.literal(" "));
+    }
+
+    /** Krotki opis, na jakim etapie logowania jest polaczenie (do diagnozy w oknie znajomych). */
+    public static String status() {
+        return ClientSettings.onlineFeatures ? status : "Online features are off";
     }
 
     public static boolean isConnected() {
@@ -224,25 +230,41 @@ public final class NenkoNet {
 
     private static void authenticate(Minecraft mc, UUID profileId, String name, String accessToken) {
         try {
+            status = "step 1/3: asking server for challenge...";
             JsonObject ask = new JsonObject();
             ask.addProperty("name", name);
-            JsonObject challenge = post("/auth/challenge", ask, false);
+            Response challenge = postRaw("/auth/challenge", ask, false);
             if (challenge == null) {
+                status = "step 1/3 failed: cannot reach nenko-api (no response)";
                 return;
             }
-            String serverId = challenge.get("serverId").getAsString();
+            if (challenge.status() != 200 || challenge.json() == null || !challenge.json().has("serverId")) {
+                status = "step 1/3 failed: HTTP " + challenge.status() + " " + challenge.json();
+                return;
+            }
+            String serverId = challenge.json().get("serverId").getAsString();
+            status = "step 2/3: joinServer at Mojang...";
             // to samo, co robi gra przy wejsciu na serwer: dowod u Mojanga, ze to Twoje konto
             mc.services().sessionService().joinServer(profileId, accessToken, serverId);
+            status = "step 3/3: verifying...";
             JsonObject verify = new JsonObject();
             verify.addProperty("name", name);
             verify.addProperty("serverId", serverId);
-            JsonObject result = post("/auth/verify", verify, false);
-            if (result != null && result.has("token")) {
-                token = result.get("token").getAsString();
+            Response result = postRaw("/auth/verify", verify, false);
+            if (result == null) {
+                status = "step 3/3 failed: no response";
+                return;
+            }
+            if (result.status() == 200 && result.json() != null && result.json().has("token")) {
+                token = result.json().get("token").getAsString();
                 lastPresence = 0;
+                status = "connected";
+            } else {
+                status = "step 3/3 failed: HTTP " + result.status() + " " + result.json();
             }
         } catch (Exception e) {
-            NenkoClient.LOGGER.debug("Nenko online: logowanie nie powiodlo sie", e);
+            status = "step 2/3 failed (Mojang login): " + e;
+            NenkoClient.LOGGER.warn("Nenko online: logowanie nie powiodlo sie", e);
         }
     }
 
@@ -288,6 +310,10 @@ public final class NenkoNet {
             }
             return new Response(response.statusCode(), json);
         } catch (Exception e) {
+            NenkoClient.LOGGER.warn("Nenko online: zadanie {} nie powiodlo sie", path, e);
+            if (token == null) {
+                status = "network error: " + e;
+            }
             return null;
         }
     }
