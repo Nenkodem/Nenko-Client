@@ -6,6 +6,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ProfileKeyPairManager;
+import net.minecraft.world.entity.player.ProfileKeyPair;
+import net.minecraft.world.entity.player.ProfilePublicKey;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -24,6 +27,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.nio.charset.StandardCharsets;
+import java.security.Signature;
+import java.util.Base64;
 import java.util.function.Consumer;
 
 /**
@@ -108,8 +116,8 @@ public final class NenkoNet {
             lastAuthTry = now;
             final UUID profileId = mc.getUser().getProfileId();
             final String name = mc.getUser().getName();
-            final String accessToken = mc.getUser().getAccessToken();
-            run(() -> authenticate(mc, profileId, name, accessToken));
+            final ProfileKeyPairManager keys = mc.getProfileKeyPairManager();
+            run(() -> authenticate(mc, profileId, name, keys));
             return;
         }
         if (now - lastPresence >= PRESENCE_EVERY_MS) {
@@ -228,7 +236,8 @@ public final class NenkoNet {
         thread.start();
     }
 
-    private static void authenticate(Minecraft mc, UUID profileId, String name, String accessToken) {
+    private static void authenticate(Minecraft mc, UUID profileId, String name,
+                                     ProfileKeyPairManager keys) {
         try {
             status = "step 1/3: asking server for challenge...";
             JsonObject ask = new JsonObject();
@@ -243,13 +252,29 @@ public final class NenkoNet {
                 return;
             }
             String serverId = challenge.json().get("serverId").getAsString();
-            status = "step 2/3: joinServer at Mojang...";
-            // to samo, co robi gra przy wejsciu na serwer: dowod u Mojanga, ze to Twoje konto
-            mc.services().sessionService().joinServer(profileId, accessToken, serverId);
+
+            status = "step 2/3: preparing profile key...";
+            Optional<ProfileKeyPair> pair = keys.prepareKeyPair().get(15, TimeUnit.SECONDS);
+            if (pair.isEmpty()) {
+                status = "step 2/3 failed: this account has no profile key (chat signing unavailable)";
+                return;
+            }
+            ProfilePublicKey.Data data = pair.get().publicKey().data();
+            Signature signer = Signature.getInstance("SHA256withRSA");
+            signer.initSign(pair.get().privateKey());
+            signer.update(serverId.getBytes(StandardCharsets.UTF_8));
+            byte[] signature = signer.sign();
+
             status = "step 3/3: verifying...";
             JsonObject verify = new JsonObject();
+            Base64.Encoder b64 = Base64.getEncoder();
             verify.addProperty("name", name);
+            verify.addProperty("uuid", profileId.toString().replace("-", ""));
             verify.addProperty("serverId", serverId);
+            verify.addProperty("expiresAt", data.expiresAt().toEpochMilli());
+            verify.addProperty("publicKey", b64.encodeToString(data.key().getEncoded()));
+            verify.addProperty("keySignature", b64.encodeToString(data.keySignature()));
+            verify.addProperty("signature", b64.encodeToString(signature));
             Response result = postRaw("/auth/verify", verify, false);
             if (result == null) {
                 status = "step 3/3 failed: no response";
@@ -263,7 +288,7 @@ public final class NenkoNet {
                 status = "step 3/3 failed: HTTP " + result.status() + " " + result.json();
             }
         } catch (Exception e) {
-            status = "step 2/3 failed (Mojang login): " + e;
+            status = "login failed: " + e;
             NenkoClient.LOGGER.warn("Nenko online: logowanie nie powiodlo sie", e);
         }
     }
