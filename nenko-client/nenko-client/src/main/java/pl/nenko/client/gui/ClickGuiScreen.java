@@ -224,7 +224,11 @@ public class ClickGuiScreen extends Screen {
         }
 
         // profile, edytor HUD, ustawienia klienta
-        int pending = pl.nenko.client.NenkoNet.friends().incoming().size();
+        pl.nenko.client.NenkoNet.FriendsData fd = pl.nenko.client.NenkoNet.friends();
+        int pending = fd.incoming().size();
+        for (pl.nenko.client.NenkoNet.Friend f : fd.friends()) {
+            pending += f.unread();
+        }
         Ui.button(graphics, friendsX(), y, FRIENDS_W, 20,
                 Lang.tr("ui.friends", "Friends") + (pending > 0 ? " (" + pending + ")" : ""),
                 Ui.inRect(mouseX, mouseY, friendsX(), y, FRIENDS_W, 20));

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.authlib.yggdrasil.response.NameAndId;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
@@ -53,7 +54,7 @@ public final class NenkoNet {
             .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
             .withColor(0xFFFFFF);
 
-    public record Friend(String uuid, String name, boolean online) {
+    public record Friend(String uuid, String name, boolean online, int unread) {
     }
 
     public record FriendsData(List<Friend> friends, List<Friend> incoming, List<Friend> outgoing) {
@@ -67,6 +68,9 @@ public final class NenkoNet {
     private static boolean friendsBaseline;
     private static Set<String> prevOnline = Set.of();
     private static Set<String> prevIncoming = Set.of();
+    private static java.util.Map<String, Integer> prevUnread = new java.util.HashMap<>();
+    /** uuid znajomego, z ktorym czat jest teraz otwarty (dla niego nie pokazujemy powiadomien). */
+    private static volatile String chatOpen;
     private static long lastFriends;
 
     private static volatile String status = "waiting...";
@@ -152,7 +156,8 @@ public final class NenkoNet {
             for (JsonElement e : json.getAsJsonArray(key)) {
                 JsonObject o = e.getAsJsonObject();
                 list.add(new Friend(o.get("uuid").getAsString(), o.get("name").getAsString(),
-                        o.has("online") && o.get("online").getAsBoolean()));
+                        o.has("online") && o.get("online").getAsBoolean(),
+                        o.has("unread") ? o.get("unread").getAsInt() : 0));
             }
         }
         return list;
@@ -181,6 +186,12 @@ public final class NenkoNet {
                     Toasts.push(f.name() + " " + Lang.tr("friends.toast.online", "is online"));
                 }
             }
+            for (Friend f : data.friends()) {
+                int before = prevUnread.getOrDefault(f.uuid(), 0);
+                if (f.unread() > before && !f.uuid().equals(chatOpen)) {
+                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.message", "sent you a message"));
+                }
+            }
             for (Friend f : data.incoming()) {
                 if (!prevIncoming.contains(f.uuid())) {
                     Toasts.push(f.name() + " " + Lang.tr("friends.toast.request", "sent you a friend request"));
@@ -188,9 +199,68 @@ public final class NenkoNet {
             }
         }
         friendsBaseline = true;
+        java.util.Map<String, Integer> unread = new java.util.HashMap<>();
+        for (Friend f : data.friends()) {
+            unread.put(f.uuid(), f.unread());
+        }
+        prevUnread = unread;
         prevOnline = nowOnline;
         prevIncoming = nowIncoming;
         friendsData = data;
+    }
+
+    public static void setChatOpen(String uuid) {
+        chatOpen = uuid;
+    }
+
+    /** Wywolanie API w tle; done dostaje JSON odpowiedzi (przy statusie 200) albo null i jest wolane na watku gry. */
+    public static void callJson(String path, JsonObject body, Consumer<JsonObject> done) {
+        Thread thread = new Thread(() -> {
+            Response r = postRaw(path, body, true);
+            JsonObject json = r != null && r.status() == 200 ? r.json() : null;
+            Minecraft.getInstance().execute(() -> done.accept(json));
+        }, "nenko-call");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /**
+     * Dodaje znajomego po nicku: uuid sprawdzamy u Mojanga (gra robi to sama), wiec osoba nie musi miec Nenko Client.
+     * done: "sent", "accepted", "already", "not_found", "self", "offline", "error".
+     */
+    public static void addFriendByName(String name, Consumer<String> done) {
+        Minecraft mc = Minecraft.getInstance();
+        Thread thread = new Thread(() -> {
+            String result;
+            try {
+                Optional<NameAndId> found = mc.services().profileRepository().findProfileByName(name);
+                if (found.isEmpty()) {
+                    result = "not_found";
+                } else {
+                    JsonObject body = new JsonObject();
+                    body.addProperty("name", found.get().name());
+                    body.addProperty("uuid", found.get().id().toString().replace("-", ""));
+                    Response r = postRaw("/friends/add", body, true);
+                    if (r == null) {
+                        result = "offline";
+                    } else if (r.json() != null && r.json().has("result")) {
+                        result = r.json().get("result").getAsString();
+                        lastFriends = 0;
+                    } else if (r.json() != null && r.json().has("error")) {
+                        result = r.json().get("error").getAsString();
+                    } else {
+                        result = "error";
+                    }
+                }
+            } catch (Exception e) {
+                NenkoClient.LOGGER.warn("Nenko online: nie udalo sie sprawdzic nicku", e);
+                result = "error";
+            }
+            final String finalResult = result;
+            mc.execute(() -> done.accept(finalResult));
+        }, "nenko-friends");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     /**
