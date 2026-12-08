@@ -110,7 +110,7 @@ public final class PixelIcons {
         int h = rows.length;
         int ox = x + (size - w) / 2;
         int oy = y + (size - h) / 2;
-        int main = active ? ("rec".equals(name) ? 0xFFE63C3C : 0xFFF2F2F2) : 0xFF8A8A8A;
+        int main = active ? ("resume".equals(name) ? 0xFF4CD964 : "rec".equals(name) ? 0xFFE63C3C : 0xFFF2F2F2) : 0xFF8A8A8A;
         int light = active ? ("rec".equals(name) ? 0xFFFF9090 : 0xFFFFFFFF) : 0xFF9A9A9A;
         for (int pass = 0; pass < 2; pass++) {
             for (int r = 0; r < h; r++) {

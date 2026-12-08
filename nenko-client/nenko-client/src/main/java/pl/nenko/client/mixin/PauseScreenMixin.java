@@ -68,11 +68,11 @@ public abstract class PauseScreenMixin extends Screen {
         Minecraft mc = this.minecraft;
 
         if (!ReplayRecorder.isAvailable()) {
-            this.addRenderableWidget(ReplayPauseUi.make(x, y, "rec", "Replay starts on your next server join", () -> {
+            this.addRenderableWidget(ReplayPauseUi.make(x, y, "resume", "Replay starts on your next server join", () -> {
             }, false));
             x += 22;
         } else if (!ReplayRecorder.isMarked()) {
-            this.addRenderableWidget(ReplayPauseUi.make(x, y, "rec", "Start recording", () -> {
+            this.addRenderableWidget(ReplayPauseUi.make(x, y, "resume", "Start recording", () -> {
                 ReplayRecorder.startRecording();
                 this.rebuildWidgets();
             }, true));
