@@ -6,6 +6,10 @@ on:
       classes:
         description: 'Space separated class names (net.minecraft...)'
         required: true
+      code:
+        description: 'Set to 1 to also print bytecode (javap -c)'
+        required: false
+        default: '0'
 
 jobs:
   inspect:
@@ -25,6 +29,7 @@ jobs:
       - name: javap
         env:
           CLASSES: ${{ github.event.inputs.classes }}
+          CODE: ${{ github.event.inputs.code }}
         run: |
           set -e
           JAR=""
@@ -36,5 +41,5 @@ jobs:
           echo "JAR=$JAR"
           for c in $CLASSES; do
             echo "=================== $c"
-            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); javap -p -cp "$JAR:$AUTH" "$c" || true
+            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
           done
