@@ -47,7 +47,7 @@ public final class Toasts {
                 if (t.shownAt == 0) {
                     t.shownAt = now;
                 }
-                Component line = NenkoNet.badge().append(Component.literal(t.text));
+                Component line = Component.empty().append(NenkoNet.badge()).append(Component.literal(t.text));
                 int w = mc.font.width(line) + 18;
                 long age = now - t.shownAt;
                 // wjazd z prawej na starcie

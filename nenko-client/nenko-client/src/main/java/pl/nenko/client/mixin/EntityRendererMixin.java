@@ -35,7 +35,7 @@ public abstract class EntityRendererMixin {
         // logo Nenko Client przed nickiem graczy, ktorzy tez uzywaja clienta
         if (entity instanceof Player player && cir.getReturnValue() != null
                 && NenkoNet.isNenko(player.getUUID())) {
-            cir.setReturnValue(NenkoNet.badge().append(cir.getReturnValue()));
+            cir.setReturnValue(net.minecraft.network.chat.Component.empty().append(NenkoNet.badge()).append(cir.getReturnValue()));
         }
     }
 }
