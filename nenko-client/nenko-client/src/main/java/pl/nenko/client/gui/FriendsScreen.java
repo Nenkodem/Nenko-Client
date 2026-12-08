@@ -353,6 +353,158 @@ public class FriendsScreen extends Screen {
         drawTabs(graphics, mouseX, mouseY);
 
         if (!NenkoNet.isConnected()) {
+            nickBox.setX(-2000);
+            chatBox.setX(rightX());
+            chatBox.setY(contentBottom() - 20);
+            chatBox.setWidth(Math.max(40, rightW() - sendW() - 32));
+        }
+    }
+
+    private void setTab(int t) {
+        tab = t;
+        nickBox.setFocused(false);
+        chatBox.setFocused(false);
+        if (t == 1) {
+            NenkoNet.setChatOpen(null);
+        } else if (selected != null) {
+            NenkoNet.setChatOpen(selected);
+        }
+        layoutBoxes();
+    }
+
+    private void say(String text, int color) {
+        info = text;
+        infoColor = color;
+    }
+
+    // ---------- akcje ----------
+
+    private void sendRequest() {
+        String name = nickBox.getValue().trim();
+        if (name.isEmpty()) {
+            return;
+        }
+        say(Lang.tr("friends.msg.checking", "Checking..."), Theme.MUTED);
+        NenkoNet.addFriendByName(name, result -> {
+            switch (result) {
+                case "sent" -> say(Lang.tr("friends.msg.sent", "Request sent."), Theme.ACCENT);
+                case "accepted" -> say(Lang.tr("friends.msg.accepted", "You are now friends."), Theme.ACCENT);
+                case "already" -> say(Lang.tr("friends.msg.already", "Already your friend."), Theme.MUTED);
+                case "not_found" -> say(Lang.tr("friends.msg.notfound", "No Minecraft player with that name."), 0xFFFF5555);
+                case "self" -> say(Lang.tr("friends.msg.self", "That is you."), 0xFFFF5555);
+                case "offline" -> say(Lang.tr("friends.msg.offline", "No connection."), 0xFFFF5555);
+                default -> say(Lang.tr("friends.msg.error", "Something went wrong."), 0xFFFF5555);
+            }
+        });
+        nickBox.setValue("");
+    }
+
+    private void act(String path, String uuid) {
+        NenkoNet.friendAction(path, "uuid", uuid, result -> {
+            if ("offline".equals(result) || "error".equals(result)) {
+                say(Lang.tr("friends.msg.error", "Something went wrong."), 0xFFFF5555);
+            }
+        });
+    }
+
+    private void select(String uuid) {
+        selected = uuid;
+        removeArmed = 0;
+        msgs.clear();
+        chatUuid = uuid;
+        lastId = 0;
+        lastPoll = 0;
+        chatScroll = 0;
+        polling = false;
+        pickerOpen = false;
+        NenkoNet.setChatOpen(uuid);
+    }
+
+    private void pollChat() {
+        if (tab != 0 || selected == null || polling) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastPoll < POLL_MS) {
+            return;
+        }
+        lastPoll = now;
+        polling = true;
+        final String uuid = selected;
+        final long after = lastId;
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        body.addProperty("after", after);
+        NenkoNet.callJson("/chat/history", body, json -> {
+            polling = false;
+            if (json == null || !uuid.equals(chatUuid) || !json.has("messages")) {
+                return;
+            }
+            JsonArray arr = json.getAsJsonArray("messages");
+            for (JsonElement e : arr) {
+                JsonObject o = e.getAsJsonObject();
+                long id = o.get("id").getAsLong();
+                if (id > lastId) {
+                    msgs.add(new Msg(id, o.get("mine").getAsBoolean(), o.get("text").getAsString(),
+                            o.has("image") ? o.get("image").getAsLong() : 0));
+                    lastId = id;
+                }
+            }
+        });
+    }
+
+    private void sendMessage() {
+        String text = chatBox.getValue().trim();
+        if (text.isEmpty() || selected == null) {
+            return;
+        }
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", selected);
+        body.addProperty("text", text);
+        NenkoNet.callJson("/chat/send", body, json -> {
+            if (json == null) {
+                say(Lang.tr("friends.msg.sendfail", "Message not sent."), 0xFFFF5555);
+            } else {
+                lastPoll = 0;
+                chatScroll = 0;
+            }
+        });
+        chatBox.setValue("");
+    }
+
+    private void openPicker() {
+        shots = ChatImages.latestScreenshots(8);
+        pickerOpen = true;
+        chatBox.setFocused(false);
+    }
+
+    private void sendShot(Path file) {
+        pickerOpen = false;
+        if (selected == null) {
+            return;
+        }
+        say(Lang.tr("friends.msg.sending", "Sending..."), Theme.MUTED);
+        ChatImages.send(file, selected, ok -> {
+            if (ok) {
+                say("", Theme.MUTED);
+                lastPoll = 0;
+                chatScroll = 0;
+            } else {
+                say(Lang.tr("friends.msg.imgfail", "Screenshot not sent."), 0xFFFF5555);
+            }
+        });
+    }
+
+    // ---------- rysowanie ----------
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
+        Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
+        Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
+        drawTabs(graphics, mouseX, mouseY);
+
+        if (!NenkoNet.isConnected()) {
             Ui.centeredText(graphics, Lang.tr("friends.notconnected", "Not connected to Nenko servers."),
                     this.width / 2, this.height / 2 - 10, 1.0f, Theme.TEXT);
             Ui.centeredText(graphics, Lang.tr("friends.notconnected2",

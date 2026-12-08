@@ -6,7 +6,7 @@ public final class ClientSettings {
     public static boolean menuAnimations = true;
 
     /** Funkcje online (logo nad nickiem innych graczy z clientem, znajomi): wysylaja Twoj nick do serwera Nenko. */
-    public static boolean onlineFeatures = true;
+    public static final boolean onlineFeatures = true;
 
     private ClientSettings() {
     }

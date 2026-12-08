@@ -189,6 +189,14 @@ public final class ReplayPlayer {
                 protected void initChannel(Channel channel) {
                     Connection.configureInMemoryPipeline(channel.pipeline(), PacketFlow.CLIENTBOUND);
                     c.configurePacketHandler(channel.pipeline());
+                    // odpowiedzi klienta (np. Fabric API) nie ida nigdzie: polykamy wszystko, w tym zadania zmiany protokolu
+                    channel.pipeline().addLast("nenko_sink", new io.netty.channel.ChannelOutboundHandlerAdapter() {
+                        @Override
+                        public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) {
+                            io.netty.util.ReferenceCountUtil.release(msg);
+                            promise.setSuccess();
+                        }
+                    });
                 }
             });
             connection = c;
