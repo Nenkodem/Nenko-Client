@@ -29,7 +29,7 @@ public class ReplayModule extends Module {
 
         start = addSetting(new ChoiceSetting("start", "Start recording",
                 new int[]{0, 1}, new String[]{"Manually", "On join"}, 0));
-        leave = addSetting(new ChoiceSetting("leave", "When it ends",
+        leave = addSetting(new ChoiceSetting("leavemode", "When it ends",
                 new int[]{0, 1, 2}, new String[]{"Ask", "Save", "Discard"}, 0));
 
         recordKeyOn = addSetting(new BoolSetting("recordkeyon", "Start/stop key", false));
