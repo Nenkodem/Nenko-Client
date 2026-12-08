@@ -271,6 +271,7 @@ public final class ReplayPlayer {
                 return;
             }
             drainOutbound();
+            logProgress();
             if (!inPlayPhase()) {
                 // faza konfiguracji: podajemy pakiety az klient przejdzie do gry
                 connection.tick();
@@ -281,7 +282,7 @@ public final class ReplayPlayer {
                 return;
             }
             // przewijanie do poczatku klipu (w porcjach, zeby gra nie zamarzala)
-            long deadline = System.nanoTime() + 30_000_000L;
+            long deadline = System.nanoTime() + 42_000_000L;
             if (clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart) {
                 while (index < frames.size() && frames.get(index).time() < clipStart && System.nanoTime() < deadline) {
                     feed(frames.get(index++));
@@ -308,6 +309,50 @@ public final class ReplayPlayer {
             cleanup();
             Toasts.push("Replay stopped: error");
         }
+    }
+
+    private static long lastLog;
+
+    private static void logProgress() {
+        long now = System.currentTimeMillis();
+        if (now - lastLog > 5000) {
+            lastLog = now;
+            NenkoClient.LOGGER.info("Replay: {} (frame {}/{})", status(), index, frames.size());
+        }
+    }
+
+    /** Krotki opis tego, co robi odtwarzacz (do ekranu ladowania i logu). */
+    public static String status() {
+        if (!playing || connection == null) {
+            return "";
+        }
+        if (!inPlayPhase()) {
+            return "Replay: loading world data";
+        }
+        boolean preparing = clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart;
+        if (preparing) {
+            return "Replay: preparing " + Math.round(100.0 * index / Math.max(1, frames.size())) + "%";
+        }
+        if (Minecraft.getInstance().player == null) {
+            return "Replay: waiting for terrain";
+        }
+        return "Replay: playing";
+    }
+
+    /** Nakladka na dowolny ekran (np. ekran ladowania swiata), zeby bylo widac, ze odtwarzacz pracuje. */
+    public static void renderStatus(GuiGraphics g) {
+        if (!playing && !loading) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        String text = loading ? "Replay: reading file" : status();
+        if (text.isEmpty() || "Replay: playing".equals(text)) {
+            return;
+        }
+        int w = mc.font.width(text) + 16;
+        int x = (g.guiWidth() - w) / 2;
+        g.fill(x, 6, x + w, 22, 0xCC0B0F0D);
+        g.drawString(mc.font, text, x + 8, 10, 0xFFFFFFFF);
     }
 
     private static void applyCamera(Minecraft mc) {

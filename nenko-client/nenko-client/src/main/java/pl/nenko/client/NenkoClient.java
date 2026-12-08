@@ -63,6 +63,8 @@ public class NenkoClient implements ClientModInitializer {
                 new KeyMapping("key.nenkoclient.replay_mark", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
+                    (s, graphics, mouseX, mouseY, tickDelta) -> pl.nenko.client.replay.ReplayPlayer.renderStatus(graphics));
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
                     || screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
