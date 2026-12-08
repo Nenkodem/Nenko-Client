@@ -98,6 +98,7 @@ public class NenkoClient implements ClientModInitializer {
                     }
                     MODULES.renderHud(graphics);
                     Toasts.render(graphics);
+                    pl.nenko.client.replay.ReplayRecorder.renderHud(graphics);
                 });
 
         LOGGER.info("Nenko Client zaladowany!");

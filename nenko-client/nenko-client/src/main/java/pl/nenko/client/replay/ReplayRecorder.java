@@ -48,10 +48,15 @@ public final class ReplayRecorder {
     private static String address = "";
     /** Poczatek nagrywanego klipu (ms od poczatku sesji); null = nagrywanie nie zostalo wystartowane. */
     private static Long mark;
+    private static boolean paused;
+    private static long pauseStart;
+    private static final java.util.List<Long> PAUSES = new java.util.ArrayList<>();
+    /** Postep zapisu klipu 0..1 (-1 = nic sie nie zapisuje), pokazywany w rogu ekranu. */
+    private static volatile float saveProgress = -1f;
     private static final AtomicInteger PENDING_COUNTER = new AtomicInteger();
 
     /** Zakonczone nagranie czekajace na decyzje (zapisz / usun). */
-    public record Pending(Path file, long start, long end, String address, String name) {
+    public record Pending(Path file, long start, long end, String address, String name, long[] pauses) {
     }
 
     private static volatile Pending pending;
@@ -88,6 +93,7 @@ public final class ReplayRecorder {
                 active = connection;
                 startNanos = System.nanoTime();
                 address = connection.getLoggableAddress(false);
+                resetRecording();
                 mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
                 Toasts.push(mark != null ? "Replay recording started" : "Replay is ready (press the record key to start)");
             } catch (IOException e) {
@@ -140,54 +146,152 @@ public final class ReplayRecorder {
             }
             long end = (System.nanoTime() - startNanos) / 1_000_000L;
             Long start = mark;
+            long[] pauses = takePauses(end);
             closeLocked(start == null);
             if (start != null && sessionFile != null) {
                 try {
                     Path target = dir().resolve("replay-pending-" + PENDING_COUNTER.incrementAndGet() + ".tmp");
                     Files.move(sessionFile, target, StandardCopyOption.REPLACE_EXISTING);
-                    done = new Pending(target, start, end, address, defaultName());
+                    done = new Pending(target, start, end, address, defaultName(), pauses);
                 } catch (IOException e) {
                     NenkoClient.LOGGER.warn("Replay: nie udalo sie zachowac nagrania", e);
                 }
             }
-            mark = null;
+            resetRecording();
         }
         if (done != null) {
             dispatch(done);
         }
+    }
+
+    private static void resetRecording() {
+        mark = null;
+        paused = false;
+        PAUSES.clear();
+    }
+
+    /** Zamyka ewentualna otwarta pauze i zwraca przedzialy pauz (start, koniec, start, koniec...). */
+    private static long[] takePauses(long now) {
+        if (paused) {
+            PAUSES.add(pauseStart);
+            PAUSES.add(now);
+        }
+        long[] arr = new long[PAUSES.size()];
+        for (int i = 0; i < arr.length; i++) {
+            arr[i] = PAUSES.get(i);
+        }
+        return arr;
     }
 
     private static String defaultName() {
         return "replay-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
     }
 
-    /** Klawisz start/stop nagrywania: pierwszy start znacznika, drugi konczy i pyta/zapisuje (wg ustawien). */
-    public static void toggleRecording() {
+    private static long nowMs() {
+        return (System.nanoTime() - startNanos) / 1_000_000L;
+    }
+
+    /** Czy jest sesja, w ktorej mozna nagrywac (modul wlaczony przed wejsciem na serwer). */
+    public static boolean isAvailable() {
+        synchronized (LOCK) {
+            return active != null && out != null;
+        }
+    }
+
+    public static boolean isPaused() {
+        synchronized (LOCK) {
+            return active != null && mark != null && paused;
+        }
+    }
+
+    /** Dlugosc nagrania w ms bez przerw (0, jesli nie nagrywa). */
+    public static long recordedMs() {
+        synchronized (LOCK) {
+            if (active == null || mark == null) {
+                return 0;
+            }
+            long end = paused ? pauseStart : nowMs();
+            long skipped = 0;
+            for (int i = 0; i + 1 < PAUSES.size(); i += 2) {
+                skipped += PAUSES.get(i + 1) - PAUSES.get(i);
+            }
+            return Math.max(0, end - mark - skipped);
+        }
+    }
+
+    public static void startRecording() {
+        synchronized (LOCK) {
+            if (active == null || out == null || mark != null) {
+                return;
+            }
+            mark = nowMs();
+            paused = false;
+            PAUSES.clear();
+        }
+        Toasts.push("Replay recording started");
+    }
+
+    /** Wstrzymuje / wznawia nagrywanie (przerwa nie wchodzi do klipu). */
+    public static void togglePause() {
+        synchronized (LOCK) {
+            if (active == null || mark == null) {
+                return;
+            }
+            if (paused) {
+                PAUSES.add(pauseStart);
+                PAUSES.add(nowMs());
+                paused = false;
+            } else {
+                paused = true;
+                pauseStart = nowMs();
+            }
+        }
+        Toasts.push(isPaused() ? "Replay recording paused" : "Replay recording resumed");
+    }
+
+    /** Konczy nagranie; pyta o zapis albo zapisuje/usuwa wg ustawienia. */
+    public static void finishRecording() {
         Pending done = null;
         synchronized (LOCK) {
-            if (active == null || out == null) {
-                Toasts.push("Replay: not recording (join a server with the module on)");
+            if (active == null || out == null || mark == null) {
                 return;
             }
-            long now = (System.nanoTime() - startNanos) / 1_000_000L;
-            if (mark == null) {
-                mark = now;
-                Toasts.push("Replay recording started");
-                return;
-            }
+            long now = nowMs();
             try {
                 out.flush();
                 Path target = dir().resolve("replay-pending-" + PENDING_COUNTER.incrementAndGet() + ".tmp");
                 Files.copy(sessionFile, target, StandardCopyOption.REPLACE_EXISTING);
-                done = new Pending(target, mark, now, address, defaultName());
+                done = new Pending(target, mark, now, address, defaultName(), takePauses(now));
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie udalo sie skopiowac sesji", e);
                 Toasts.push("Replay: saving failed");
             }
-            mark = null;
+            resetRecording();
         }
         if (done != null) {
             dispatch(done);
+        }
+    }
+
+    /** Porzuca biezace nagranie bez zapisu (sesja zostaje, mozna zaczac od nowa). */
+    public static void deleteRecording() {
+        synchronized (LOCK) {
+            if (active == null || mark == null) {
+                return;
+            }
+            resetRecording();
+        }
+        Toasts.push("Replay recording deleted");
+    }
+
+    /** Klawisz: start, a przy kolejnym nacisnieciu koniec nagrania. */
+    public static void toggleRecording() {
+        if (!isAvailable()) {
+            Toasts.push("Replay: not recording (join a server with the module on)");
+        } else if (isMarked()) {
+            finishRecording();
+        } else {
+            startRecording();
         }
     }
 
@@ -216,6 +320,38 @@ public final class ReplayRecorder {
             Files.deleteIfExists(file);
         } catch (IOException ignored) {
             // brak
+        }
+    }
+
+    /** Wskaznik w rogu: czas nagrywania (REC / PAUSED) i postep zapisu klipu. */
+    public static void renderHud(net.minecraft.client.gui.GuiGraphics graphics) {
+        Minecraft mc = Minecraft.getInstance();
+        String text = null;
+        int color = 0xFFFF5555;
+        if (isMarked()) {
+            long sec = recordedMs() / 1000;
+            text = (isPaused() ? "PAUSED " : "REC ") + String.format("%d:%02d", sec / 60, sec % 60);
+            color = isPaused() ? 0xFFFFC832 : 0xFFFF5555;
+        }
+        float progress = saveProgress;
+        if (text == null && progress < 0) {
+            return;
+        }
+        int y = 4;
+        int cx = graphics.guiWidth() / 2;
+        if (text != null) {
+            int w = mc.font.width(text) + 22;
+            graphics.fill(cx - w / 2, y, cx + w / 2, y + 14, 0xAA0B0F0D);
+            graphics.fill(cx - w / 2 + 6, y + 4, cx - w / 2 + 12, y + 10, color);
+            graphics.drawString(mc.font, text, cx - w / 2 + 16, y + 3, 0xFFFFFFFF);
+            y += 16;
+        }
+        if (progress >= 0) {
+            String t = "Saving replay " + Math.round(progress * 100) + "%";
+            int w = mc.font.width(t) + 12;
+            graphics.fill(cx - w / 2, y, cx + w / 2, y + 14, 0xAA0B0F0D);
+            graphics.fill(cx - w / 2, y + 12, cx - w / 2 + Math.round(w * progress), y + 14, 0xFF2ECC71);
+            graphics.drawString(mc.font, t, cx - w / 2 + 6, y + 3, 0xFFFFFFFF);
         }
     }
 
@@ -274,21 +410,35 @@ public final class ReplayRecorder {
                  InputStream in = Files.newInputStream(p.file())) {
                 DataOutputStream header = new DataOutputStream(file);
                 header.writeBytes("NRPL");
-                header.writeInt(1);
+                header.writeInt(2);
                 header.writeUTF(Minecraft.getInstance().getLaunchedVersion());
                 header.writeUTF(p.address());
                 header.writeLong(p.start());
                 header.writeLong(p.end());
                 header.writeLong(System.currentTimeMillis());
+                header.writeInt(p.pauses().length);
+                for (long v : p.pauses()) {
+                    header.writeLong(v);
+                }
                 header.flush();
+                long total = Math.max(1, Files.size(p.file()));
+                long done = 0;
+                saveProgress = 0f;
                 try (GZIPOutputStream gz = new GZIPOutputStream(file, 1 << 16)) {
-                    in.transferTo(gz);
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        gz.write(buf, 0, n);
+                        done += n;
+                        saveProgress = Math.min(1f, (float) done / total);
+                    }
                 }
                 Minecraft.getInstance().execute(() -> Toasts.push("Clip saved: " + fileName));
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: zapis klipu nie powiodl sie", e);
                 Minecraft.getInstance().execute(() -> Toasts.push("Replay: saving failed"));
             } finally {
+                saveProgress = -1f;
                 deleteQuietly(p.file());
             }
         }, "nenko-replay-save");
@@ -346,6 +496,6 @@ public final class ReplayRecorder {
             addr = address;
         }
         final long clipStart = Math.max(0, durationMs - seconds * 1000L);
-        writeClip(new Pending(snapshot, clipStart, durationMs, addr, defaultName()), defaultName());
+        writeClip(new Pending(snapshot, clipStart, durationMs, addr, defaultName(), new long[0]), defaultName());
     }
 }

@@ -15,7 +15,8 @@
     "ChatAccessor",
     "ChatComponentMixin",
     "ChatScreenMixin",
-    "ConnectionRecordMixin"
+    "ConnectionRecordMixin",
+    "PauseScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
