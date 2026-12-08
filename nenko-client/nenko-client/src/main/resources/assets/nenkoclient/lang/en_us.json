@@ -5,5 +5,6 @@
   "key.nenkoclient.waypoints": "Waypoints menu",
   "key.nenkoclient.waypoint_add": "Add waypoint here",
   "key.nenkoclient.replay_save": "Save replay clip",
+  "key.nenkoclient.replay_mark": "Start/stop replay recording",
   "key.category.nenkoclient.main": "Nenko Client"
 }

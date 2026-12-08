@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Toasts;
+import pl.nenko.client.gui.SaveReplayScreen;
 import pl.nenko.client.module.impl.ReplayModule;
 
 import java.io.BufferedOutputStream;
@@ -22,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.time.format.DateTimeFormatter;
 import java.util.zip.GZIPOutputStream;
 
@@ -34,7 +36,8 @@ import java.util.zip.GZIPOutputStream;
  *
  * Format klipu (.nrpl): "NRPL", int wersja, UTF wersja gry, UTF adres serwera, long start klipu (ms od poczatku sesji),
  * long dlugosc sesji (ms), long czas utworzenia (epoch ms), potem GZIP z ramkami:
- * byte faza ('C' konfiguracja, 'P' gra), int czas (ms od poczatku), int dlugosc, bajty pakietu (id + tresc).
+ * byte faza ('C' konfiguracja, 'P' gra, 'L' pozycja lokalnego gracza), int czas (ms od poczatku), int dlugosc, bajty
+ * (pakiet: id + tresc; 'L': x, y, z (double), yaw, pitch (float), byte sneak).
  */
 public final class ReplayRecorder {
     private static final Object LOCK = new Object();
@@ -43,6 +46,15 @@ public final class ReplayRecorder {
     private static Path sessionFile;
     private static long startNanos;
     private static String address = "";
+    /** Poczatek nagrywanego klipu (ms od poczatku sesji); null = nagrywanie nie zostalo wystartowane. */
+    private static Long mark;
+    private static final AtomicInteger PENDING_COUNTER = new AtomicInteger();
+
+    /** Zakonczone nagranie czekajace na decyzje (zapisz / usun). */
+    public record Pending(Path file, long start, long end, String address, String name) {
+    }
+
+    private static volatile Pending pending;
 
     private ReplayRecorder() {
     }
@@ -76,7 +88,8 @@ public final class ReplayRecorder {
                 active = connection;
                 startNanos = System.nanoTime();
                 address = connection.getLoggableAddress(false);
-                Toasts.push("Replay recording started");
+                mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
+                Toasts.push(mark != null ? "Replay recording started" : "Replay is ready (press the record key to start)");
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie mozna zaczac nagrywania", e);
                 active = null;
@@ -120,11 +133,167 @@ public final class ReplayRecorder {
     }
 
     public static void onClosed(Connection connection) {
+        Pending done = null;
         synchronized (LOCK) {
-            if (connection == active) {
-                closeLocked(true);
+            if (connection != active) {
+                return;
+            }
+            long end = (System.nanoTime() - startNanos) / 1_000_000L;
+            Long start = mark;
+            closeLocked(start == null);
+            if (start != null && sessionFile != null) {
+                try {
+                    Path target = dir().resolve("replay-pending-" + PENDING_COUNTER.incrementAndGet() + ".tmp");
+                    Files.move(sessionFile, target, StandardCopyOption.REPLACE_EXISTING);
+                    done = new Pending(target, start, end, address, defaultName());
+                } catch (IOException e) {
+                    NenkoClient.LOGGER.warn("Replay: nie udalo sie zachowac nagrania", e);
+                }
+            }
+            mark = null;
+        }
+        if (done != null) {
+            dispatch(done);
+        }
+    }
+
+    private static String defaultName() {
+        return "replay-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+    }
+
+    /** Klawisz start/stop nagrywania: pierwszy start znacznika, drugi konczy i pyta/zapisuje (wg ustawien). */
+    public static void toggleRecording() {
+        Pending done = null;
+        synchronized (LOCK) {
+            if (active == null || out == null) {
+                Toasts.push("Replay: not recording (join a server with the module on)");
+                return;
+            }
+            long now = (System.nanoTime() - startNanos) / 1_000_000L;
+            if (mark == null) {
+                mark = now;
+                Toasts.push("Replay recording started");
+                return;
+            }
+            try {
+                out.flush();
+                Path target = dir().resolve("replay-pending-" + PENDING_COUNTER.incrementAndGet() + ".tmp");
+                Files.copy(sessionFile, target, StandardCopyOption.REPLACE_EXISTING);
+                done = new Pending(target, mark, now, address, defaultName());
+            } catch (IOException e) {
+                NenkoClient.LOGGER.warn("Replay: nie udalo sie skopiowac sesji", e);
+                Toasts.push("Replay: saving failed");
+            }
+            mark = null;
+        }
+        if (done != null) {
+            dispatch(done);
+        }
+    }
+
+    public static boolean isMarked() {
+        synchronized (LOCK) {
+            return active != null && mark != null;
+        }
+    }
+
+    private static void dispatch(Pending p) {
+        switch (ReplayModule.leaveMode()) {
+            case 1 -> writeClip(p, p.name());
+            case 2 -> deleteQuietly(p.file());
+            default -> {
+                Pending old = pending;
+                pending = p;
+                if (old != null) {
+                    writeClip(old, old.name());
+                }
             }
         }
+    }
+
+    private static void deleteQuietly(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException ignored) {
+            // brak
+        }
+    }
+
+    /** Wolane co tick klienta: pokazuje ekran zapisu i dopisuje pozycje lokalnego gracza. */
+    public static void tick(Minecraft mc) {
+        Pending p = pending;
+        if (p != null && !(mc.screen instanceof SaveReplayScreen)
+                && ((mc.level == null && mc.screen != null) || (mc.level != null && mc.screen == null))) {
+            mc.setScreen(new SaveReplayScreen(p, mc.screen));
+        }
+        if (active != null && mc.player != null && mc.level != null) {
+            synchronized (LOCK) {
+                if (active == null || out == null) {
+                    return;
+                }
+                try {
+                    out.writeByte('L');
+                    out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
+                    out.writeInt(33);
+                    out.writeDouble(mc.player.getX());
+                    out.writeDouble(mc.player.getY());
+                    out.writeDouble(mc.player.getZ());
+                    out.writeFloat(mc.player.getYRot());
+                    out.writeFloat(mc.player.getXRot());
+                    out.writeByte(mc.player.isShiftKeyDown() ? 1 : 0);
+                } catch (IOException ignored) {
+                    // brak
+                }
+            }
+        }
+    }
+
+    /** Ekran zapisu zakonczyl sie: save = true zapisuje pod nazwa name, false usuwa nagranie. */
+    public static void resolvePending(Pending p, boolean save, String name) {
+        if (pending == p) {
+            pending = null;
+        }
+        if (save) {
+            writeClip(p, name);
+        } else {
+            deleteQuietly(p.file());
+        }
+    }
+
+    private static String cleanName(String name) {
+        String n = name.trim().replaceAll("[^A-Za-z0-9 _.-]", "_");
+        return n.isEmpty() ? defaultName() : n;
+    }
+
+    /** Pakuje nagranie (naglowek + GZIP ramek) do clips/<name>.nrpl i usuwa plik tymczasowy; dziala w tle. */
+    private static void writeClip(Pending p, String name) {
+        Thread thread = new Thread(() -> {
+            String fileName = cleanName(name) + ".nrpl";
+            Path target = dir().resolve("clips").resolve(fileName);
+            try (OutputStream file = new BufferedOutputStream(Files.newOutputStream(target));
+                 InputStream in = Files.newInputStream(p.file())) {
+                DataOutputStream header = new DataOutputStream(file);
+                header.writeBytes("NRPL");
+                header.writeInt(1);
+                header.writeUTF(Minecraft.getInstance().getLaunchedVersion());
+                header.writeUTF(p.address());
+                header.writeLong(p.start());
+                header.writeLong(p.end());
+                header.writeLong(System.currentTimeMillis());
+                header.flush();
+                try (GZIPOutputStream gz = new GZIPOutputStream(file, 1 << 16)) {
+                    in.transferTo(gz);
+                }
+                Minecraft.getInstance().execute(() -> Toasts.push("Clip saved: " + fileName));
+            } catch (IOException e) {
+                NenkoClient.LOGGER.warn("Replay: zapis klipu nie powiodl sie", e);
+                Minecraft.getInstance().execute(() -> Toasts.push("Replay: saving failed"));
+            } finally {
+                deleteQuietly(p.file());
+            }
+        }, "nenko-replay-save");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public static void stop() {
@@ -166,7 +335,7 @@ public final class ReplayRecorder {
             }
             try {
                 out.flush();
-                snapshot = dir().resolve("replay-snapshot.tmp");
+                snapshot = dir().resolve("replay-pending-" + PENDING_COUNTER.incrementAndGet() + ".tmp");
                 Files.copy(sessionFile, snapshot, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie udalo sie skopiowac sesji", e);
@@ -177,36 +346,6 @@ public final class ReplayRecorder {
             addr = address;
         }
         final long clipStart = Math.max(0, durationMs - seconds * 1000L);
-        Thread thread = new Thread(() -> {
-            String name = "clip-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".nrpl";
-            Path target = dir().resolve("clips").resolve(name);
-            try (OutputStream file = new BufferedOutputStream(Files.newOutputStream(target));
-                 InputStream in = Files.newInputStream(snapshot)) {
-                DataOutputStream header = new DataOutputStream(file);
-                header.writeBytes("NRPL");
-                header.writeInt(1);
-                header.writeUTF(Minecraft.getInstance().getLaunchedVersion());
-                header.writeUTF(addr);
-                header.writeLong(clipStart);
-                header.writeLong(durationMs);
-                header.writeLong(System.currentTimeMillis());
-                header.flush();
-                try (GZIPOutputStream gz = new GZIPOutputStream(file, 1 << 16)) {
-                    in.transferTo(gz);
-                }
-                Minecraft.getInstance().execute(() -> Toasts.push("Clip saved: " + name));
-            } catch (IOException e) {
-                NenkoClient.LOGGER.warn("Replay: zapis klipu nie powiodl sie", e);
-                Minecraft.getInstance().execute(() -> Toasts.push("Replay: saving failed"));
-            } finally {
-                try {
-                    Files.deleteIfExists(snapshot);
-                } catch (IOException ignored) {
-                    // brak
-                }
-            }
-        }, "nenko-replay-save");
-        thread.setDaemon(true);
-        thread.start();
+        writeClip(new Pending(snapshot, clipStart, durationMs, addr, defaultName()), defaultName());
     }
 }
