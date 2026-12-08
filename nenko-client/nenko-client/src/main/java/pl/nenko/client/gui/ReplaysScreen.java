@@ -160,13 +160,15 @@ public class ReplaysScreen extends Screen {
                     + "  |  " + String.format("%.1f MB", c.size() / 1048576.0)
                     + "  |  " + fmt.format(new Date(c.modified()))
                     + (c.server().isEmpty() ? "" : "  |  " + c.server());
-            while (info.length() > 1 && this.font.width(info) > w - 60) {
+            while (info.length() > 1 && this.font.width(info) > w - 112) {
                 info = info.substring(0, info.length() - 1);
             }
             graphics.drawString(this.font, info, x + 8, y + 17, Theme.MUTED);
             boolean isArmed = armed == i && System.currentTimeMillis() - armedAt < 3000;
             Ui.button(graphics, x + w - 46, y + 5, 40, 20, isArmed ? Lang.tr("friends.sure", "Sure?") : "x",
                     Ui.inRect(mouseX, mouseY, x + w - 46, y + 5, 40, 20));
+            Ui.button(graphics, x + w - 96, y + 5, 46, 20, Lang.tr("replay.play", "Play"),
+                    Ui.inRect(mouseX, mouseY, x + w - 96, y + 5, 46, 20));
         }
         graphics.disableScissor();
     }
@@ -190,6 +192,10 @@ public class ReplaysScreen extends Screen {
                     int y = listTop() + i * (ROW_H + 2) - scroll;
                     int x = px() + PAD;
                     int w = W - PAD * 2;
+                    if (Ui.inRect(mx, my, x + w - 96, y + 5, 46, 20)) {
+                        pl.nenko.client.replay.ReplayPlayer.start(clips.get(i).path());
+                        return true;
+                    }
                     if (Ui.inRect(mx, my, x + w - 46, y + 5, 40, 20)) {
                         if (armed == i && System.currentTimeMillis() - armedAt < 3000) {
                             try {

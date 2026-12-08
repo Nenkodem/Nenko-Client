@@ -63,7 +63,8 @@ public class NenkoClient implements ClientModInitializer {
                 new KeyMapping("key.nenkoclient.replay_mark", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
+                    || screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                         (s, graphics, mouseX, mouseY, tickDelta) -> pl.nenko.client.replay.ReplayPauseUi.draw(graphics));
             }
@@ -80,6 +81,7 @@ public class NenkoClient implements ClientModInitializer {
             }
             NenkoNet.tick(client);
             pl.nenko.client.replay.ReplayRecorder.tick(client);
+            pl.nenko.client.replay.ReplayPlayer.tick(client);
             if (client.player != null) {
                 MODULES.tick();
             }
@@ -106,6 +108,7 @@ public class NenkoClient implements ClientModInitializer {
                     MODULES.renderHud(graphics);
                     Toasts.render(graphics);
                     pl.nenko.client.replay.ReplayRecorder.renderHud(graphics);
+                    pl.nenko.client.replay.ReplayPlayer.renderHud(graphics);
                 });
 
         LOGGER.info("Nenko Client zaladowany!");

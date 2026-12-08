@@ -79,7 +79,7 @@ public final class ReplayRecorder {
         if (info.flow() != PacketFlow.CLIENTBOUND || info.id() != ConnectionProtocol.CONFIGURATION) {
             return;
         }
-        if (!ReplayModule.active()) {
+        if (!ReplayModule.active() || ReplayPlayer.owns(connection)) {
             return;
         }
         synchronized (LOCK) {

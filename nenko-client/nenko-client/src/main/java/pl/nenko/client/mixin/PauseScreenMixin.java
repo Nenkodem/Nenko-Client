@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.gui.ReplaysScreen;
 import pl.nenko.client.module.impl.ReplayModule;
 import pl.nenko.client.replay.ReplayPauseUi;
+import pl.nenko.client.replay.ReplayPlayer;
 import pl.nenko.client.replay.ReplayRecorder;
 
 /**
@@ -27,7 +28,33 @@ public abstract class PauseScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void nenko$replayButtons(CallbackInfo ci) {
         ReplayPauseUi.clear();
-        if (!ReplayModule.active() || this.minecraft == null || this.minecraft.level == null) {
+        if (this.minecraft == null || this.minecraft.level == null) {
+            return;
+        }
+        if (ReplayPlayer.isPlaying()) {
+            Button first = null;
+            for (var child : this.children()) {
+                if (child instanceof Button b && (first == null || b.getY() < first.getY())) {
+                    first = b;
+                }
+            }
+            int px = first != null ? first.getX() + first.getWidth() + 4 : this.width / 2 + 106;
+            int py = first != null ? first.getY() : this.height / 4 + 24;
+            this.addRenderableWidget(ReplayPauseUi.make(px, py, ReplayPlayer.isPaused() ? "resume" : "pause",
+                    ReplayPlayer.isPaused() ? "Resume replay" : "Pause replay", () -> {
+                        ReplayPlayer.togglePause();
+                        this.rebuildWidgets();
+                    }, true));
+            this.addRenderableWidget(ReplayPauseUi.make(px + 22, py, "slow", "Slower", ReplayPlayer::slower, true));
+            this.addRenderableWidget(ReplayPauseUi.make(px + 44, py, "fast", "Faster", ReplayPlayer::faster, true));
+            this.addRenderableWidget(ReplayPauseUi.make(px + 66, py, "cam",
+                    ReplayPlayer.hasPositions() ? "Camera: first person / free" : "Camera: free only (older recording)",
+                    () -> {
+                        ReplayPlayer.toggleCamera();
+                    }, ReplayPlayer.hasPositions()));
+            return;
+        }
+        if (!ReplayModule.active()) {
             return;
         }
         Button anchor = null;

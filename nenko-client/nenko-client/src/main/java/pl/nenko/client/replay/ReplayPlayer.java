@@ -1,0 +1,377 @@
+package pl.nenko.client.replay;
+
+import io.netty.buffer.Unpooled;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import com.mojang.authlib.GameProfile;
+import pl.nenko.client.NenkoClient;
+import pl.nenko.client.Toasts;
+
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Odtwarzacz nagran .nrpl: udaje serwer, podajac zapisane pakiety do prawdziwego klienta przez sztuczne polaczenie
+ * (EmbeddedChannel). Najpierw szybko przewija do poczatku klipu (buduje stan swiata), potem gra w czasie rzeczywistym.
+ * Pakiety, ktore klient wysylalby do serwera, sa odrzucane.
+ */
+public final class ReplayPlayer {
+    private record Frame(char phase, int time, byte[] data) {
+    }
+
+    private static final float[] SPEEDS = {0.25f, 0.5f, 1f, 2f, 4f};
+
+    private static boolean loading;
+    private static boolean playing;
+    private static Connection connection;
+    private static EmbeddedChannel channel;
+    private static List<Frame> frames = new ArrayList<>();
+    private static int index;
+    private static long clipStart;
+    private static long clipEnd;
+    private static long[] pauses = new long[0];
+    private static double clock;
+    private static boolean paused;
+    private static int speedIndex = 2;
+    private static boolean firstPerson;
+    private static boolean hasPositions;
+    private static boolean modeApplied;
+    private static double[] pos = new double[5];
+    private static boolean sawLevel;
+
+    private ReplayPlayer() {
+    }
+
+    public static boolean isPlaying() {
+        return playing;
+    }
+
+    public static boolean isLoading() {
+        return loading;
+    }
+
+    public static boolean owns(Connection c) {
+        return c != null && c == connection;
+    }
+
+    public static boolean isPaused() {
+        return paused;
+    }
+
+    public static float speed() {
+        return SPEEDS[speedIndex];
+    }
+
+    public static boolean isFirstPerson() {
+        return firstPerson;
+    }
+
+    public static boolean hasPositions() {
+        return hasPositions;
+    }
+
+    // ---------- start ----------
+
+    /** Wczytuje plik w tle i startuje odtwarzanie. Dziala tylko poza swiatem (np. z menu glownego). */
+    public static void start(Path file) {
+        Minecraft mc = Minecraft.getInstance();
+        if (playing || loading) {
+            return;
+        }
+        if (mc.level != null) {
+            Toasts.push("Leave the world to watch a replay");
+            return;
+        }
+        loading = true;
+        mc.setScreen(new GenericMessageScreen(Component.literal("Loading replay...")));
+        Thread thread = new Thread(() -> {
+            try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
+                byte[] magic = new byte[4];
+                in.readFully(magic);
+                int version = in.readInt();
+                in.readUTF();
+                in.readUTF();
+                long start = in.readLong();
+                long end = in.readLong();
+                in.readLong();
+                long[] pz = new long[0];
+                if (version >= 2) {
+                    int n = in.readInt();
+                    pz = new long[n];
+                    for (int i = 0; i < n; i++) {
+                        pz[i] = in.readLong();
+                    }
+                }
+                List<Frame> list = new ArrayList<>();
+                boolean pos = false;
+                try (DataInputStream gz = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in, 1 << 16)))) {
+                    while (true) {
+                        int ph = gz.read();
+                        if (ph < 0) {
+                            break;
+                        }
+                        int t = gz.readInt();
+                        int len = gz.readInt();
+                        byte[] data = new byte[len];
+                        gz.readFully(data);
+                        list.add(new Frame((char) ph, t, data));
+                        if (ph == 'L') {
+                            pos = true;
+                        }
+                    }
+                } catch (java.io.EOFException ignored) {
+                    // koniec pliku
+                }
+                final long[] pauseData = pz;
+                final boolean hasPos = pos;
+                mc.execute(() -> begin(list, start, end, pauseData, hasPos));
+            } catch (IOException e) {
+                NenkoClient.LOGGER.warn("Replay: nie mozna wczytac nagrania", e);
+                mc.execute(() -> {
+                    loading = false;
+                    Toasts.push("Replay: cannot read this file");
+                    mc.setScreen(new TitleScreen());
+                });
+            }
+        }, "nenko-replay-load");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void begin(List<Frame> list, long start, long end, long[] pz, boolean hasPos) {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            frames = list;
+            index = 0;
+            clipStart = start;
+            clipEnd = end;
+            pauses = pz;
+            clock = start;
+            paused = false;
+            speedIndex = 2;
+            hasPositions = hasPos;
+            firstPerson = hasPos;
+            modeApplied = false;
+            sawLevel = false;
+
+            GameProfile profile = new GameProfile(mc.getUser().getProfileId(), mc.getUser().getName());
+            Connection c = new Connection(PacketFlow.CLIENTBOUND);
+            EmbeddedChannel ch = new EmbeddedChannel(new ChannelInitializer<Channel>() {
+                @Override
+                protected void initChannel(Channel channel) {
+                    Connection.configureInMemoryPipeline(channel.pipeline(), PacketFlow.CLIENTBOUND);
+                    c.configurePacketHandler(channel.pipeline());
+                }
+            });
+            connection = c;
+            channel = ch;
+
+            CommonListenerCookie cookie = new CommonListenerCookie(new LevelLoadTracker(), profile,
+                    mc.getTelemetryManager().createWorldSessionManager(false, Duration.ZERO, null),
+                    ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
+                    new TitleScreen(), new HashMap<>(), null, Map.of(), ServerLinks.EMPTY, new HashMap<>(), false);
+            c.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, new ClientConfigurationPacketListenerImpl(mc, c, cookie));
+            c.setupOutboundProtocol(ConfigurationProtocols.SERVERBOUND);
+            playing = true;
+        } catch (Throwable t) {
+            NenkoClient.LOGGER.error("Replay: nie udalo sie wystartowac", t);
+            cleanup();
+            Toasts.push("Replay: failed to start");
+            mc.setScreen(new TitleScreen());
+        } finally {
+            loading = false;
+        }
+    }
+
+    // ---------- sterowanie ----------
+
+    public static void togglePause() {
+        paused = !paused;
+    }
+
+    public static void faster() {
+        speedIndex = Math.min(SPEEDS.length - 1, speedIndex + 1);
+    }
+
+    public static void slower() {
+        speedIndex = Math.max(0, speedIndex - 1);
+    }
+
+    public static void toggleCamera() {
+        if (hasPositions) {
+            firstPerson = !firstPerson;
+            modeApplied = false;
+        }
+    }
+
+    // ---------- tick ----------
+
+    private static void drainOutbound() {
+        Object o;
+        while ((o = channel.readOutbound()) != null) {
+            io.netty.util.ReferenceCountUtil.release(o);
+        }
+    }
+
+    private static boolean inPlayPhase() {
+        return connection.getPacketListener() instanceof ClientPacketListener;
+    }
+
+    private static void feed(Frame f) {
+        if (f.phase() == 'L') {
+            ByteBuffer b = ByteBuffer.wrap(f.data());
+            pos[0] = b.getDouble();
+            pos[1] = b.getDouble();
+            pos[2] = b.getDouble();
+            pos[3] = b.getFloat();
+            pos[4] = b.getFloat();
+            return;
+        }
+        channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
+    }
+
+    public static void tick(Minecraft mc) {
+        if (!playing) {
+            return;
+        }
+        try {
+            if (mc.level != null) {
+                sawLevel = true;
+            }
+            if (!connection.isConnected() || (sawLevel && mc.level == null)) {
+                cleanup();
+                return;
+            }
+            drainOutbound();
+            if (!inPlayPhase()) {
+                // faza konfiguracji: podajemy pakiety az klient przejdzie do gry
+                connection.tick();
+                long deadline = System.nanoTime() + 30_000_000L;
+                while (index < frames.size() && !inPlayPhase() && System.nanoTime() < deadline) {
+                    feed(frames.get(index++));
+                }
+                return;
+            }
+            // przewijanie do poczatku klipu (w porcjach, zeby gra nie zamarzala)
+            long deadline = System.nanoTime() + 30_000_000L;
+            if (clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart) {
+                while (index < frames.size() && frames.get(index).time() < clipStart && System.nanoTime() < deadline) {
+                    feed(frames.get(index++));
+                }
+                return;
+            }
+            if (!paused) {
+                clock += 50.0 * SPEEDS[speedIndex];
+                for (int i = 0; i + 1 < pauses.length; i += 2) {
+                    if (clock >= pauses[i] && clock < pauses[i + 1]) {
+                        clock = pauses[i + 1];
+                    }
+                }
+                if (clock > clipEnd) {
+                    clock = clipEnd;
+                }
+            }
+            while (index < frames.size() && frames.get(index).time() <= clock) {
+                feed(frames.get(index++));
+            }
+            applyCamera(mc);
+        } catch (Throwable t) {
+            NenkoClient.LOGGER.error("Replay: blad odtwarzania", t);
+            cleanup();
+            Toasts.push("Replay stopped: error");
+        }
+    }
+
+    private static void applyCamera(Minecraft mc) {
+        if (mc.player == null || mc.gameMode == null) {
+            return;
+        }
+        if (!modeApplied) {
+            mc.gameMode.setLocalMode(firstPerson ? GameType.SURVIVAL : GameType.SPECTATOR);
+            modeApplied = true;
+        }
+        if (firstPerson) {
+            mc.player.noPhysics = true;
+            mc.player.setDeltaMovement(Vec3.ZERO);
+            mc.player.setPos(pos[0], pos[1], pos[2]);
+            mc.player.setYRot((float) pos[3]);
+            mc.player.setXRot((float) pos[4]);
+            mc.player.setYHeadRot((float) pos[3]);
+        }
+    }
+
+    private static void cleanup() {
+        playing = false;
+        loading = false;
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            if (channel != null) {
+                channel.close();
+            }
+        } catch (Throwable ignored) {
+            // brak
+        }
+        channel = null;
+        connection = null;
+        frames = new ArrayList<>();
+        if (mc.level != null) {
+            mc.disconnect(new TitleScreen(), false);
+        }
+    }
+
+    // ---------- HUD ----------
+
+    public static void renderHud(GuiGraphics g) {
+        if (!playing || connection == null || !inPlayPhase()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        int w = Math.min(g.guiWidth() - 40, 260);
+        int x = (g.guiWidth() - w) / 2;
+        int y = g.guiHeight() - 52;
+        boolean preparing = clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart;
+        double span = Math.max(1, clipEnd - clipStart);
+        double progress = preparing ? (double) index / Math.max(1, frames.size()) : Math.min(1.0, (clock - clipStart) / span);
+        String text;
+        if (preparing) {
+            text = "Preparing replay " + Math.round(progress * 100) + "%";
+        } else {
+            long sec = Math.max(0, (long) ((clock - clipStart) / 1000));
+            long total = Math.max(0, (long) (span / 1000));
+            text = String.format("%d:%02d / %d:%02d   %sx%s", sec / 60, sec % 60, total / 60, total % 60,
+                    SPEEDS[speedIndex] == (int) SPEEDS[speedIndex] ? String.valueOf((int) SPEEDS[speedIndex])
+                            : String.valueOf(SPEEDS[speedIndex]), paused ? "   PAUSED" : "");
+        }
+        g.fill(x, y, x + w, y + 16, 0xAA0B0F0D);
+        g.fill(x, y + 14, x + (int) (w * progress), y + 16, 0xFF2ECC71);
+        g.drawString(mc.font, text, x + 6, y + 3, 0xFFFFFFFF);
+    }
+}
