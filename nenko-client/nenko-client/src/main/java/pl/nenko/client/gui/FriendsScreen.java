@@ -221,8 +221,7 @@ public class FriendsScreen extends Screen {
     }
 
     private void say(String text, int color) {
-        info = text;
-        infoColor = color;
+        // komunikaty informacyjne wylaczone
     }
 
     // ---------- akcje ----------

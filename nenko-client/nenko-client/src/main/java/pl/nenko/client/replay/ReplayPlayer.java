@@ -323,10 +323,7 @@ public final class ReplayPlayer {
 
     private static void logProgress() {
         long now = System.currentTimeMillis();
-        if (now - lastLog > 5000) {
-            lastLog = now;
-            NenkoClient.LOGGER.info("Replay: {} (frame {}/{})", status(), index, frames.size());
-        }
+        lastLog = now;
     }
 
     /** Krotki opis tego, co robi odtwarzacz (do ekranu ladowania i logu). */
@@ -349,7 +346,7 @@ public final class ReplayPlayer {
 
     /** Nakladka na dowolny ekran (np. ekran ladowania swiata), zeby bylo widac, ze odtwarzacz pracuje. */
     public static void renderStatus(GuiGraphics g) {
-        if (!playing && !loading) {
+        if (true || (!playing && !loading)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
