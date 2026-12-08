@@ -59,6 +59,10 @@ public class ModuleSettingsScreen extends Screen {
     private String buffer = "";
     /** Otwarty selektor koloru (kolko barw): ustawienie, ktore edytuje, i jego skladowe HSV + przezroczystosc. */
     private ColorSetting picking;
+    /** Rozwinieta lista wyboru (dla ChoiceSetting) i miejsce przycisku, pod ktorym sie otwiera. */
+    private ChoiceSetting openChoice;
+    private int choiceX;
+    private int choiceY;
     private float hue;
     private float sat;
     private float val;
@@ -229,7 +233,12 @@ public class ModuleSettingsScreen extends Screen {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
-                        Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H));
+                        Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || choice == openChoice);
+                int ax = bx + KEY_W - 11;
+                int ay = by + (KEY_H - 3) / 2;
+                graphics.fill(ax, ay, ax + 7, ay + 1, Theme.MUTED);
+                graphics.fill(ax + 1, ay + 1, ax + 6, ay + 2, Theme.MUTED);
+                graphics.fill(ax + 2, ay + 2, ax + 5, ay + 3, Theme.MUTED);
             } else if (setting instanceof KeySetting key) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
@@ -254,6 +263,50 @@ public class ModuleSettingsScreen extends Screen {
 
         if (picking != null) {
             drawPicker(graphics, mouseX, mouseY);
+        }
+        if (openChoice != null) {
+            drawChoiceList(graphics, mouseX, mouseY);
+        }
+    }
+
+    // ---------- rozwijana lista wyboru ----------
+
+    private int choiceListW() {
+        int w = KEY_W;
+        for (int i = 0; i < openChoice.size(); i++) {
+            w = Math.max(w, this.font.width(openChoice.labelAt(i)) + 20);
+        }
+        return w;
+    }
+
+    private int choiceListX() {
+        return controlRight() - choiceListW();
+    }
+
+    private int choiceListH() {
+        return openChoice.size() * KEY_H + 4;
+    }
+
+    private int choiceListY() {
+        int below = choiceY + KEY_H + 2;
+        return below + choiceListH() > this.height - 4 ? choiceY - choiceListH() - 2 : below;
+    }
+
+    private void drawChoiceList(GuiGraphics graphics, int mouseX, int mouseY) {
+        int w = choiceListW();
+        int x = choiceListX();
+        int y = choiceListY();
+        Ui.draw9(graphics, Ui.PANEL, x - 2, y - 2, w + 4, choiceListH() + 4);
+        Ui.draw9(graphics, Ui.PANEL_O, x - 2, y - 2, w + 4, choiceListH() + 4);
+        for (int i = 0; i < openChoice.size(); i++) {
+            int iy = y + 2 + i * KEY_H;
+            boolean hov = Ui.inRect(mouseX, mouseY, x, iy, w, KEY_H);
+            boolean sel = i == openChoice.selectedIndex();
+            if (hov) {
+                graphics.fill(x + 2, iy, x + w - 2, iy + KEY_H, 0x33FFFFFF);
+            }
+            graphics.drawString(this.font, openChoice.labelAt(i), x + 10, iy + (KEY_H - 8) / 2,
+                    sel ? Theme.ACCENT : Theme.TEXT);
         }
     }
 
@@ -500,6 +553,22 @@ public class ModuleSettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (openChoice != null) {
+            if (event.button() == 0) {
+                int w = choiceListW();
+                int x = choiceListX();
+                int y = choiceListY();
+                for (int i = 0; i < openChoice.size(); i++) {
+                    if (Ui.inRect(event.x(), event.y(), x, y + 2 + i * KEY_H, w, KEY_H)) {
+                        openChoice.selectIndex(i);
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        break;
+                    }
+                }
+            }
+            openChoice = null;
+            return true;
+        }
         // podczas ustawiania bindu kazdy klik myszy staje sie nowym klawiszem
         if (listening != null) {
             bind(listening, InputConstants.Type.MOUSE.getOrCreate(event.button()));
@@ -574,8 +643,9 @@ public class ModuleSettingsScreen extends Screen {
                     }
                 } else if (setting instanceof ChoiceSetting choice) {
                     if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
-                        choice.cycle();
-                        NenkoConfig.save(NenkoClient.MODULES);
+                        openChoice = choice;
+                        choiceX = controlRight() - KEY_W;
+                        choiceY = y + 4;
                         return true;
                     }
                 } else if (setting instanceof KeySetting key) {
@@ -613,6 +683,10 @@ public class ModuleSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (openChoice != null) {
+            openChoice = null;
+            return true;
+        }
         if (editing != null) {
             int code = event.key();
             if (code == GLFW.GLFW_KEY_ENTER || code == GLFW.GLFW_KEY_KP_ENTER || code == GLFW.GLFW_KEY_ESCAPE) {

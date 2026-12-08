@@ -62,6 +62,13 @@ public class NenkoClient implements ClientModInitializer {
         REPLAY_MARK_KEY = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nenkoclient.replay_mark", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
+                        (s, graphics, mouseX, mouseY, tickDelta) -> pl.nenko.client.replay.ReplayPauseUi.draw(graphics));
+            }
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {

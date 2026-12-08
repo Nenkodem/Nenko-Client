@@ -29,6 +29,7 @@ public class ClickGuiScreen extends Screen {
     private static final int EDIT_W = 66;
     private static final int GEAR_W = 24;
     private static final int FRIENDS_W = 62;
+    private static final int REPLAY_W = 24;
     private static final int PAD = 12;
     private static final int GAP = 8;
     private static final int GRID_TOP = 46;
@@ -159,8 +160,16 @@ public class ClickGuiScreen extends Screen {
         return profX() - 6 - FRIENDS_W;
     }
 
+    private int replayX() {
+        return friendsX() - 6 - REPLAY_W;
+    }
+
+    private boolean replayShown() {
+        return pl.nenko.client.module.impl.ReplayModule.active();
+    }
+
     private int searchRight() {
-        return friendsX() - 8;
+        return (replayShown() ? replayX() : friendsX()) - 8;
     }
 
     private int tabX(int index) {
@@ -232,6 +241,12 @@ public class ClickGuiScreen extends Screen {
         Ui.button(graphics, friendsX(), y, FRIENDS_W, 20,
                 Lang.tr("ui.friends", "Friends") + (pending > 0 ? " (" + pending + ")" : ""),
                 Ui.inRect(mouseX, mouseY, friendsX(), y, FRIENDS_W, 20));
+        if (replayShown()) {
+            boolean rh = Ui.inRect(mouseX, mouseY, replayX(), y, REPLAY_W, 20);
+            Ui.draw9(graphics, rh ? Ui.BTN_HOVER : Ui.BTN, replayX(), y, REPLAY_W, 20);
+            Ui.draw9(graphics, rh ? Ui.BTN_O_HOVER : Ui.BTN_O, replayX(), y, REPLAY_W, 20);
+            Icons.draw(graphics, "replay", replayX() + (REPLAY_W - 14) / 2, y + 3, 14, Theme.TEXT);
+        }
         Ui.button(graphics, profX(), y, PROF_W, 20, Lang.tr("ui.profiles", "Profiles"),
                 Ui.inRect(mouseX, mouseY, profX(), y, PROF_W, 20));
         Ui.button(graphics, editX(), y, EDIT_W, 20, Lang.tr("ui.edithud"),
@@ -297,6 +312,10 @@ public class ClickGuiScreen extends Screen {
             }
             if (Ui.inRect(mx, my, friendsX(), by, FRIENDS_W, 20)) {
                 Minecraft.getInstance().setScreen(new FriendsScreen());
+                return true;
+            }
+            if (replayShown() && Ui.inRect(mx, my, replayX(), by, REPLAY_W, 20)) {
+                Minecraft.getInstance().setScreen(new ReplaysScreen(this));
                 return true;
             }
             if (Ui.inRect(mx, my, profX(), by, PROF_W, 20)) {

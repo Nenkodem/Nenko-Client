@@ -27,6 +27,24 @@ public class ChoiceSetting extends Setting {
         }
     }
 
+    public int size() {
+        return values.length;
+    }
+
+    public int selectedIndex() {
+        return index;
+    }
+
+    public void selectIndex(int i) {
+        if (i >= 0 && i < values.length) {
+            index = i;
+        }
+    }
+
+    public String labelAt(int i) {
+        return labels[i];
+    }
+
     public void cycle() {
         index = (index + 1) % values.length;
     }
