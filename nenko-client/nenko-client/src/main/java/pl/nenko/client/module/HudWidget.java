@@ -63,12 +63,42 @@ public abstract class HudWidget extends Module {
     /** Rysuje zawartosc w lokalnych wspolrzednych (0,0 = lewy gorny rog elementu). */
     protected abstract void drawContent(GuiGraphics graphics);
 
-    public int getX() {
+    /** Rozmiar ekranu z ostatniego rysowania (do pozycjonowania bez zapamietywania przesuniecia). */
+    private int screenW = 100000;
+    private int screenH = 100000;
+
+    /** Zapisana pozycja (to ona trafia do configu; nie zmienia sie przy zmianie rozmiaru okna). */
+    public int getRawX() {
         return x;
     }
 
-    public int getY() {
+    public int getRawY() {
         return y;
+    }
+
+    protected int clampX(int value) {
+        return Math.max(0, Math.min(value, screenW - scaledWidth()));
+    }
+
+    protected int clampY(int value) {
+        return Math.max(0, Math.min(value, screenH - scaledHeight()));
+    }
+
+    protected int screenWidth() {
+        return screenW;
+    }
+
+    protected int screenHeight() {
+        return screenH;
+    }
+
+    /** Pozycja, w ktorej element jest teraz widoczny (zapisana pozycja przycieta do ekranu). */
+    public int getX() {
+        return clampX(x);
+    }
+
+    public int getY() {
+        return clampY(y);
     }
 
     public void setPosition(int x, int y) {
@@ -93,10 +123,10 @@ public abstract class HudWidget extends Module {
         return Math.round(getHeight() * scale);
     }
 
-    /** Pilnuje, zeby element nie wyszedl poza ekran. */
+    /** Zapamietuje rozmiar ekranu; zapisana pozycja zostaje (element tylko wyswietla sie w granicach ekranu). */
     public void clamp(int screenWidth, int screenHeight) {
-        x = Math.max(0, Math.min(x, screenWidth - scaledWidth()));
-        y = Math.max(0, Math.min(y, screenHeight - scaledHeight()));
+        screenW = screenWidth;
+        screenH = screenHeight;
     }
 
     /** Czy element ma byc rysowany na HUD w grze (edytor rysuje zawsze). */
@@ -105,15 +135,17 @@ public abstract class HudWidget extends Module {
     }
 
     public boolean contains(double mouseX, double mouseY) {
-        return mouseX >= x && mouseX < x + scaledWidth()
-                && mouseY >= y && mouseY < y + scaledHeight();
+        int cx = getX();
+        int cy = getY();
+        return mouseX >= cx && mouseX < cx + scaledWidth()
+                && mouseY >= cy && mouseY < cy + scaledHeight();
     }
 
     /** Rysuje element w jego pozycji, z uwzglednieniem jego skali. */
     public void draw(GuiGraphics graphics) {
         clamp(graphics.guiWidth(), graphics.guiHeight());
         graphics.pose().pushMatrix();
-        graphics.pose().translate((float) x, (float) y);
+        graphics.pose().translate((float) getX(), (float) getY());
         graphics.pose().scale(scale, scale);
         drawContent(graphics);
         graphics.pose().popMatrix();

@@ -77,8 +77,8 @@ public final class NenkoConfig {
                 }
             }
             if (module instanceof HudWidget widget) {
-                map.put(id + ".x", String.valueOf(widget.getX()));
-                map.put(id + ".y", String.valueOf(widget.getY()));
+                map.put(id + ".x", String.valueOf(widget.getRawX()));
+                map.put(id + ".y", String.valueOf(widget.getRawY()));
                 map.put(id + ".scale", String.valueOf(widget.getScale()));
             }
         }
@@ -114,8 +114,8 @@ public final class NenkoConfig {
             }
             if (module instanceof HudWidget widget) {
                 try {
-                    int x = Integer.parseInt(props.getOrDefault(id + ".x", String.valueOf(widget.getX())));
-                    int y = Integer.parseInt(props.getOrDefault(id + ".y", String.valueOf(widget.getY())));
+                    int x = Integer.parseInt(props.getOrDefault(id + ".x", String.valueOf(widget.getRawX())));
+                    int y = Integer.parseInt(props.getOrDefault(id + ".y", String.valueOf(widget.getRawY())));
                     widget.setPosition(x, y);
                     widget.setScale(Float.parseFloat(props.getOrDefault(id + ".scale", String.valueOf(widget.getScale()))));
                 } catch (NumberFormatException ignored) {

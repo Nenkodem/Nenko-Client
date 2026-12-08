@@ -44,16 +44,22 @@ public class ArmorHudWidget extends HudWidget {
         return HEIGHT;
     }
 
-    /** Domyslne miejsce: po lewej od slotu offhand, na wysokosci hotbaru. */
+    /** Domyslne miejsce (dopoki gracz nie przesunie): po lewej od slotu offhand, na wysokosci hotbaru. */
     @Override
-    public void clamp(int screenWidth, int screenHeight) {
-        if (getX() == UNSET || getY() == UNSET) {
+    public int getX() {
+        if (getRawX() == UNSET) {
             // hotbar zaczyna sie 91 px na lewo od srodka, a slot offhand ma 29 px szerokosci
-            int x = screenWidth / 2 - 91 - 29 - GAP - scaledWidth();
-            int y = screenHeight - scaledHeight();
-            setPosition(x, y);
+            return clampX(screenWidth() / 2 - 91 - 29 - GAP - scaledWidth());
         }
-        super.clamp(screenWidth, screenHeight);
+        return super.getX();
+    }
+
+    @Override
+    public int getY() {
+        if (getRawY() == UNSET) {
+            return clampY(screenHeight() - scaledHeight());
+        }
+        return super.getY();
     }
 
     private boolean hasAnyArmor() {
