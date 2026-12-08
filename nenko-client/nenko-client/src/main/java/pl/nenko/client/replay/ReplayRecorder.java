@@ -359,7 +359,7 @@ public final class ReplayRecorder {
     public static void tick(Minecraft mc) {
         Pending p = pending;
         if (p != null && !(mc.screen instanceof SaveReplayScreen)
-                && ((mc.level == null && mc.screen != null) || (mc.level != null && mc.screen == null))) {
+                && ((mc.level == null && mc.screen != null) || (mc.level != null && (mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen)))) {
             mc.setScreen(new SaveReplayScreen(p, mc.screen));
         }
         if (active != null && mc.player != null && mc.level != null) {
