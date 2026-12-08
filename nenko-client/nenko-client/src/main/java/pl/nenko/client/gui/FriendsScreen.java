@@ -16,6 +16,7 @@ import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoNet;
 import pl.nenko.client.Theme;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +28,9 @@ import java.util.List;
 public class FriendsScreen extends Screen {
     private static final int PAD = 12;
     private static final int LEFT_W = 220;
-    private static final int ROW_H = 22;
+    private static final int ROW_H = 26;
+    private static final int FROW_H = 30;
+    private static final int BOX_H = 24;
     private static final int HEAD_H = 16;
     private static final int SMALL = 18;
     private static final int TAB_W = 104;
@@ -38,7 +41,7 @@ public class FriendsScreen extends Screen {
     private record Row(Kind kind, String title, NenkoNet.Friend friend) {
     }
 
-    private record Msg(long id, boolean mine, String text) {
+    private record Msg(long id, boolean mine, String text, long image) {
     }
 
     private int tab; // 0 = Friends, 1 = Add friend
@@ -58,6 +61,12 @@ public class FriendsScreen extends Screen {
     private long lastPoll;
     private boolean polling;
     private int chatScroll; // odleglosc od dolu (0 = na dole)
+
+    // zrzuty ekranu
+    private boolean pickerOpen;
+    private List<Path> shots = new ArrayList<>();
+    private ChatImages.Tex viewImage;
+    private final List<Object[]> imgHits = new ArrayList<>(); // {x, y, w, h, Tex}
 
     public FriendsScreen() {
         super(Component.literal("Friends"));
@@ -125,6 +134,10 @@ public class FriendsScreen extends Screen {
         return 56;
     }
 
+    private int imgBtnX() {
+        return rightX() + rightW() - sendW() - 26;
+    }
+
     // ---------- dane ----------
 
     private List<NenkoNet.Friend> sortedFriends() {
@@ -167,7 +180,7 @@ public class FriendsScreen extends Screen {
 
     @Override
     protected void init() {
-        nickBox = new EditBox(this.font, leftX(), contentTop() + 14, LEFT_W - 62, 18, Component.literal("Nick"));
+        nickBox = new EditBox(this.font, leftX(), contentTop(), LEFT_W - 66, BOX_H, Component.literal("Nick"));
         nickBox.setMaxLength(16);
         nickBox.setHint(Component.literal(Lang.tr("friends.addhint", "Nickname...")));
         chatBox = new EditBox(this.font, rightX(), contentBottom() - 20, 100, 18, Component.literal("Message"));
@@ -185,13 +198,13 @@ public class FriendsScreen extends Screen {
         }
         if (tab == 1) {
             nickBox.setX(leftX());
-            nickBox.setY(contentTop() + 14);
+            nickBox.setY(contentTop());
             chatBox.setX(-2000);
         } else {
             nickBox.setX(-2000);
             chatBox.setX(rightX());
             chatBox.setY(contentBottom() - 20);
-            chatBox.setWidth(Math.max(40, rightW() - sendW() - 6));
+            chatBox.setWidth(Math.max(40, rightW() - sendW() - 32));
         }
     }
 
@@ -251,6 +264,7 @@ public class FriendsScreen extends Screen {
         lastPoll = 0;
         chatScroll = 0;
         polling = false;
+        pickerOpen = false;
         NenkoNet.setChatOpen(uuid);
     }
 
@@ -279,7 +293,8 @@ public class FriendsScreen extends Screen {
                 JsonObject o = e.getAsJsonObject();
                 long id = o.get("id").getAsLong();
                 if (id > lastId) {
-                    msgs.add(new Msg(id, o.get("mine").getAsBoolean(), o.get("text").getAsString()));
+                    msgs.add(new Msg(id, o.get("mine").getAsBoolean(), o.get("text").getAsString(),
+                            o.has("image") ? o.get("image").getAsLong() : 0));
                     lastId = id;
                 }
             }
@@ -303,6 +318,29 @@ public class FriendsScreen extends Screen {
             }
         });
         chatBox.setValue("");
+    }
+
+    private void openPicker() {
+        shots = ChatImages.latestScreenshots(8);
+        pickerOpen = true;
+        chatBox.setFocused(false);
+    }
+
+    private void sendShot(Path file) {
+        pickerOpen = false;
+        if (selected == null) {
+            return;
+        }
+        say(Lang.tr("friends.msg.sending", "Sending..."), Theme.MUTED);
+        ChatImages.send(file, selected, ok -> {
+            if (ok) {
+                say("", Theme.MUTED);
+                lastPoll = 0;
+                chatScroll = 0;
+            } else {
+                say(Lang.tr("friends.msg.imgfail", "Screenshot not sent."), 0xFFFF5555);
+            }
+        });
     }
 
     // ---------- rysowanie ----------
@@ -336,6 +374,53 @@ public class FriendsScreen extends Screen {
         } else {
             drawAddTab(graphics, mouseX, mouseY, delta);
         }
+        if (pickerOpen && tab == 0) {
+            drawPicker(graphics, mouseX, mouseY);
+        }
+        if (viewImage != null) {
+            graphics.fill(0, 0, this.width, this.height, 0xDD000000);
+            double k = Math.min((this.width - 40.0) / viewImage.w(), (this.height - 40.0) / viewImage.h());
+            int w = (int) (viewImage.w() * k);
+            int h = (int) (viewImage.h() * k);
+            ChatImages.draw(graphics, viewImage, (this.width - w) / 2, (this.height - h) / 2, w, h);
+        }
+    }
+
+    private static final int TH_W = 120;
+    private static final int TH_H = 68;
+
+    private int pickerX() {
+        return this.width / 2 - (TH_W * 4 + 5 * 8) / 2;
+    }
+
+    private int pickerY() {
+        return this.height / 2 - (TH_H * 2 + 3 * 8 + 14) / 2;
+    }
+
+    private void drawPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        int w = TH_W * 4 + 5 * 8;
+        int h = TH_H * 2 + 3 * 8 + 14;
+        graphics.fill(0, 0, this.width, this.height, 0xAA000000);
+        Ui.draw9(graphics, Ui.PANEL, pickerX() - 4, pickerY() - 4, w + 8, h + 8);
+        Ui.draw9(graphics, Ui.PANEL_O, pickerX() - 4, pickerY() - 4, w + 8, h + 8);
+        if (shots.isEmpty()) {
+            Ui.centeredText(graphics, Lang.tr("friends.noshots", "No screenshots found."), this.width / 2,
+                    this.height / 2 - 4, 1.0f, Theme.MUTED);
+            return;
+        }
+        for (int i = 0; i < shots.size(); i++) {
+            int x = pickerX() + 8 + (i % 4) * (TH_W + 8);
+            int y = pickerY() + 8 + (i / 4) * (TH_H + 8);
+            boolean hov = Ui.inRect(mouseX, mouseY, x, y, TH_W, TH_H);
+            graphics.fill(x - 1, y - 1, x + TH_W + 1, y + TH_H + 1, hov ? Theme.ACCENT : 0x66000000);
+            ChatImages.Tex t = ChatImages.thumb(shots.get(i));
+            if (t != null) {
+                double k = Math.min((double) TH_W / t.w(), (double) TH_H / t.h());
+                int tw = (int) (t.w() * k);
+                int th = (int) (t.h() * k);
+                ChatImages.draw(graphics, t, x + (TH_W - tw) / 2, y + (TH_H - th) / 2, tw, th);
+            }
+        }
     }
 
     private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -363,28 +448,34 @@ public class FriendsScreen extends Screen {
         List<NenkoNet.Friend> friends = sortedFriends();
         int top = contentTop();
         int bottom = contentBottom();
-        int content = friends.size() * (ROW_H + 2);
+        int content = friends.size() * (FROW_H + 2);
         listScroll = Math.max(0, Math.min(Math.max(0, content - (bottom - top)), listScroll));
 
         graphics.enableScissor(leftX(), top, leftX() + LEFT_W, bottom);
         for (int i = 0; i < friends.size(); i++) {
             NenkoNet.Friend f = friends.get(i);
-            int y = top + i * (ROW_H + 2) - listScroll;
-            if (y + ROW_H < top || y > bottom) {
+            int y = top + i * (FROW_H + 2) - listScroll;
+            if (y + FROW_H < top || y > bottom) {
                 continue;
             }
-            boolean hov = Ui.inRect(mouseX, mouseY, leftX(), y, LEFT_W, ROW_H) && mouseY >= top && mouseY < bottom;
-            Ui.draw9(graphics, hov ? Ui.TILE_HOVER : Ui.TILE, leftX(), y, LEFT_W, ROW_H);
+            boolean hov = Ui.inRect(mouseX, mouseY, leftX(), y, LEFT_W, FROW_H) && mouseY >= top && mouseY < bottom;
+            Ui.draw9(graphics, hov ? Ui.TILE_HOVER : Ui.TILE, leftX(), y, LEFT_W, FROW_H);
             if (f.uuid().equals(selected)) {
-                Ui.draw9(graphics, Ui.TILE_O_ON, leftX(), y, LEFT_W, ROW_H);
+                Ui.draw9(graphics, Ui.TILE_O_ON, leftX(), y, LEFT_W, FROW_H);
             }
-            graphics.fill(leftX() + 8, y + 8, leftX() + 14, y + 14, f.online() ? Theme.ACCENT : Theme.OFF);
-            String name = f.name();
-            int maxW = LEFT_W - 20 - 8 - (f.unread() > 0 ? 24 : 0);
-            while (name.length() > 1 && this.font.width(name) > maxW) {
-                name = name.substring(0, name.length() - 1);
+            ChatImages.head(graphics, f.uuid(), f.name(), leftX() + 5, y + 5, 20);
+            graphics.fill(leftX() + 21, y + 21, leftX() + 27, y + 27, 0xFF000000);
+            graphics.fill(leftX() + 22, y + 22, leftX() + 26, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
+            int textX = leftX() + 32;
+            int maxW = LEFT_W - 32 - 8 - (f.unread() > 0 ? 26 : 0);
+            graphics.drawString(this.font, fit(f.name(), maxW), textX, y + 5, f.online() ? Theme.TEXT : Theme.MUTED);
+            String last = f.lastImage() ? Lang.tr("friends.photo", "Photo") : f.last();
+            if (!last.isEmpty()) {
+                if (f.lastMine()) {
+                    last = Lang.tr("friends.you", "You") + ": " + last;
+                }
+                graphics.drawString(this.font, fit(last, LEFT_W - 32 - 8), textX, y + 17, Theme.MUTED);
             }
-            graphics.drawString(this.font, name, leftX() + 20, y + 7, f.online() ? Theme.TEXT : Theme.MUTED);
             if (f.unread() > 0) {
                 String n = f.unread() > 99 ? "99+" : String.valueOf(f.unread());
                 int bw = this.font.width(n) + 8;
@@ -393,16 +484,9 @@ public class FriendsScreen extends Screen {
             }
         }
         graphics.disableScissor();
-        if (friends.isEmpty()) {
-            graphics.drawString(this.font, Lang.tr("friends.empty", "No friends yet."), leftX() + 4, top + 6, Theme.MUTED);
-            graphics.drawString(this.font, Lang.tr("friends.empty2", "Use the \"Add friend\" tab."), leftX() + 4, top + 18,
-                    Theme.MUTED);
-        }
 
         NenkoNet.Friend f = selectedFriend();
         if (f == null) {
-            graphics.drawString(this.font, Lang.tr("friends.select", "Select a friend to chat."), rightX(), top + 6,
-                    Theme.MUTED);
             chatBox.setX(-2000);
             return;
         }
@@ -413,6 +497,8 @@ public class FriendsScreen extends Screen {
         int sx = rightX() + rightW() - sendW();
         Ui.button(graphics, sx, contentBottom() - 20, sendW(), 18, Lang.tr("friends.send", "Send"),
                 Ui.inRect(mouseX, mouseY, sx, contentBottom() - 20, sendW(), 18));
+        Ui.button(graphics, imgBtnX(), contentBottom() - 20, 22, 18, "+",
+                Ui.inRect(mouseX, mouseY, imgBtnX(), contentBottom() - 20, 22, 18));
         if (!info.isEmpty()) {
             graphics.drawString(this.font, info, rightX(), contentBottom() - 34 + 0, infoColor);
         }
@@ -421,10 +507,11 @@ public class FriendsScreen extends Screen {
     private void drawChatHeader(GuiGraphics graphics, NenkoNet.Friend f, int mouseX, int mouseY) {
         int x = rightX();
         int y = contentTop();
-        Ui.text(graphics, f.name(), x, y + 2, 1.5f, Theme.TEXT);
-        graphics.fill(x, y + 20, x + 6, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
+        ChatImages.head(graphics, f.uuid(), f.name(), x, y, 28);
+        Ui.text(graphics, f.name(), x + 36, y + 1, 1.5f, Theme.TEXT);
+        graphics.fill(x + 36, y + 20, x + 42, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
         graphics.drawString(this.font, f.online() ? Lang.tr("friends.online", "Online") : Lang.tr("friends.offline", "Offline"),
-                x + 10, y + 19, f.online() ? Theme.ACCENT : Theme.MUTED);
+                x + 46, y + 19, f.online() ? Theme.ACCENT : Theme.MUTED);
         boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
         Ui.button(graphics, removeX(), y + 2, 104, 18,
                 armed ? Lang.tr("friends.sure", "Sure?") : Lang.tr("friends.remove", "Remove friend"),
@@ -435,10 +522,22 @@ public class FriendsScreen extends Screen {
         return Math.max(80, rightW() * 2 / 3 - 12);
     }
 
+    private int imgW() {
+        return Math.min(bubbleMaxW(), 220);
+    }
+
+    private int msgH(Msg m) {
+        if (m.image() > 0) {
+            ChatImages.Tex t = ChatImages.remote(m.image());
+            return (t == null ? imgW() * 9 / 16 : Math.max(20, imgW() * t.h() / t.w())) + 8;
+        }
+        return this.font.split(Component.literal(m.text()), bubbleMaxW()).size() * 10 + 10;
+    }
+
     private int totalHeight() {
         int h = 0;
         for (Msg m : msgs) {
-            h += this.font.split(Component.literal(m.text()), bubbleMaxW()).size() * 10 + 10 + 4;
+            h += msgH(m) + 4;
         }
         return h;
     }
@@ -453,10 +552,23 @@ public class FriendsScreen extends Screen {
         int y = total > view ? bottom - total + chatScroll : top;
         graphics.fill(rightX(), top - 2, rightX() + rightW(), bottom + 2, 0x33000000);
         graphics.enableScissor(rightX(), top, rightX() + rightW(), bottom);
-        if (msgs.isEmpty()) {
-            graphics.drawString(this.font, Lang.tr("friends.nomsgs", "No messages yet."), rightX() + 6, top + 6, Theme.MUTED);
-        }
+        imgHits.clear();
         for (Msg m : msgs) {
+            if (m.image() > 0) {
+                int h = msgH(m);
+                int w = imgW() + 8;
+                int x = m.mine() ? rightX() + rightW() - w - 6 : rightX() + 6;
+                if (y + h >= top && y <= bottom) {
+                    graphics.fill(x, y, x + w, y + h, m.mine() ? 0xCC1F6B3F : 0xCC2C322F);
+                    ChatImages.Tex t = ChatImages.remote(m.image());
+                    if (t != null) {
+                        ChatImages.draw(graphics, t, x + 4, y + 4, imgW(), h - 8);
+                        imgHits.add(new Object[]{x + 4, Math.max(y + 4, top), imgW(), h - 8, t, y + 4});
+                    }
+                }
+                y += h + 4;
+                continue;
+            }
             List<FormattedCharSequence> lines = this.font.split(Component.literal(m.text()), bubbleMaxW());
             int w = 0;
             for (FormattedCharSequence l : lines) {
@@ -483,18 +595,12 @@ public class FriendsScreen extends Screen {
     private void drawAddTab(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         int x = leftX();
         int top = contentTop();
-        graphics.drawString(this.font, Lang.tr("friends.addtitle", "Add by nickname"), x, top, Theme.MUTED);
         nickBox.render(graphics, mouseX, mouseY, delta);
-        int bx = x + LEFT_W - 56;
-        Ui.button(graphics, bx, top + 14, 56, 18, Lang.tr("friends.add", "Add"),
-                Ui.inRect(mouseX, mouseY, bx, top + 14, 56, 18));
-        graphics.drawString(this.font, Lang.tr("friends.addnote", "They don't need Nenko Client."), x, top + 38, Theme.MUTED);
+        int bx = x + LEFT_W - 60;
+        Ui.button(graphics, bx, top, 60, BOX_H, Lang.tr("friends.add", "Add"),
+                Ui.inRect(mouseX, mouseY, bx, top, 60, BOX_H));
         if (!info.isEmpty()) {
-            String shown = info;
-            while (shown.length() > 1 && this.font.width(shown) > LEFT_W) {
-                shown = shown.substring(0, shown.length() - 1);
-            }
-            graphics.drawString(this.font, shown, x, top + 52, infoColor);
+            graphics.drawString(this.font, fit(info, LEFT_W), x, top + BOX_H + 8, infoColor);
         }
 
         // zaproszenia po prawej
@@ -526,18 +632,23 @@ public class FriendsScreen extends Screen {
         }
         boolean hov = Ui.inRect(mouseX, mouseY, x, y, w, ROW_H) && mouseY >= top && mouseY < bottom;
         Ui.draw9(graphics, hov ? Ui.TILE_HOVER : Ui.TILE, x, y, w, ROW_H);
-        String name = r.title();
-        int maxW = w - 16 - (r.kind() == Kind.INCOMING ? SMALL * 2 + 14 : SMALL + 10);
-        while (name.length() > 1 && this.font.width(name) > maxW) {
-            name = name.substring(0, name.length() - 1);
-        }
-        graphics.drawString(this.font, name, x + 8, y + 7, Theme.TEXT);
+        ChatImages.head(graphics, r.friend().uuid(), r.title(), x + 5, y + 3, 20);
+        int maxW = w - 36 - (r.kind() == Kind.INCOMING ? SMALL * 2 + 14 : SMALL + 10);
+        graphics.drawString(this.font, fit(r.title(), maxW), x + 32, y + 9, Theme.TEXT);
         if (r.kind() == Kind.INCOMING) {
-            Ui.button(graphics, x + w - SMALL * 2 - 8, y + 2, SMALL, SMALL, "+",
-                    Ui.inRect(mouseX, mouseY, x + w - SMALL * 2 - 8, y + 2, SMALL, SMALL));
+            Ui.button(graphics, x + w - SMALL * 2 - 8, y + 4, SMALL, SMALL, "+",
+                    Ui.inRect(mouseX, mouseY, x + w - SMALL * 2 - 8, y + 4, SMALL, SMALL));
         }
-        Ui.button(graphics, x + w - SMALL - 4, y + 2, SMALL, SMALL, "x",
-                Ui.inRect(mouseX, mouseY, x + w - SMALL - 4, y + 2, SMALL, SMALL));
+        Ui.button(graphics, x + w - SMALL - 4, y + 4, SMALL, SMALL, "x",
+                Ui.inRect(mouseX, mouseY, x + w - SMALL - 4, y + 4, SMALL, SMALL));
+    }
+
+    private String fit(String text, int maxW) {
+        String shown = text;
+        while (shown.length() > 1 && this.font.width(shown) > maxW) {
+            shown = shown.substring(0, shown.length() - 1);
+        }
+        return shown;
     }
 
     // ---------- myszka / klawisze ----------
@@ -547,6 +658,22 @@ public class FriendsScreen extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
+            if (viewImage != null) {
+                viewImage = null;
+                return true;
+            }
+            if (pickerOpen) {
+                for (int i = 0; i < shots.size(); i++) {
+                    int x = pickerX() + 8 + (i % 4) * (TH_W + 8);
+                    int y = pickerY() + 8 + (i / 4) * (TH_H + 8);
+                    if (Ui.inRect(mx, my, x, y, TH_W, TH_H)) {
+                        sendShot(shots.get(i));
+                        return true;
+                    }
+                }
+                pickerOpen = false;
+                return true;
+            }
             for (int i = 0; i < 2; i++) {
                 if (Ui.inRect(mx, my, tabX(i), tabY(), TAB_W, 22)) {
                     setTab(i);
@@ -570,8 +697,8 @@ public class FriendsScreen extends Screen {
         int top = contentTop();
         if (my >= top && my < contentBottom() && mx >= leftX() && mx < leftX() + LEFT_W) {
             for (int i = 0; i < friends.size(); i++) {
-                int y = top + i * (ROW_H + 2) - listScroll;
-                if (Ui.inRect(mx, my, leftX(), y, LEFT_W, ROW_H)) {
+                int y = top + i * (FROW_H + 2) - listScroll;
+                if (Ui.inRect(mx, my, leftX(), y, LEFT_W, FROW_H)) {
                     select(friends.get(i).uuid());
                     return true;
                 }
@@ -598,13 +725,24 @@ public class FriendsScreen extends Screen {
             sendMessage();
             return true;
         }
+        if (Ui.inRect(mx, my, imgBtnX(), contentBottom() - 20, 22, 18)) {
+            openPicker();
+            return true;
+        }
+        for (Object[] hit : imgHits) {
+            if (Ui.inRect(mx, my, (int) hit[0], (int) hit[1], (int) hit[2], (int) hit[3])
+                    && my >= msgTop() && my < msgBottom()) {
+                viewImage = (ChatImages.Tex) hit[4];
+                return true;
+            }
+        }
         return false;
     }
 
     private boolean clickAddTab(double mx, double my) {
         int top = contentTop();
-        int bx = leftX() + LEFT_W - 56;
-        if (Ui.inRect(mx, my, bx, top + 14, 56, 18)) {
+        int bx = leftX() + LEFT_W - 60;
+        if (Ui.inRect(mx, my, bx, top, 60, BOX_H)) {
             sendRequest();
             return true;
         }
@@ -616,9 +754,9 @@ public class FriendsScreen extends Screen {
         for (Row r : addRows()) {
             int h = rowHeight(r) - 2;
             if (r.kind() != Kind.HEADER && Ui.inRect(mx, my, rightX(), y, w, h)) {
-                if (r.kind() == Kind.INCOMING && Ui.inRect(mx, my, rightX() + w - SMALL * 2 - 8, y + 2, SMALL, SMALL)) {
+                if (r.kind() == Kind.INCOMING && Ui.inRect(mx, my, rightX() + w - SMALL * 2 - 8, y + 4, SMALL, SMALL)) {
                     act("/friends/accept", r.friend().uuid());
-                } else if (Ui.inRect(mx, my, rightX() + w - SMALL - 4, y + 2, SMALL, SMALL)) {
+                } else if (Ui.inRect(mx, my, rightX() + w - SMALL - 4, y + 4, SMALL, SMALL)) {
                     act("/friends/remove", r.friend().uuid());
                 }
                 return true;
@@ -630,6 +768,11 @@ public class FriendsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && (viewImage != null || pickerOpen)) {
+            viewImage = null;
+            pickerOpen = false;
+            return true;
+        }
         boolean enter = event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER;
         if (enter && tab == 1 && nickBox.isFocused()) {
             sendRequest();

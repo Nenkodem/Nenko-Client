@@ -54,7 +54,8 @@ public final class NenkoNet {
             .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
             .withColor(0xFFFFFF);
 
-    public record Friend(String uuid, String name, boolean online, int unread) {
+    public record Friend(String uuid, String name, boolean online, int unread, String last, boolean lastImage,
+                         boolean lastMine) {
     }
 
     public record FriendsData(List<Friend> friends, List<Friend> incoming, List<Friend> outgoing) {
@@ -157,7 +158,10 @@ public final class NenkoNet {
                 JsonObject o = e.getAsJsonObject();
                 list.add(new Friend(o.get("uuid").getAsString(), o.get("name").getAsString(),
                         o.has("online") && o.get("online").getAsBoolean(),
-                        o.has("unread") ? o.get("unread").getAsInt() : 0));
+                        o.has("unread") ? o.get("unread").getAsInt() : 0,
+                        o.has("last") ? o.get("last").getAsString() : "",
+                        o.has("lastImage") && o.get("lastImage").getAsBoolean(),
+                        o.has("lastMine") && o.get("lastMine").getAsBoolean()));
             }
         }
         return list;
