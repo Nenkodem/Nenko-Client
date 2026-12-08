@@ -50,6 +50,7 @@ public class ModuleManager {
         add(new TntTimerModule());
         add(new ChatModule());
         add(new WaypointModule());
+        add(new pl.nenko.client.module.impl.ReplayModule());
     }
 
     private void add(Module module) {

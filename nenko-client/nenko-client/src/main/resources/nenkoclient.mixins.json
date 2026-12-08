@@ -14,7 +14,8 @@
     "GuiEffectsMixin",
     "ChatAccessor",
     "ChatComponentMixin",
-    "ChatScreenMixin"
+    "ChatScreenMixin",
+    "ConnectionRecordMixin"
   ],
   "injectors": {
     "defaultRequire": 1

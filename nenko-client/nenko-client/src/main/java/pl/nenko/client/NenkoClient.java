@@ -30,6 +30,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping FREELOOK_KEY;
     public static KeyMapping WAYPOINT_KEY;
     public static KeyMapping WAYPOINT_ADD_KEY;
+    public static KeyMapping REPLAY_SAVE_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -53,6 +54,9 @@ public class NenkoClient implements ClientModInitializer {
                 new KeyMapping("key.nenkoclient.waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
         WAYPOINT_ADD_KEY = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nenkoclient.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+
+        REPLAY_SAVE_KEY = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nenkoclient.replay_save", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (WAYPOINT_KEY.consumeClick()) {
