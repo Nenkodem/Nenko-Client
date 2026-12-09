@@ -39,27 +39,24 @@ public class NenkoClient implements ClientModInitializer {
         NenkoConfig.load(MODULES);
         Profiles.load();
 
-        KeyMapping.Category category = KeyMapping.Category.register(
-                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-
         OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.open_gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+                Compat.keyMapping("key.nenkoclient.open_gui", GLFW.GLFW_KEY_RIGHT_SHIFT));
         ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
+                Compat.keyMapping("key.nenkoclient.zoom", GLFW.GLFW_KEY_C));
         FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+                Compat.keyMapping("key.nenkoclient.freelook", GLFW.GLFW_KEY_LEFT_ALT));
 
         // domyslnie bez klawisza, zeby nie kolidowal z innymi - ustawia sie go w Controls albo w ustawieniach funkcji
         WAYPOINT_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+                Compat.keyMapping("key.nenkoclient.waypoints", GLFW.GLFW_KEY_UNKNOWN));
         WAYPOINT_ADD_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+                Compat.keyMapping("key.nenkoclient.waypoint_add", GLFW.GLFW_KEY_UNKNOWN));
 
         REPLAY_SAVE_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.replay_save", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+                Compat.keyMapping("key.nenkoclient.replay_save", GLFW.GLFW_KEY_UNKNOWN));
 
         REPLAY_MARK_KEY = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.nenkoclient.replay_mark", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+                Compat.keyMapping("key.nenkoclient.replay_mark", GLFW.GLFW_KEY_UNKNOWN));
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(

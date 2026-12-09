@@ -84,12 +84,7 @@ public final class ChatImages {
         }
         Thread thread = new Thread(() -> {
             try {
-                GameProfile profile = new GameProfile(id, name);
-                var result = mc.services().sessionService().fetchProfile(id, true);
-                if (result != null) {
-                    profile = result.profile();
-                }
-                mc.getSkinManager().get(profile).thenAccept(opt -> opt.ifPresent(s -> SKINS.put(uuid, s)));
+                pl.nenko.client.Compat.fetchSkin(mc, id, name, s -> SKINS.put(uuid, s));
             } catch (Exception e) {
                 NenkoClient.LOGGER.warn("Nenko: nie udalo sie pobrac skina {}", name, e);
             }

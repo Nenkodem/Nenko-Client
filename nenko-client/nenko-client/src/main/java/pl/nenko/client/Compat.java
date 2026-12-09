@@ -15,6 +15,18 @@ import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.world.phys.Vec3;
 
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.objects.PlayerSprite;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.component.ResolvableProfile;
+
 import java.nio.file.Path;
 
 /**
@@ -69,5 +81,45 @@ public final class Compat {
 
     public static String playerUuid(PlayerInfo info) {
         return info.getProfile().id().toString().replace("-", "");
+    }
+
+    private static KeyMapping.Category category;
+
+    public static KeyMapping keyMapping(String name, int key) {
+        if (category == null) {
+            category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nenkoclient", "main"));
+        }
+        return new KeyMapping(name, com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, key, category);
+    }
+
+    public static long windowHandle(com.mojang.blaze3d.platform.Window window) {
+        return window.handle();
+    }
+
+    public static void fetchSkin(Minecraft mc, java.util.UUID id, String name, java.util.function.Consumer<PlayerSkin> out) {
+        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(id, name);
+        var result = mc.services().sessionService().fetchProfile(id, true);
+        if (result != null) {
+            profile = result.profile();
+        }
+        mc.getSkinManager().get(profile).thenAccept(opt -> opt.ifPresent(out));
+    }
+
+    public static CommonListenerCookie cookie(Minecraft mc, com.mojang.authlib.GameProfile profile) {
+        return new CommonListenerCookie(new LevelLoadTracker(), profile,
+                mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null),
+                ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
+                new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY,
+                new java.util.HashMap<>(), false);
+    }
+
+    public static String playerName(PlayerInfo info) {
+        return info.getProfile().name();
+    }
+
+    /** Glowa gracza przed wiadomoscia na czacie (jesli wersja to wspiera). */
+    public static Component chatHead(PlayerInfo info, Component message) {
+        Component head = Component.object(new PlayerSprite(ResolvableProfile.createResolved(info.getProfile()), true));
+        return Component.empty().append(head).append(Component.literal(" ")).append(message);
     }
 }

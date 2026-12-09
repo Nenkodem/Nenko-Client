@@ -12,7 +12,6 @@ import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.client.multiplayer.CommonListenerCookie;
-import net.minecraft.client.multiplayer.LevelLoadTracker;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -253,10 +252,7 @@ public final class ReplayPlayer {
             connection = c;
             channel = ch;
 
-            CommonListenerCookie cookie = new CommonListenerCookie(new LevelLoadTracker(), profile,
-                    mc.getTelemetryManager().createWorldSessionManager(false, Duration.ZERO, null),
-                    ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
-                    new TitleScreen(), new HashMap<>(), null, Map.of(), ServerLinks.EMPTY, new HashMap<>(), false);
+            CommonListenerCookie cookie = Compat.cookie(mc, profile);
             c.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, new ClientConfigurationPacketListenerImpl(mc, c, cookie));
             c.setupOutboundProtocol(ConfigurationProtocols.SERVERBOUND);
             playing = true;

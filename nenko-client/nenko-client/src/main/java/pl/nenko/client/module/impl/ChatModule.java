@@ -2,8 +2,7 @@ package pl.nenko.client.module.impl;
 
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.objects.PlayerSprite;
-import net.minecraft.world.item.component.ResolvableProfile;
+import pl.nenko.client.Compat;
 import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.NumberSetting;
 import pl.nenko.client.module.Module;
@@ -80,7 +79,7 @@ public class ChatModule extends Module {
         int bestPos = Integer.MAX_VALUE;
         int bestLen = 0;
         for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
-            String name = info.getProfile().name();
+            String name = Compat.playerName(info);
             if (name == null || name.isEmpty()) {
                 continue;
             }
@@ -108,7 +107,6 @@ public class ChatModule extends Module {
             return message;
         }
         // glowa z gotowego profilu gracza z listy graczy (zawiera skorke z serwera, nic nie trzeba doczytywac)
-        Component head = Component.object(new PlayerSprite(ResolvableProfile.createResolved(best.getProfile()), true));
-        return Component.empty().append(head).append(Component.literal(" ")).append(message);
+        return Compat.chatHead(best, message);
     }
 }

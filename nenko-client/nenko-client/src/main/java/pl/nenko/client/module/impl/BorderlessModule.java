@@ -22,7 +22,7 @@ public class BorderlessModule extends Module {
     }
 
     private static long window() {
-        return mc.getWindow().handle();
+        return pl.nenko.client.Compat.windowHandle(mc.getWindow());
     }
 
     @Override

@@ -46,6 +46,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         if (legacyInput) {
             filter { String l ->
                 l = l.replaceAll(/import net\.minecraft\.client\.input\.(MouseButtonEvent|KeyEvent);/, 'import pl.nenko.client.compat.$1;')
+                l = l.replace('net.minecraft.world.entity.player.PlayerSkin', 'net.minecraft.client.resources.PlayerSkin')
                 if (l.contains('boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {')) {
                     return l.replace('boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {',
                         'boolean mouseClicked(double nx, double ny, int nb) { return nenko_mouseClicked(new MouseButtonEvent(nx, ny, nb), false); }\n    public boolean nenko_mouseClicked(MouseButtonEvent event, boolean doubleClick) {')
