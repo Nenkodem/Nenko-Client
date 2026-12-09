@@ -34,10 +34,11 @@ jobs:
         env:
           CLASSES: ${{ github.event.inputs.classes }}
           CODE: ${{ github.event.inputs.code }}
+          TARGET: ${{ github.event.inputs.target }}
         run: |
           set -e
           JAR=""
-          for j in $(find ~/.gradle -name '*.jar' -path '*loom*' -size +5M 2>/dev/null); do
+          for j in $(find ~/.gradle -name '*.jar' -path '*loom*' -path "*minecraft-merged-${TARGET}-*" -size +5M 2>/dev/null); do
             if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/network/Connection.class'; then
               if javap -p -cp "$j" net.minecraft.network.Connection 2>/dev/null | grep -q ' send('; then JAR="$j"; break; fi
             fi
@@ -45,5 +46,5 @@ jobs:
           echo "JAR=$JAR"
           for c in $CLASSES; do
             echo "=================== $c"
-            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "fabric-*rendering*.jar" ! -name "*sources*" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
+            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "fabric-*rendering*.jar" ! -name "*sources*" | grep -i "${TARGET}\|remapped\|loom" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
           done
