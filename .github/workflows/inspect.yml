@@ -10,6 +10,10 @@ on:
         description: 'Minecraft version target (versions/<mc>.properties)'
         required: false
         default: '1.21.11'
+      extra:
+        description: 'Substring of an extra jar path (e.g. fabric-rendering-v1-16.0.1)'
+        required: false
+        default: 'NONE'
       code:
         description: 'Set to 1 to also print bytecode (javap -c)'
         required: false
@@ -35,6 +39,7 @@ jobs:
           CLASSES: ${{ github.event.inputs.classes }}
           CODE: ${{ github.event.inputs.code }}
           TARGET: ${{ github.event.inputs.target }}
+          EXTRA: ${{ github.event.inputs.extra }}
         run: |
           set -e
           JAR=""
@@ -46,5 +51,6 @@ jobs:
           echo "JAR=$JAR"; find ~/.gradle -name "fabric-rendering*" -name "*.jar" | head -5
           for c in $CLASSES; do
             echo "=================== $c"
-            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "fabric-*rendering*.jar" ! -name "*sources*" | grep -i "${TARGET}\|remapped\|loom" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
+            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "*.jar" ! -name "*sources*" | grep -F "${EXTRA}" | tr "
+" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
           done
