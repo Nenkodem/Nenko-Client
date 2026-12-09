@@ -3,7 +3,13 @@ plugins {
     id 'maven-publish'
 }
 
-version = project.mod_version
+// wersja Minecrafta do zbudowania: ./gradlew build -Ptarget=1.21.10 (domyslnie 1.21.11)
+def target = (project.findProperty('target') ?: '1.21.11').toString()
+def versionProps = new Properties()
+file("versions/${target}.properties").withInputStream { versionProps.load(it) }
+ext.mc = versionProps
+
+version = "${project.mod_version}+${target}"
 group = project.maven_group
 
 base {
@@ -14,21 +20,36 @@ repositories {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    minecraft "com.mojang:minecraft:${mc.minecraft_version}"
     mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc:fabric-loader:${mc.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${mc.fabric_api_version}"
 }
 
+// kod: wspolny katalog src/main/java, a pliki z versions/<wersja>/java zastepuja te o tej samej sciezce
+def genSrc = layout.buildDirectory.dir("src-${target}")
+def prepareSources = tasks.register('prepareSources', Sync) {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from('src/main/java')
+    from("versions/${target}/java")
+    into genSrc
+}
+sourceSets.main.java.srcDirs = [genSrc]
+tasks.named('compileJava') { dependsOn prepareSources }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareSources }
+
 processResources {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from("versions/${target}/resources")
     inputs.property "version", project.version
+    inputs.property "minecraft_dep", mc.minecraft_dep
     filesMatching("fabric.mod.json") {
-        expand "version": inputs.properties.version
+        expand "version": inputs.properties.version, "minecraft_dep": inputs.properties.minecraft_dep
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
+    it.options.release = Integer.parseInt(mc.java_version)
     it.options.encoding = "UTF-8"
 }
 
