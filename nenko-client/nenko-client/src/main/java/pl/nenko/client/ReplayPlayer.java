@@ -64,7 +64,9 @@ public final class ReplayPlayer {
     private static boolean firstPerson;
     private static boolean hasPositions;
     private static boolean modeApplied;
-    private static double[] pos = new double[5];
+    private static double[] pos = new double[6];
+    private static boolean shiftWas;
+    private static long lastShiftTap;
     private static boolean sawLevel;
 
     private ReplayPlayer() {
@@ -266,6 +268,7 @@ public final class ReplayPlayer {
             pos[2] = b.getDouble();
             pos[3] = b.getFloat();
             pos[4] = b.getFloat();
+            pos[5] = b.hasRemaining() ? b.get() : 0;
             return;
         }
         channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
@@ -369,17 +372,36 @@ public final class ReplayPlayer {
         if (mc.player == null || mc.gameMode == null) {
             return;
         }
+        // dwukrotne klikniecie Shift przelacza lot swobodny <-> widok gracza z nagrania
+        boolean shift = mc.screen == null && mc.options.keyShift.isDown();
+        if (shift && !shiftWas && hasPositions) {
+            long now = System.currentTimeMillis();
+            if (now - lastShiftTap < 350) {
+                toggleCamera();
+                lastShiftTap = 0;
+            } else {
+                lastShiftTap = now;
+            }
+        }
+        shiftWas = shift;
+
         if (!modeApplied) {
-            mc.gameMode.setLocalMode(firstPerson ? GameType.SURVIVAL : GameType.SPECTATOR);
+            // w widoku gracza tryb Adventure: nie da sie niszczyc ani stawiac blokow
+            mc.gameMode.setLocalMode(firstPerson ? GameType.ADVENTURE : GameType.SPECTATOR);
             modeApplied = true;
         }
         if (firstPerson) {
-            mc.player.noPhysics = true;
-            mc.player.setDeltaMovement(Vec3.ZERO);
-            mc.player.setPos(pos[0], pos[1], pos[2]);
-            mc.player.setYRot((float) pos[3]);
-            mc.player.setXRot((float) pos[4]);
-            mc.player.setYHeadRot((float) pos[3]);
+            var p = mc.player;
+            p.noPhysics = true;
+            p.setDeltaMovement(Vec3.ZERO);
+            p.setPos(pos[0], pos[1], pos[2]);
+            p.setYRot((float) pos[3]);
+            p.setXRot((float) pos[4]);
+            p.setYHeadRot((float) pos[3]);
+            p.setYBodyRot((float) pos[3]);
+            p.setShiftKeyDown(pos[5] != 0);
+            // xo/zo to pozycja z poprzedniego ticku, wiec ruch nog liczy sie z faktycznego przesuniecia
+            p.calculateEntityAnimation(false);
         }
     }
 
