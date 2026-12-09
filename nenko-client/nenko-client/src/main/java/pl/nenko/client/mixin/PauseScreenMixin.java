@@ -65,8 +65,6 @@ public abstract class PauseScreenMixin extends Screen {
         }
         int x = anchor != null ? anchor.getX() + anchor.getWidth() + 4 : this.width / 2 + 106;
         int y = anchor != null ? anchor.getY() : this.height / 4 + 24;
-        Minecraft mc = this.minecraft;
-
         if (!ReplayRecorder.isAvailable()) {
             this.addRenderableWidget(ReplayPauseUi.make(x, y, "resume", "Replay starts on your next server join", () -> {
             }, false));
@@ -94,7 +92,5 @@ public abstract class PauseScreenMixin extends Screen {
             }, true));
             x += 66;
         }
-        this.addRenderableWidget(ReplayPauseUi.make(x, y, "list", "Saved replays",
-                () -> mc.setScreen(new ReplaysScreen(this)), true));
     }
 }
