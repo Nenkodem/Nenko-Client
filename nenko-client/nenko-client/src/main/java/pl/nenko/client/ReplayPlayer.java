@@ -458,6 +458,22 @@ public final class ReplayPlayer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        // widok innego gracza: serwer wysyla tylko trzymany przedmiot, wiec pokazujemy go na srodku hotbara
+        if (mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player cam && cam != mc.player) {
+            var held = cam.getMainHandItem();
+            if (!held.isEmpty()) {
+                int ix = g.guiWidth() / 2 - 88 + 20 * 4;
+                int iy = g.guiHeight() - 19;
+                g.renderItem(held, ix, iy);
+                g.renderItemDecorations(mc.font, held, ix, iy);
+            }
+            var off = cam.getOffhandItem();
+            if (!off.isEmpty()) {
+                int ox = g.guiWidth() / 2 - 91 - 29 + 3;
+                g.renderItem(off, ox, g.guiHeight() - 19);
+                g.renderItemDecorations(mc.font, off, ox, g.guiHeight() - 19);
+            }
+        }
         int w = Math.min(g.guiWidth() - 40, 260);
         int x = (g.guiWidth() - w) / 2;
         int y = g.guiHeight() - 52;
