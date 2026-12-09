@@ -6,6 +6,10 @@ on:
       classes:
         description: 'Space separated class names (net.minecraft...)'
         required: true
+      target:
+        description: 'Minecraft version target (versions/<mc>.properties)'
+        required: false
+        default: '1.21.11'
       code:
         description: 'Set to 1 to also print bytecode (javap -c)'
         required: false
@@ -22,7 +26,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build (to get mapped Minecraft jar)
-        run: cd nenko-client/nenko-client && gradle build -x test
+        run: cd nenko-client/nenko-client && gradle build -x test -Ptarget=${{ github.event.inputs.target }} || true
       - name: Mojang public keys
         run: |
           curl -s -m 20 -w '\nHTTP %{http_code}\n' https://api.minecraftservices.com/publickeys
@@ -41,5 +45,5 @@ jobs:
           echo "JAR=$JAR"
           for c in $CLASSES; do
             echo "=================== $c"
-            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
+            AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "fabric-*rendering*.jar" ! -name "*sources*" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
           done
