@@ -92,7 +92,9 @@ public class BorderlessModule extends Module {
 
         GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
         GLFW.glfwSetWindowPos(handle, mx[0], my[0]);
-        GLFW.glfwSetWindowSize(handle, mode.width(), mode.height());
+        // o 1 px wyzsze niz monitor, zeby Windows nie wlaczal trybu pelnoekranowego dla okna (inaczej zrzuty ekranu
+        // z systemu i nakladek pokazuja stara klatke)
+        GLFW.glfwSetWindowSize(handle, mode.width(), mode.height() + 1);
         applied = true;
     }
 
