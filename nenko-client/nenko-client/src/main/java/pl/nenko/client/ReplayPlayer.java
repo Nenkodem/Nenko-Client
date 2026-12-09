@@ -66,7 +66,7 @@ public final class ReplayPlayer {
     private static boolean modeApplied;
     private static double[] pos = new double[6];
     private static boolean shiftWas;
-    private static long lastShiftTap;
+    private static boolean clickWas;
     private static boolean sawLevel;
 
     private ReplayPlayer() {
@@ -368,22 +368,49 @@ public final class ReplayPlayer {
         g.drawString(mc.font, text, x + 8, 10, 0xFFFFFFFF);
     }
 
+    /** Lot swobodny: klik na gracza = patrzysz jego oczami (serca, pancerz, trzymany przedmiot), Shift = wyjscie. */
+    private static void trackPlayers(Minecraft mc) {
+        boolean shift = mc.options.keyShift.isDown();
+        boolean click = mc.options.keyAttack.isDown();
+        if (mc.getCameraEntity() != mc.player) {
+            if (shift && !shiftWas) {
+                mc.setCameraEntity(mc.player);
+            }
+        } else if (click && !clickWas && mc.level != null) {
+            Vec3 from = mc.player.getEyePosition();
+            Vec3 to = from.add(mc.player.getViewVector(1.0f).scale(96));
+            net.minecraft.world.entity.player.Player best = null;
+            double bestDist = Double.MAX_VALUE;
+            for (net.minecraft.world.entity.player.Player other : mc.level.players()) {
+                if (other == mc.player) {
+                    continue;
+                }
+                var hit = other.getBoundingBox().inflate(0.3).clip(from, to);
+                if (hit.isPresent()) {
+                    double d = from.distanceToSqr(hit.get());
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = other;
+                    }
+                }
+            }
+            if (best != null) {
+                mc.setCameraEntity(best);
+            }
+        }
+        shiftWas = shift;
+        clickWas = click;
+    }
+
     private static void applyCamera(Minecraft mc) {
         if (mc.player == null || mc.gameMode == null) {
             return;
         }
-        // dwukrotne klikniecie Shift przelacza lot swobodny <-> widok gracza z nagrania
-        boolean shift = mc.screen == null && mc.options.keyShift.isDown();
-        if (shift && !shiftWas && hasPositions) {
-            long now = System.currentTimeMillis();
-            if (now - lastShiftTap < 350) {
-                toggleCamera();
-                lastShiftTap = 0;
-            } else {
-                lastShiftTap = now;
-            }
+        if (!firstPerson && mc.screen == null) {
+            trackPlayers(mc);
+        } else if (mc.getCameraEntity() != mc.player) {
+            mc.setCameraEntity(mc.player);
         }
-        shiftWas = shift;
 
         if (!modeApplied) {
             // w widoku gracza tryb Adventure: nie da sie niszczyc ani stawiac blokow
