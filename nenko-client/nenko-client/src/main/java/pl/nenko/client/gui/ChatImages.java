@@ -132,6 +132,15 @@ public final class ChatImages {
             return t;
         }
         if (LOADING.add(imageId)) {
+            byte[] local = pl.nenko.client.ChatStore.loadImage(imageId);
+            if (local != null) {
+                try {
+                    REMOTE.put(imageId, register("r" + imageId, NativeImage.read(new ByteArrayInputStream(local))));
+                    return REMOTE.get(imageId);
+                } catch (Exception e) {
+                    // uszkodzony plik: pobierz ponownie z serwera
+                }
+            }
             JsonObject body = new JsonObject();
             body.addProperty("id", imageId);
             NenkoNet.callJson("/chat/image", body, json -> {
@@ -142,6 +151,7 @@ public final class ChatImages {
                 try {
                     byte[] bytes = Base64.getDecoder().decode(json.get("data").getAsString());
                     NativeImage img = NativeImage.read(new ByteArrayInputStream(bytes));
+                    pl.nenko.client.ChatStore.saveImage(imageId, bytes);
                     REMOTE.put(imageId, register("r" + imageId, img));
                 } catch (Exception e) {
                     NenkoClient.LOGGER.warn("Nenko: zly obraz z czatu", e);

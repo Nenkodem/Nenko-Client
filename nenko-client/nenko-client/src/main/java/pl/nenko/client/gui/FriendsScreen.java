@@ -260,6 +260,11 @@ public class FriendsScreen extends Screen {
         msgs.clear();
         chatUuid = uuid;
         lastId = 0;
+        // historia zapisana lokalnie (zostaje na stale, serwer kasuje stare wiadomosci)
+        for (var saved : pl.nenko.client.ChatStore.load(uuid)) {
+            msgs.add(new Msg(saved.id(), saved.mine(), saved.text(), saved.image()));
+            lastId = Math.max(lastId, saved.id());
+        }
         lastPoll = 0;
         chatScroll = 0;
         polling = false;
@@ -288,6 +293,7 @@ public class FriendsScreen extends Screen {
                 return;
             }
             JsonArray arr = json.getAsJsonArray("messages");
+            boolean added = false;
             for (JsonElement e : arr) {
                 JsonObject o = e.getAsJsonObject();
                 long id = o.get("id").getAsLong();
@@ -295,7 +301,15 @@ public class FriendsScreen extends Screen {
                     msgs.add(new Msg(id, o.get("mine").getAsBoolean(), o.get("text").getAsString(),
                             o.has("image") ? o.get("image").getAsLong() : 0));
                     lastId = id;
+                    added = true;
                 }
+            }
+            if (added) {
+                List<pl.nenko.client.ChatStore.Entry> all = new ArrayList<>();
+                for (Msg m : msgs) {
+                    all.add(new pl.nenko.client.ChatStore.Entry(m.id(), m.mine(), m.text(), m.image()));
+                }
+                pl.nenko.client.ChatStore.save(uuid, all);
             }
         });
     }
