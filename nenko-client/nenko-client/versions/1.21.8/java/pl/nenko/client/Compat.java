@@ -61,8 +61,8 @@ public final class Compat {
     }
 
     public static String[] lookupProfile(Minecraft mc, String name) {
-        java.util.Optional<com.mojang.authlib.GameProfile> found =
-                mc.services().profileRepository().findProfileByName(name);
+        var found = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(java.net.Proxy.NO_PROXY)
+                .createProfileRepository().findProfileByName(name);
         if (found.isEmpty()) return null;
         return new String[]{found.get().getName(), found.get().getId().toString().replace("-", "")};
     }
@@ -92,8 +92,7 @@ public final class Compat {
         return new CommonListenerCookie(profile,
                 mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null),
                 ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
-                new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY,
-                new java.util.HashMap<>(), false);
+                new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY);
     }
 
     public static String playerName(PlayerInfo info) {

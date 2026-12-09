@@ -3,7 +3,8 @@ package pl.nenko.client.mixin;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.client.resources.PlayerSkin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,9 +25,9 @@ public abstract class ReplayArmMixin {
     @SuppressWarnings({"rawtypes"})
     @Redirect(method = "renderPlayerArm",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;getPlayerRenderer(Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;"))
-    private PlayerRenderer nenko$renderer(EntityRenderDispatcher dispatcher, AbstractClientPlayer player) {
+                    target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;getRenderer(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/client/renderer/entity/EntityRenderer;"))
+    private EntityRenderer<?, ?> nenko$renderer(EntityRenderDispatcher dispatcher, Entity player) {
         AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
-        return dispatcher.getPlayerRenderer(other != null ? other : player);
+        return dispatcher.getRenderer(other != null ? other : player);
     }
 }
