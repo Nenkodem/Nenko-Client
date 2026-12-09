@@ -193,7 +193,7 @@ public class ReplaysScreen extends Screen {
                     int x = px() + PAD;
                     int w = W - PAD * 2;
                     if (Ui.inRect(mx, my, x + w - 96, y + 5, 46, 20)) {
-                        pl.nenko.client.replay.ReplayPlayer.start(clips.get(i).path());
+                        pl.nenko.client.ReplayPlayer.start(clips.get(i).path());
                         return true;
                     }
                     if (Ui.inRect(mx, my, x + w - 46, y + 5, 40, 20)) {

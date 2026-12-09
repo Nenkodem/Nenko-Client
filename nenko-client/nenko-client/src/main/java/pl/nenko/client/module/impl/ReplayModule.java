@@ -7,7 +7,7 @@ import pl.nenko.client.module.ChoiceSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.Setting;
-import pl.nenko.client.replay.ReplayRecorder;
+import pl.nenko.client.ReplayRecorder;
 
 /**
  * Replay: nagrywa pakiety serwera od wejscia na serwer (jak ReplayMod / Flashback).

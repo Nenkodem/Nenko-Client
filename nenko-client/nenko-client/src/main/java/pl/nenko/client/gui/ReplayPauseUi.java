@@ -1,4 +1,4 @@
-package pl.nenko.client.replay;
+package pl.nenko.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

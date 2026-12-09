@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.gui.ReplaysScreen;
-import pl.nenko.client.replay.ReplayPauseUi;
+import pl.nenko.client.gui.ReplayPauseUi;
 
 /** Menu glowne: kwadratowy przycisk z lista nagran Replay (stad mozna je odtwarzac). */
 @Mixin(TitleScreen.class)

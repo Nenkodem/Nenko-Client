@@ -1,4 +1,4 @@
-package pl.nenko.client.replay;
+package pl.nenko.client;
 
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;

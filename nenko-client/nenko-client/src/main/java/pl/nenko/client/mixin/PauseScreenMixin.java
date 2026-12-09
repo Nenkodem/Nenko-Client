@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.gui.ReplaysScreen;
 import pl.nenko.client.module.impl.ReplayModule;
-import pl.nenko.client.replay.ReplayPauseUi;
-import pl.nenko.client.replay.ReplayPlayer;
-import pl.nenko.client.replay.ReplayRecorder;
+import pl.nenko.client.gui.ReplayPauseUi;
+import pl.nenko.client.ReplayPlayer;
+import pl.nenko.client.ReplayRecorder;
 
 /**
  * Menu pauzy: kwadratowe przyciski Replay z prawej strony pierwszego przycisku.

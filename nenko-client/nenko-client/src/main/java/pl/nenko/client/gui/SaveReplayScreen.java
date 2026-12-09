@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.Lang;
 import pl.nenko.client.Theme;
-import pl.nenko.client.replay.ReplayRecorder;
+import pl.nenko.client.ReplayRecorder;
 
 /** Po zakonczeniu nagrania: nazwa klipu oraz zapisz / usun. Esc zapisuje pod proponowana nazwa. */
 public class SaveReplayScreen extends Screen {
