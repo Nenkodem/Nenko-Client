@@ -72,6 +72,38 @@ public final class ReplayPlayer {
     private ReplayPlayer() {
     }
 
+    /** Czy kamera jest ustawiona na innego gracza niz ten, ktory nagrywal. */
+    public static boolean spectatingOther() {
+        Minecraft mc = Minecraft.getInstance();
+        return playing && mc.player != null && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player cam
+                && cam != mc.player;
+    }
+
+    private static net.minecraft.world.item.ItemStack savedMain;
+    private static net.minecraft.world.item.ItemStack savedOff;
+    private static boolean handsSwapped;
+
+    /** Reka na ekranie pokazuje przedmiot obserwowanego gracza (podmieniamy chwilowo przedmioty nagrywajacego). */
+    private static void syncHands(Minecraft mc) {
+        if (mc.player == null) {
+            return;
+        }
+        if (spectatingOther()) {
+            var cam = (net.minecraft.world.entity.player.Player) mc.getCameraEntity();
+            if (!handsSwapped) {
+                savedMain = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).copy();
+                savedOff = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND).copy();
+                handsSwapped = true;
+            }
+            mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, cam.getMainHandItem().copy());
+            mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, cam.getOffhandItem().copy());
+        } else if (handsSwapped) {
+            mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, savedMain);
+            mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, savedOff);
+            handsSwapped = false;
+        }
+    }
+
     public static boolean isPlaying() {
         return playing;
     }
@@ -412,6 +444,7 @@ public final class ReplayPlayer {
             mc.setCameraEntity(mc.player);
         }
 
+        syncHands(mc);
         if (!modeApplied) {
             // w widoku gracza tryb Adventure: nie da sie niszczyc ani stawiac blokow
             mc.gameMode.setLocalMode(firstPerson ? GameType.ADVENTURE : GameType.SPECTATOR);
