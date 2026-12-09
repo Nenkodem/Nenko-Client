@@ -79,6 +79,12 @@ public final class ReplayPlayer {
                 && cam != mc.player;
     }
 
+    /** Obserwowany gracz (nie nagrywajacy) albo null. */
+    public static net.minecraft.client.player.AbstractClientPlayer spectatedPlayer() {
+        Minecraft mc = Minecraft.getInstance();
+        return spectatingOther() && mc.getCameraEntity() instanceof net.minecraft.client.player.AbstractClientPlayer a ? a : null;
+    }
+
     private static net.minecraft.world.item.ItemStack savedMain;
     private static net.minecraft.world.item.ItemStack savedOff;
     private static boolean handsSwapped;
@@ -97,6 +103,12 @@ public final class ReplayPlayer {
             }
             mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, cam.getMainHandItem().copy());
             mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, cam.getOffhandItem().copy());
+            // machanie reka: kopiujemy stan zamachu obserwowanego gracza
+            mc.player.swinging = cam.swinging;
+            mc.player.swingingArm = cam.swingingArm;
+            mc.player.swingTime = cam.swingTime;
+            mc.player.attackAnim = cam.attackAnim;
+            mc.player.oAttackAnim = cam.oAttackAnim;
         } else if (handsSwapped) {
             mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, savedMain);
             mc.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, savedOff);

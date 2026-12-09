@@ -18,7 +18,8 @@
     "ConnectionRecordMixin",
     "PauseScreenMixin",
     "TitleScreenMixin",
-    "ReplayHandMixin"
+    "ReplayHandMixin",
+    "ReplayArmMixin"
   ],
   "injectors": {
     "defaultRequire": 1
