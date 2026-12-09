@@ -122,4 +122,10 @@ public final class Compat {
         Component head = Component.object(new PlayerSprite(ResolvableProfile.createResolved(info.getProfile()), true));
         return Component.empty().append(head).append(Component.literal(" ")).append(message);
     }
+
+    public static void registerHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> r) {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
+    }
 }

@@ -103,4 +103,10 @@ public final class Compat {
     public static Component chatHead(PlayerInfo info, Component message) {
         return message;
     }
+
+    public static void registerHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> r) {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
+                ResourceLocation.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
+    }
 }

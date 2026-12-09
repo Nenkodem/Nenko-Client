@@ -34,6 +34,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacyId = mc.legacy_identifier == 'true'
     // przed 1.21.9: stare API wejscia (mouseClicked(x,y,btn), keyPressed(key,scan,mods))
     def legacyInput = mc.legacy_input == 'true'
+    // 1.21.5: stary GUI (PoseStack 3D, RenderType zamiast RenderPipeline)
+    def legacyGui = mc.legacy_gui == 'true'
     def overlay = (mc.overlay ?: target).toString()
     def overlayDir = file("versions/${overlay}/java")
     def overlayFiles = overlayDir.exists()
@@ -43,6 +45,16 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         exclude overlayFiles
         if (legacyId) {
             filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
+        }
+        if (legacyGui) {
+            filter { String l ->
+                l = l.replace('import net.minecraft.client.renderer.RenderPipelines;', 'import net.minecraft.client.renderer.RenderType;')
+                l = l.replace('RenderPipelines.GUI_TEXTURED', 'RenderType::guiTextured')
+                l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')
+                l = l.replaceAll(/(pose\(\)\.translate\(.*)\);$/, '$1, 0f);')
+                l = l.replaceAll(/(pose\(\)\.scale\(.*)\);$/, '$1, 1f);')
+                return l
+            }
         }
         if (legacyInput) {
             filter { String l ->

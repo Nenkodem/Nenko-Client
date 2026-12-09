@@ -4,8 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -93,10 +91,7 @@ public class NenkoClient implements ClientModInitializer {
             }
         });
 
-        HudElementRegistry.attachElementBefore(
-                VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
-                (graphics, deltaTracker) -> {
+        Compat.registerHud(graphics -> {
                     Minecraft mc = Minecraft.getInstance();
                     // w edytorze HUD elementy rysuje sam edytor
                     if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
