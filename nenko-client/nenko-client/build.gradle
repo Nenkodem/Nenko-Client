@@ -32,6 +32,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     // do 1.21.10 wlacznie klasa nazywa sie ResourceLocation (od 1.21.11 Identifier)
     def legacyId = mc.legacy_identifier == 'true'
+    // przed 1.21.9: stare API wejscia (mouseClicked(x,y,btn), keyPressed(key,scan,mods))
+    def legacyInput = mc.legacy_input == 'true'
     def overlayDir = file("versions/${target}/java")
     def overlayFiles = overlayDir.exists()
             ? fileTree(overlayDir).files.collect { overlayDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
@@ -41,6 +43,30 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         if (legacyId) {
             filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
         }
+        if (legacyInput) {
+            filter { String l ->
+                l = l.replaceAll(/import net\.minecraft\.client\.input\.(MouseButtonEvent|KeyEvent);/, 'import pl.nenko.client.compat.$1;')
+                if (l.contains('boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {')) {
+                    return l.replace('boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {',
+                        'boolean mouseClicked(double nx, double ny, int nb) { return nenko_mouseClicked(new MouseButtonEvent(nx, ny, nb), false); }\n    public boolean nenko_mouseClicked(MouseButtonEvent event, boolean doubleClick) {')
+                }
+                if (l.contains('boolean mouseReleased(MouseButtonEvent event) {')) {
+                    return l.replace('boolean mouseReleased(MouseButtonEvent event) {',
+                        'boolean mouseReleased(double nx, double ny, int nb) { return nenko_mouseReleased(new MouseButtonEvent(nx, ny, nb)); }\n    public boolean nenko_mouseReleased(MouseButtonEvent event) {')
+                }
+                if (l.contains('boolean keyPressed(KeyEvent event) {')) {
+                    return l.replace('boolean keyPressed(KeyEvent event) {',
+                        'boolean keyPressed(int nk, int ns, int nm) { return nenko_keyPressed(new KeyEvent(nk, ns, nm)); }\n    public boolean nenko_keyPressed(KeyEvent event) {')
+                }
+                l = l.replace('super.mouseClicked(event, doubleClick)', 'super.mouseClicked(event.x(), event.y(), event.button())')
+                l = l.replace('super.mouseReleased(event)', 'super.mouseReleased(event.x(), event.y(), event.button())')
+                l = l.replace('super.keyPressed(event)', 'super.keyPressed(event.key(), event.scancode(), event.modifiers())')
+                return l
+            }
+        }
+    }
+    if (legacyInput) {
+        from('versions/_legacy_input/java')
     }
     from("versions/${target}/java")
     into genSrc

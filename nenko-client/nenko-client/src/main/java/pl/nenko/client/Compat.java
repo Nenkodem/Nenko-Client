@@ -7,6 +7,14 @@ import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.world.phys.Vec3;
+
 import java.nio.file.Path;
 
 /**
@@ -33,5 +41,33 @@ public final class Compat {
 
     public static void openFolder(Path dir) {
         net.minecraft.util.Util.getPlatform().openPath(dir);
+    }
+
+    /** Callback rysowania obiektow swiata (podswietlanie blokow). */
+    public interface WorldBlocks {
+        void render(PoseStack poseStack, MultiBufferSource consumers, Vec3 cameraPos);
+    }
+
+    public static void registerWorldRender(WorldBlocks r) {
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(context ->
+                r.render(context.matrices(), context.consumers(), context.worldState().cameraRenderState.pos));
+    }
+
+    /** Styl z czcionka nenkoclient:icons. */
+    public static Style iconStyle() {
+        return Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
+                .withColor(0xFFFFFF);
+    }
+
+    /** {nazwa, uuid bez myslnikow} albo null gdy nie znaleziono. */
+    public static String[] lookupProfile(Minecraft mc, String name) {
+        java.util.Optional<com.mojang.authlib.yggdrasil.response.NameAndId> found =
+                mc.services().profileRepository().findProfileByName(name);
+        if (found.isEmpty()) return null;
+        return new String[]{found.get().name(), found.get().id().toString().replace("-", "")};
+    }
+
+    public static String playerUuid(PlayerInfo info) {
+        return info.getProfile().id().toString().replace("-", "");
     }
 }

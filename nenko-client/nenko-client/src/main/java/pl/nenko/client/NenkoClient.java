@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
@@ -90,11 +89,10 @@ public class NenkoClient implements ClientModInitializer {
         });
 
         // podswietlanie blokow waypointow w swiecie (z testem glebi)
-        WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
+        Compat.registerWorldRender((matrices, consumers, camPos) -> {
             pl.nenko.client.module.impl.WaypointModule waypoints = pl.nenko.client.module.impl.WaypointModule.get();
             if (waypoints != null) {
-                waypoints.renderBlocks(context.matrices(), context.consumers(),
-                        context.worldState().cameraRenderState.pos);
+                waypoints.renderBlocks(matrices, consumers, camPos);
             }
         });
 

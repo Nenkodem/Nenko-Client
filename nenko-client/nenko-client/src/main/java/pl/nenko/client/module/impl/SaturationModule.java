@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -51,9 +50,7 @@ public class SaturationModule extends Module {
             Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
 
     /** Czcionka z ikonami miesa (hunger) i saturacji: assets/nenkoclient/font/icons.json. */
-    private static final Style ICON_STYLE = Style.EMPTY
-            .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
-            .withColor(0xFFFFFF);
+    private static final Style ICON_STYLE = pl.nenko.client.Compat.iconStyle();
 
     private static SaturationModule instance;
 

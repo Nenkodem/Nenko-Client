@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.authlib.yggdrasil.response.NameAndId;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.player.ProfileKeyPair;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -50,9 +48,7 @@ public final class NenkoNet {
     private static final Gson GSON = new Gson();
 
     /** Znaczek (czcionka nenkoclient:icons, znak U+E010). */
-    private static final Style BADGE_STYLE = Style.EMPTY
-            .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
-            .withColor(0xFFFFFF);
+    private static final Style BADGE_STYLE = Compat.iconStyle();
 
     public record Friend(String uuid, String name, boolean online, int unread, String last, boolean lastImage,
                          boolean lastMine) {
@@ -137,7 +133,7 @@ public final class NenkoNet {
             List<String> ids = new ArrayList<>();
             Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
             for (PlayerInfo info : players) {
-                ids.add(info.getProfile().id().toString().replace("-", ""));
+                ids.add(Compat.playerUuid(info));
             }
             if (self != null) {
                 ids.add(self.getUUID().toString().replace("-", ""));
@@ -237,13 +233,13 @@ public final class NenkoNet {
         Thread thread = new Thread(() -> {
             String result;
             try {
-                Optional<NameAndId> found = mc.services().profileRepository().findProfileByName(name);
-                if (found.isEmpty()) {
+                String[] found = Compat.lookupProfile(mc, name);
+                if (found == null) {
                     result = "not_found";
                 } else {
                     JsonObject body = new JsonObject();
-                    body.addProperty("name", found.get().name());
-                    body.addProperty("uuid", found.get().id().toString().replace("-", ""));
+                    body.addProperty("name", found[0]);
+                    body.addProperty("uuid", found[1]);
                     Response r = postRaw("/friends/add", body, true);
                     if (r == null) {
                         result = "offline";
