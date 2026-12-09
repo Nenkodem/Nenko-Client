@@ -13,6 +13,11 @@ public class FullbrightModule extends Module {
         super("fullbright", "Fullbright", true);
     }
 
+    /** Wpisuje wartosc bez walidacji (sluzy do gamma > 1; set() logowalby blad i odrzucal wartosc). */
+    private void setGamma(double value) {
+        ((pl.nenko.client.mixin.OptionInstanceAccessor) (Object) mc.options.gamma()).nenko$setValue(value);
+    }
+
     private void apply() {
         if (mc.options == null) {
             return; // przy starcie gry opcje jeszcze nie istnieja - zrobi to onTick
@@ -21,7 +26,7 @@ public class FullbrightModule extends Module {
         if (current < FULLBRIGHT_GAMMA) {
             savedGamma = current;
         }
-        mc.options.gamma().set(FULLBRIGHT_GAMMA);
+        setGamma(FULLBRIGHT_GAMMA);
         applied = true;
     }
 
@@ -39,7 +44,7 @@ public class FullbrightModule extends Module {
             apply();
         } else if (mc.options.gamma().get() != FULLBRIGHT_GAMMA) {
             // pilnuje, zeby ustawienia gry nie nadpisaly wartosci
-            mc.options.gamma().set(FULLBRIGHT_GAMMA);
+            setGamma(FULLBRIGHT_GAMMA);
         }
     }
 
