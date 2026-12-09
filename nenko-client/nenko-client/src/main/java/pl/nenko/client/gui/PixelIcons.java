@@ -20,38 +20,39 @@ public final class PixelIcons {
                     "..XXXXXXX..",
                     "...XXXXX..."},
             "pause", new String[]{
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX",
-                    "XXX..XXX"},
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs",
+                    "hXs..hXs"},
             "resume", new String[]{
-                    "X......",
-                    "XX.....",
-                    "XXX....",
-                    "XXXX...",
-                    "XXXXX..",
-                    "XXXXXX.",
-                    "XXXXX..",
-                    "XXXX...",
-                    "XXX....",
-                    "XX.....",
-                    "X......"},
+                    "hs......",
+                    "hXs.....",
+                    "hXXs....",
+                    "hXXXs...",
+                    "hXXXXs..",
+                    "hXXXXXs.",
+                    "hXXXXs..",
+                    "hXXXs...",
+                    "hXXs....",
+                    "hXs.....",
+                    "hs......"},
             "stop", new String[]{
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX",
-                    "XXXXXXXXX"},
+                    "hhhhhhhhh",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "hXXXXXXXs",
+                    "sssssssss"},
             "trash", new String[]{
                     "...XXXX...",
                     "XXXXXXXXXX",
@@ -110,7 +111,8 @@ public final class PixelIcons {
         int h = rows.length;
         int ox = x + (size - w) / 2;
         int oy = y + (size - h) / 2;
-        int main = active ? ("resume".equals(name) ? 0xFF4CD964 : "rec".equals(name) ? 0xFFE63C3C : 0xFFF2F2F2) : 0xFF8A8A8A;
+        int main = active ? ("rec".equals(name) ? 0xFFE63C3C : 0xFFF2F2F2) : 0xFF8A8A8A;
+        int shade = active ? 0xFFB4B4B4 : 0xFF707070;
         int light = active ? ("rec".equals(name) ? 0xFFFF9090 : 0xFFFFFFFF) : 0xFF9A9A9A;
         for (int pass = 0; pass < 2; pass++) {
             for (int r = 0; r < h; r++) {
@@ -122,7 +124,7 @@ public final class PixelIcons {
                     if (pass == 0) {
                         g.fill(ox + c + 1, oy + r + 1, ox + c + 2, oy + r + 2, 0xFF2B2B2B);
                     } else {
-                        g.fill(ox + c, oy + r, ox + c + 1, oy + r + 1, ch == 'h' ? light : main);
+                        g.fill(ox + c, oy + r, ox + c + 1, oy + r + 1, ch == 'h' ? light : ch == 's' ? shade : main);
                     }
                 }
             }
