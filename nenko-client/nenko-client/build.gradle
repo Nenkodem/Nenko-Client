@@ -34,7 +34,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacyId = mc.legacy_identifier == 'true'
     // przed 1.21.9: stare API wejscia (mouseClicked(x,y,btn), keyPressed(key,scan,mods))
     def legacyInput = mc.legacy_input == 'true'
-    def overlayDir = file("versions/${target}/java")
+    def overlay = (mc.overlay ?: target).toString()
+    def overlayDir = file("versions/${overlay}/java")
     def overlayFiles = overlayDir.exists()
             ? fileTree(overlayDir).files.collect { overlayDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
             : []
@@ -69,7 +70,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     if (legacyInput) {
         from('versions/_legacy_input/java')
     }
-    from("versions/${target}/java")
+    from(overlayDir)
     into genSrc
 }
 sourceSets.main.java.srcDirs = [genSrc]
