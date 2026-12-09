@@ -15,7 +15,7 @@ import pl.nenko.client.ReplayPlayer;
 public abstract class ReplayArmMixin {
     @Redirect(method = "renderPlayerArm",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/player/AbstractClientPlayer;getSkin()Lnet.minecraft.client.resources.PlayerSkin;"))
+                    target = "Lnet/minecraft/client/player/AbstractClientPlayer;getSkin()Lnet/minecraft/client/resources/PlayerSkin;"))
     private PlayerSkin nenko$skin(AbstractClientPlayer player) {
         AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
         return (other != null ? other : player).getSkin();
@@ -24,7 +24,7 @@ public abstract class ReplayArmMixin {
     @SuppressWarnings({"rawtypes"})
     @Redirect(method = "renderPlayerArm",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;getPlayerRenderer(Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/client/renderer/entity.player.PlayerRenderer;"))
+                    target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;getPlayerRenderer(Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;"))
     private PlayerRenderer nenko$renderer(EntityRenderDispatcher dispatcher, AbstractClientPlayer player) {
         AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
         return dispatcher.getPlayerRenderer(other != null ? other : player);
