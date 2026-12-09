@@ -193,8 +193,13 @@ public final class ReplayPlayer {
                     channel.pipeline().addLast("nenko_sink", new io.netty.channel.ChannelOutboundHandlerAdapter() {
                         @Override
                         public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) {
-                            io.netty.util.ReferenceCountUtil.release(msg);
-                            promise.setSuccess();
+                            // gubimy tylko pakiety i zadania zmiany kodera; zadania dekodera musza dojsc do "inbound_config"
+                            if (msg instanceof net.minecraft.network.protocol.Packet
+                                    || msg instanceof net.minecraft.network.UnconfiguredPipelineHandler.OutboundConfigurationTask) {
+                                promise.setSuccess();
+                                return;
+                            }
+                            ctx.write(msg, promise);
                         }
                     });
                 }
