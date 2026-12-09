@@ -14,8 +14,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.ShapeRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import pl.nenko.client.NenkoClient;
@@ -470,8 +468,8 @@ public class WaypointModule extends Module {
                 previewSize = selection.size();
             }
             int[] first = selection.get(0);
-            lines = consumers.getBuffer(RenderTypes.lines());
-            ShapeRenderer.renderShape(poseStack, lines, previewShape, first[0] - cam.x, first[1] - cam.y,
+            lines = pl.nenko.client.Compat.lines(consumers);
+            pl.nenko.client.Compat.renderShape(poseStack, lines, previewShape, first[0] - cam.x, first[1] - cam.y,
                     first[2] - cam.z, 0xFF2ECC71, LINE_WIDTH);
         } else {
             previewShape = null;
@@ -492,14 +490,14 @@ public class WaypointModule extends Module {
                     continue;
                 }
                 if (lines == null) {
-                    lines = consumers.getBuffer(RenderTypes.lines());
+                    lines = pl.nenko.client.Compat.lines(consumers);
                 }
-                ShapeRenderer.renderShape(poseStack, lines, waypoint.shape(), waypoint.x - cam.x, waypoint.y - cam.y,
+                pl.nenko.client.Compat.renderShape(poseStack, lines, waypoint.shape(), waypoint.x - cam.x, waypoint.y - cam.y,
                         waypoint.z - cam.z, waypoint.color | 0xFF000000, LINE_WIDTH);
             }
         }
         if (lines != null && consumers instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch(RenderTypes.lines());
+            pl.nenko.client.Compat.endLines(source);
         }
     }
 

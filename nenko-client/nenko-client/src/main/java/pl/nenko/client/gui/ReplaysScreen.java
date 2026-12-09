@@ -181,7 +181,7 @@ public class ReplaysScreen extends Screen {
             if (Ui.inRect(mx, my, folderX(), py() + 10, 110, 20)) {
                 try {
                     Files.createDirectories(dir());
-                    net.minecraft.util.Util.getPlatform().openPath(dir());
+                    pl.nenko.client.Compat.openFolder(dir());
                 } catch (Exception ignored) {
                     // brak
                 }
