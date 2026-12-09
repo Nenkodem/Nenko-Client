@@ -125,13 +125,6 @@ public final class Lang {
                 "الإشباع", "পরিতৃপ্তি", "Saciedade",
                 "Saturasi", "隠し満腹度", "Doygunluk",
                 "Насичення", "Saturație");
-        add("module.nametag",
-                "Own Nametag", "Własny nametag", "Nombre propio",
-                "Свой ник", "Eigener Name", "Mon pseudo",
-                "Nome personale", "自己的名牌", "अपना नेमटैग",
-                "اسمي", "আমার নেমট্যাগ", "Meu nome",
-                "Nama sendiri", "自分の名札", "Kendi isim etiketi",
-                "Власний нік", "Nume propriu");
         add("module.combo",
                 "Combo", "Combo", "Combo",
                 "Комбо", "Combo", "Combo",

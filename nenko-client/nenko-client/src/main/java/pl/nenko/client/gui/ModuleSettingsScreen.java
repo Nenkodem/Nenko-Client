@@ -239,6 +239,11 @@ public class ModuleSettingsScreen extends Screen {
                 graphics.fill(ax, ay, ax + 7, ay + 1, Theme.MUTED);
                 graphics.fill(ax + 1, ay + 1, ax + 6, ay + 2, Theme.MUTED);
                 graphics.fill(ax + 2, ay + 2, ax + 5, ay + 3, Theme.MUTED);
+            } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
+                int bx = controlRight() - KEY_W;
+                int by = rowY(row) + 4;
+                Ui.button(graphics, bx, by, KEY_W, KEY_H, action.getButtonLabel(),
+                        Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H));
             } else if (setting instanceof KeySetting key) {
                 int bx = controlRight() - KEY_W;
                 int by = rowY(row) + 4;
@@ -646,6 +651,11 @@ public class ModuleSettingsScreen extends Screen {
                         openChoice = choice;
                         choiceX = controlRight() - KEY_W;
                         choiceY = y + 4;
+                        return true;
+                    }
+                } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
+                    if (Ui.inRect(mx, my, controlRight() - KEY_W, y + 4, KEY_W, KEY_H)) {
+                        action.run();
                         return true;
                     }
                 } else if (setting instanceof KeySetting key) {

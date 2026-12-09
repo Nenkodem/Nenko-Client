@@ -47,6 +47,7 @@ public class ModuleManager {
         add(new BorderlessModule());
         add(new SaturationModule());
         add(new NametagModule());
+        add(new pl.nenko.client.module.impl.CrosshairModule());
         add(new TntTimerModule());
         add(new ChatModule());
         add(new WaypointModule());

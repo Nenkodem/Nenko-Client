@@ -97,6 +97,7 @@ public class NenkoClient implements ClientModInitializer {
                     if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
                         return;
                     }
+                    pl.nenko.client.module.impl.CrosshairModule.render(graphics);
                     MODULES.renderHud(graphics);
                     Toasts.render(graphics);
                     pl.nenko.client.ReplayRecorder.renderHud(graphics);

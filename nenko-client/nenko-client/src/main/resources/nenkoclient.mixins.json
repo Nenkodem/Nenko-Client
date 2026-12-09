@@ -14,6 +14,7 @@
     "GuiEffectsMixin",
     "ChatAccessor",
     "OptionInstanceAccessor",
+    "GuiCrosshairMixin",
     "ChatComponentMixin",
     "ChatScreenMixin",
     "ConnectionRecordMixin",
