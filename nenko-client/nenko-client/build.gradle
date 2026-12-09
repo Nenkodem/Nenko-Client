@@ -36,11 +36,14 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacyInput = mc.legacy_input == 'true'
     // 1.21.5: stary GUI (PoseStack 3D, RenderType zamiast RenderPipeline)
     def legacyGui = mc.legacy_gui == 'true'
-    def overlay = (mc.overlay ?: target).toString()
-    def overlayDir = file("versions/${overlay}/java")
-    def overlayFiles = overlayDir.exists()
-            ? fileTree(overlayDir).files.collect { overlayDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
-            : []
+    // nakladki: najpierw wspolna (mc.overlay), potem wlasna wersji (nadpisuje)
+    def overlayDirs = []
+    if (mc.overlay) overlayDirs << file("versions/${mc.overlay}/java")
+    overlayDirs << file("versions/${target}/java")
+    overlayDirs = overlayDirs.findAll { it.exists() }
+    def overlayFiles = overlayDirs.collectMany { dir ->
+        fileTree(dir).files.collect { dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+    }
     from('src/main/java') {
         exclude overlayFiles
         if (legacyId) {
@@ -82,7 +85,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     if (legacyInput) {
         from('versions/_legacy_input/java')
     }
-    from(overlayDir)
+    overlayDirs.each { from(it) }
     into genSrc
 }
 sourceSets.main.java.srcDirs = [genSrc]
