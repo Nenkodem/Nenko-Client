@@ -43,7 +43,7 @@ jobs:
               if javap -p -cp "$j" net.minecraft.network.Connection 2>/dev/null | grep -q ' send('; then JAR="$j"; break; fi
             fi
           done
-          echo "JAR=$JAR"
+          echo "JAR=$JAR"; find ~/.gradle -name "fabric-rendering*" -name "*.jar" | head -5
           for c in $CLASSES; do
             echo "=================== $c"
             AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "fabric-*rendering*.jar" ! -name "*sources*" | grep -i "${TARGET}\|remapped\|loom" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
