@@ -49,6 +49,7 @@ jobs:
             fi
           done
           echo "JAR=$JAR"; find ~/.gradle -name "fabric-rendering*" -name "*.jar" | head -5
+          for j in $(find ~/.gradle -name "*.jar" ! -name "*sources*" | grep -F "${EXTRA}"); do echo "JARLIST $j"; unzip -l "$j" | grep -i "WorldRender" | awk '{print "JARCLS " $4}'; done
           for c in $CLASSES; do
             echo "=================== $c"
             AUTH=$(find ~/.gradle -name "authlib*.jar" ! -name "*sources*" | head -1); FAB=$(find ~/.gradle -name "*.jar" ! -name "*sources*" | grep -F "${EXTRA}" | tr "\n" ":"); AUTH="$AUTH:$FAB"; if [ "$CODE" = "1" ]; then javap -p -c -cp "$JAR:$AUTH" "$c" || true; else javap -p -cp "$JAR:$AUTH" "$c" || true; fi
