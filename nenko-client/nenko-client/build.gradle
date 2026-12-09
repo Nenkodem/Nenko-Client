@@ -32,7 +32,12 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     // do 1.21.10 wlacznie klasa nazywa sie ResourceLocation (od 1.21.11 Identifier)
     def legacyId = mc.legacy_identifier == 'true'
+    def overlayDir = file("versions/${target}/java")
+    def overlayFiles = overlayDir.exists()
+            ? fileTree(overlayDir).files.collect { overlayDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+            : []
     from('src/main/java') {
+        exclude overlayFiles
         if (legacyId) {
             filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
         }
