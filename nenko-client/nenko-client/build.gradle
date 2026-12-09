@@ -30,7 +30,13 @@ dependencies {
 def genSrc = layout.buildDirectory.dir("src-${target}")
 def prepareSources = tasks.register('prepareSources', Sync) {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    from('src/main/java')
+    // do 1.21.10 wlacznie klasa nazywa sie ResourceLocation (od 1.21.11 Identifier)
+    def legacyId = mc.legacy_identifier == 'true'
+    from('src/main/java') {
+        if (legacyId) {
+            filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
+        }
+    }
     from("versions/${target}/java")
     into genSrc
 }
