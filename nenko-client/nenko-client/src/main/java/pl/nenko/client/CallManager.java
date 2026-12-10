@@ -20,7 +20,6 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.time.Duration;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,8 +39,8 @@ public final class CallManager {
     private static final AudioFormat FORMAT = new AudioFormat(16000f, 16, 1, true, false);
     private static final int FRAME_BYTES = 640; // 20 ms
     private static final long RING_TIMEOUT_MS = 30_000;
-    private static final long VIDEO_EVERY_MS = 125;
-    private static final int VIDEO_W = 256;
+    private static final long VIDEO_EVERY_MS = 170;
+    private static final int VIDEO_W = 384;
     private static final Identifier REMOTE_ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/remote");
 
     private static volatile State state = State.IDLE;
@@ -53,7 +52,12 @@ public final class CallManager {
     private static boolean minimized;
 
     private static volatile WebSocket socket;
-    private static volatile CompletableFuture<?> last = CompletableFuture.completedFuture(null);
+    /** Wysylanie: jeden watek (WebSocket pozwala na jedna wysylke naraz); dzwiek i sygnalizacja maja pierwszenstwo, obraz to tylko najnowsza klatka. */
+    private static final LinkedBlockingQueue<Object> OUT = new LinkedBlockingQueue<>();
+    private static final java.util.concurrent.atomic.AtomicReference<byte[]> VIDEO_OUT = new java.util.concurrent.atomic.AtomicReference<>();
+    private static Thread senderThread;
+    private static volatile long audioInAt;
+    private static volatile long audioOutAt;
     private static long lastConnect;
     private static long lastPing;
     private static boolean connecting;
@@ -117,6 +121,15 @@ public final class CallManager {
 
     public static long seconds() {
         return (System.currentTimeMillis() - stateSince) / 1000;
+    }
+
+    /** Czy w ostatniej chwili wysylamy / odbieramy glos (kropki w okienku rozmowy). */
+    public static boolean sendingVoice() {
+        return System.currentTimeMillis() - audioOutAt < 300;
+    }
+
+    public static boolean receivingVoice() {
+        return System.currentTimeMillis() - audioInAt < 300;
     }
 
     public static boolean hasRemoteFrame() {
@@ -209,29 +222,60 @@ public final class CallManager {
         cleanup();
     }
 
-    private static void sendText(String text) {
-        WebSocket ws = socket;
-        if (ws == null) {
+    private static synchronized void ensureSender() {
+        if (senderThread != null && senderThread.isAlive()) {
             return;
         }
-        synchronized (CallManager.class) {
-            last = last.handle((a, b) -> null).thenCompose(x -> ws.sendText(text, true));
-        }
+        senderThread = new Thread(() -> {
+            while (true) {
+                try {
+                    Object o = OUT.poll(10, TimeUnit.MILLISECONDS);
+                    if (o == null) {
+                        o = VIDEO_OUT.getAndSet(null);
+                    }
+                    WebSocket ws = socket;
+                    if (o == null || ws == null) {
+                        continue;
+                    }
+                    if (o instanceof String text) {
+                        ws.sendText(text, true).get(5, TimeUnit.SECONDS);
+                    } else {
+                        ws.sendBinary(ByteBuffer.wrap((byte[]) o), true).get(5, TimeUnit.SECONDS);
+                    }
+                } catch (InterruptedException e) {
+                    return;
+                } catch (Exception ignored) {
+                    // pomijamy te dane
+                }
+            }
+        }, "nenko-call-send");
+        senderThread.setDaemon(true);
+        senderThread.start();
     }
 
-    /** Dane medialne: jesli poprzednie wysylanie jeszcze trwa, ramke pomijamy (lepiej gubic niz opozniac). */
-    private static void sendMedia(int type, byte[] data, int len) {
-        WebSocket ws = socket;
-        if (ws == null || state != State.ACTIVE) {
+    private static void sendText(String text) {
+        if (socket == null) {
             return;
         }
-        synchronized (CallManager.class) {
-            if (!last.isDone()) {
-                return;
+        ensureSender();
+        OUT.offer(text);
+    }
+
+    /** Dane medialne: dzwiek idzie kolejka (nie gubimy), z obrazu liczy sie tylko najnowsza klatka. */
+    private static void sendMedia(int type, byte[] data, int len) {
+        if (socket == null || state != State.ACTIVE) {
+            return;
+        }
+        ensureSender();
+        byte[] pkt = new byte[len + 1];
+        pkt[0] = (byte) type;
+        System.arraycopy(data, 0, pkt, 1, len);
+        if (type == 1) {
+            if (OUT.size() < 80) {
+                OUT.offer(pkt);
             }
-            ByteBuffer buf = ByteBuffer.allocate(len + 1);
-            buf.put((byte) type).put(data, 0, len).flip();
-            last = ws.sendBinary(buf, true);
+        } else {
+            VIDEO_OUT.set(pkt);
         }
     }
 
@@ -411,7 +455,11 @@ public final class CallManager {
             return;
         }
         if (all[0] == 1) {
-            if (PLAY.size() < 12) {
+            audioInAt = System.currentTimeMillis();
+            {
+                while (PLAY.size() >= 25) {
+                    PLAY.poll();
+                }
                 byte[] pcm = new byte[(all.length - 1) * 2];
                 for (int i = 1; i < all.length; i++) {
                     short s = ulawDecode(all[i]);
@@ -469,50 +517,50 @@ public final class CallManager {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now - lastVideo < VIDEO_EVERY_MS || !last.isDone()) {
+        if (now - lastVideo < VIDEO_EVERY_MS || VIDEO_OUT.get() != null) {
             return;
         }
         lastVideo = now;
         capturing = true;
         try {
-            Compat.capture(img -> {
-                NativeImage small = null;
-                try {
-                    int w = VIDEO_W;
-                    int h = Math.max(1, Math.round(img.getHeight() * (VIDEO_W / (float) img.getWidth())));
-                    small = new NativeImage(w, h, false);
-                    img.resizeSubRectTo(0, 0, img.getWidth(), img.getHeight(), small);
-                    final NativeImage frame = small;
-                    small = null;
-                    WORK.execute(() -> encodeFrame(frame));
-                } catch (Exception e) {
-                    capturing = false;
-                } finally {
-                    img.close();
-                    if (small != null) {
-                        small.close();
-                    }
-                }
-            });
+            Compat.capture(img -> WORK.execute(() -> encodeFrame(img)));
         } catch (Exception e) {
             capturing = false;
         }
     }
 
-    private static void encodeFrame(NativeImage frame) {
+    /** Zmniejsza zrzut usredniajac piksele (bez poszarpania), koduje do JPEG i wysyla; dziala na watku roboczym. */
+    private static void encodeFrame(NativeImage img) {
         try {
-            int w = frame.getWidth();
-            int h = frame.getHeight();
+            int sw = img.getWidth();
+            int sh = img.getHeight();
+            int w = VIDEO_W;
+            int h = Math.max(1, Math.round(sh * (w / (float) sw)));
+            double fx = sw / (double) w;
+            double fy = sh / (double) h;
             java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    out.setRGB(x, y, frame.getPixel(x, y) & 0xFFFFFF);
+                    int r = 0;
+                    int g = 0;
+                    int b = 0;
+                    for (int j = 0; j < 3; j++) {
+                        for (int i = 0; i < 3; i++) {
+                            int px = Math.min(sw - 1, (int) ((x + (i + 0.5) / 3) * fx));
+                            int py = Math.min(sh - 1, (int) ((y + (j + 0.5) / 3) * fy));
+                            int c = img.getPixel(px, py);
+                            r += (c >> 16) & 0xFF;
+                            g += (c >> 8) & 0xFF;
+                            b += c & 0xFF;
+                        }
+                    }
+                    out.setRGB(x, y, ((r / 9) << 16) | ((g / 9) << 8) | (b / 9));
                 }
             }
             javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
             javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
             param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(0.5f);
+            param.setCompressionQuality(0.6f);
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(bytes)) {
                 writer.setOutput(ios);
@@ -524,7 +572,7 @@ public final class CallManager {
         } catch (Exception ignored) {
             // pomijamy klatke
         } finally {
-            frame.close();
+            img.close();
             capturing = false;
         }
     }
@@ -559,7 +607,6 @@ public final class CallManager {
         } catch (Exception e) {
             NenkoClient.LOGGER.warn("Nenko: brak dostepu do mikrofonu", e);
             Minecraft.getInstance().execute(() -> Toasts.push("Microphone not available"));
-            audioRunning = audioRunning && false;
             return;
         }
         byte[] pcm = new byte[FRAME_BYTES];
@@ -590,6 +637,7 @@ public final class CallManager {
                 hang--;
             }
             if (hang > 0) {
+                audioOutAt = System.currentTimeMillis();
                 sendMedia(1, enc, enc.length);
             }
         }
@@ -601,18 +649,30 @@ public final class CallManager {
         SourceDataLine line;
         try {
             line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FORMAT));
-            line.open(FORMAT, FRAME_BYTES * 10);
+            line.open(FORMAT, FRAME_BYTES * 6);
             line.start();
         } catch (Exception e) {
             NenkoClient.LOGGER.warn("Nenko: brak wyjscia dzwieku", e);
             return;
         }
+        boolean playing = false;
         while (audioRunning) {
             try {
-                byte[] pcm = PLAY.poll(100, TimeUnit.MILLISECONDS);
-                if (pcm != null) {
-                    line.write(pcm, 0, pcm.length);
+                if (!playing) {
+                    // krotki bufor (3 ramki = 60 ms), zeby siec nie robila przerw w dzwieku
+                    if (PLAY.size() >= 3) {
+                        playing = true;
+                    } else {
+                        Thread.sleep(5);
+                        continue;
+                    }
                 }
+                byte[] pcm = PLAY.poll(60, TimeUnit.MILLISECONDS);
+                if (pcm == null) {
+                    playing = false;
+                    continue;
+                }
+                line.write(pcm, 0, pcm.length);
             } catch (InterruptedException e) {
                 break;
             }

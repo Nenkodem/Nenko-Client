@@ -213,6 +213,12 @@ public final class CallUi {
         g.drawString(mc.font, title, x + 8, y + 4, Theme.TEXT);
         g.drawString(mc.font, sub, x + w - 8 - mc.font.width(sub), y + 4, Theme.ACCENT);
         g.fill(x + 6, y + BAR, x + w - 6, y + BAR + 1, 0x33FFFFFF);
+        if (state == CallManager.State.ACTIVE) {
+            // kropki: lewa = Twoj mikrofon nadaje, prawa = slychac druga osobe
+            int dx = x + w - 8 - mc.font.width(sub) - 22;
+            g.fill(dx, y + 6, dx + 5, y + 11, CallManager.isMuted() ? 0xFFE63C3C : CallManager.sendingVoice() ? 0xFF3DDC84 : 0xFF55605A);
+            g.fill(dx + 9, y + 6, dx + 14, y + 11, CallManager.receivingVoice() ? 0xFF3DDC84 : 0xFF55605A);
+        }
 
         int cy = y + BAR + 4;
         if (state == CallManager.State.INCOMING) {
