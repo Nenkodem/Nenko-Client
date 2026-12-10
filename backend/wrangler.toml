@@ -1,0 +1,16 @@
+name = "nenko-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nenko-client"
+database_id = "50cdf8c8-51bb-4fc3-bf95-d8aa454902c1"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "CallHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CallHub"]
