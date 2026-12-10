@@ -91,12 +91,12 @@ public final class CallUi {
         return CallManager.state() == CallManager.State.ACTIVE ? 3 : CallManager.state() == CallManager.State.INCOMING ? 2 : 1;
     }
 
-    private static String buttonLabel(int i) {
+    private static String buttonIcon(int i) {
         return switch (CallManager.state()) {
-            case ACTIVE -> i == 0 ? (CallManager.isMuted() ? "Unmute" : "Mute") : i == 1
-                    ? (CallManager.isMinimized() ? "Show" : "Hide") : "End";
-            case INCOMING -> i == 0 ? "Accept" : "Decline";
-            default -> "Cancel";
+            case ACTIVE -> i == 0 ? (CallManager.isMuted() ? "micoff" : "mic") : i == 1
+                    ? (CallManager.isMinimized() ? "down" : "up") : "hangup";
+            case INCOMING -> i == 0 ? "accept" : "hangup";
+            default -> "hangup";
         };
     }
 
@@ -244,8 +244,8 @@ public final class CallUi {
             if (!enabled) {
                 continue;
             }
-            Ui.button(g, buttonX(x, i), buttonY(y), buttonW(), BTN_H, buttonLabel(i),
-                    Ui.inRect(mx, my, buttonX(x, i), buttonY(y), buttonW(), BTN_H));
+            PixelIcons.button(g, buttonX(x, i), buttonY(y), buttonW(), BTN_H, buttonIcon(i),
+                    Ui.inRect(mx, my, buttonX(x, i), buttonY(y), buttonW(), BTN_H), true);
         }
     }
 }

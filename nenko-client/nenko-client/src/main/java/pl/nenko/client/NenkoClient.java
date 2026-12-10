@@ -69,7 +69,13 @@ public class NenkoClient implements ClientModInitializer {
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
-                    (s, graphics, mouseX, mouseY, tickDelta) -> pl.nenko.client.ReplayPlayer.renderStatus(graphics));
+                    (s, graphics, mouseX, mouseY, tickDelta) -> {
+                        pl.nenko.client.ReplayPlayer.renderStatus(graphics);
+                        // powiadomienia i okienko rozmowy na wierzchu menu (a nie zamazane pod tlem ekranu)
+                        Compat.nextStratum(graphics);
+                        Toasts.render(graphics);
+                        pl.nenko.client.gui.CallUi.render(graphics);
+                    });
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
                     || screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
@@ -128,10 +134,14 @@ public class NenkoClient implements ClientModInitializer {
                     }
                     pl.nenko.client.module.impl.CrosshairModule.render(graphics);
                     MODULES.renderHud(graphics);
-                    Toasts.render(graphics);
+                    if (mc.screen == null) {
+                        Toasts.render(graphics);
+                    }
                     pl.nenko.client.ReplayRecorder.renderHud(graphics);
                     pl.nenko.client.ReplayPlayer.renderHud(graphics);
-                    pl.nenko.client.gui.CallUi.render(graphics);
+                    if (mc.screen == null) {
+                        pl.nenko.client.gui.CallUi.render(graphics);
+                    }
                 });
 
         LOGGER.info("Nenko Client zaladowany!");

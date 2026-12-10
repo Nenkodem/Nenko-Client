@@ -119,15 +119,15 @@ public class FriendsScreen extends Screen {
     }
 
     private int ftX() {
-        return removeX() - 4 - 64;
+        return removeX() - 4 - 24;
     }
 
     private int vcX() {
-        return ftX() - 4 - 48;
+        return ftX() - 4 - 24;
     }
 
     private int removeX() {
-        return rightX() + rightW() - 104;
+        return rightX() + rightW() - 24;
     }
 
     private int msgTop() {
@@ -505,8 +505,8 @@ public class FriendsScreen extends Screen {
         drawMessages(graphics);
         chatBox.render(graphics, mouseX, mouseY, delta);
         int sx = rightX() + rightW() - sendW();
-        Ui.button(graphics, sx, contentBottom() - 20, sendW(), 18, Lang.tr("friends.send", "Send"),
-                Ui.inRect(mouseX, mouseY, sx, contentBottom() - 20, sendW(), 18));
+        PixelIcons.button(graphics, sx, contentBottom() - 20, sendW(), 18, "send",
+                Ui.inRect(mouseX, mouseY, sx, contentBottom() - 20, sendW(), 18), true);
         Ui.button(graphics, imgBtnX(), contentBottom() - 20, 22, 18, "+",
                 Ui.inRect(mouseX, mouseY, imgBtnX(), contentBottom() - 20, 22, 18));
         if (!info.isEmpty()) {
@@ -523,12 +523,22 @@ public class FriendsScreen extends Screen {
         graphics.drawString(this.font, f.online() ? Lang.tr("friends.online", "Online") : Lang.tr("friends.offline", "Offline"),
                 x + 46, y + 19, f.online() ? Theme.ACCENT : Theme.MUTED);
         boolean canCall = f.online() && pl.nenko.client.CallManager.canCall();
-        Ui.button(graphics, vcX(), y + 2, 48, 18, "Voice", canCall && Ui.inRect(mouseX, mouseY, vcX(), y + 2, 48, 18));
-        Ui.button(graphics, ftX(), y + 2, 64, 18, "FaceTime", canCall && Ui.inRect(mouseX, mouseY, ftX(), y + 2, 64, 18));
+        PixelIcons.button(graphics, vcX(), y + 2, 24, 18, "phone", Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18), canCall);
+        PixelIcons.button(graphics, ftX(), y + 2, 24, 18, "video", Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18), canCall);
         boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
-        Ui.button(graphics, removeX(), y + 2, 104, 18,
-                armed ? Lang.tr("friends.sure", "Sure?") : Lang.tr("friends.remove", "Remove friend"),
-                Ui.inRect(mouseX, mouseY, removeX(), y + 2, 104, 18));
+        PixelIcons.button(graphics, removeX(), y + 2, 24, 18, "trash", Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) || armed, true);
+        if (armed) {
+            graphics.drawString(this.font, Lang.tr("friends.sure", "Sure?"), vcX() - 8 - this.font.width("Sure?"), y + 7, 0xFFE63C3C);
+        }
+        String tip = Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18) ? "Voice call"
+                : Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18) ? "FaceTime"
+                : Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) ? "Remove friend" : null;
+        if (tip != null) {
+            int tw = this.font.width(tip) + 8;
+            int tx = Math.min(mouseX + 8, this.width - tw - 2);
+            graphics.fill(tx, mouseY + 12, tx + tw, mouseY + 24, 0xEE0B0F0D);
+            graphics.drawString(this.font, tip, tx + 4, mouseY + 14, Theme.TEXT);
+        }
     }
 
     private int bubbleMaxW() {
@@ -721,8 +731,8 @@ public class FriendsScreen extends Screen {
         if (f == null) {
             return false;
         }
-        if (Ui.inRect(mx, my, vcX(), contentTop() + 2, 48, 18) || Ui.inRect(mx, my, ftX(), contentTop() + 2, 64, 18)) {
-            boolean video = Ui.inRect(mx, my, ftX(), contentTop() + 2, 64, 18);
+        if (Ui.inRect(mx, my, vcX(), contentTop() + 2, 24, 18) || Ui.inRect(mx, my, ftX(), contentTop() + 2, 24, 18)) {
+            boolean video = Ui.inRect(mx, my, ftX(), contentTop() + 2, 24, 18);
             if (!f.online()) {
                 pl.nenko.client.Toasts.push(f.name() + " is offline");
             } else {
@@ -730,7 +740,7 @@ public class FriendsScreen extends Screen {
             }
             return true;
         }
-        if (Ui.inRect(mx, my, removeX(), contentTop() + 2, 104, 18)) {
+        if (Ui.inRect(mx, my, removeX(), contentTop() + 2, 24, 18)) {
             boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
             if (armed) {
                 act("/friends/remove", f.uuid());
