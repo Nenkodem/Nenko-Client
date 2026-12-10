@@ -96,6 +96,11 @@ public final class NenkoNet {
         return ClientSettings.onlineFeatures ? status : "Online features are off";
     }
 
+    /** Token sesji (null, gdy niezalogowany) - uzywany przez rozmowy (WebSocket). */
+    public static String token() {
+        return token;
+    }
+
     public static boolean isConnected() {
         return ClientSettings.onlineFeatures && token != null;
     }

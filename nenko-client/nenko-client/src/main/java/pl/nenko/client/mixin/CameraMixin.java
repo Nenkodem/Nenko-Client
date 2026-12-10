@@ -22,4 +22,10 @@ public abstract class CameraMixin {
     private float nenko$pitch(float pitch) {
         return FreelookModule.isActive() ? FreelookModule.getPitch() : pitch;
     }
+
+    /** FaceTime: kamera "selfie" tuz przed twarza gracza (jak telefon trzymany w reku) zamiast 4 blokow. */
+    @ModifyVariable(method = "getMaxZoom(F)F", at = @At("HEAD"), argsOnly = true, require = 0)
+    private float nenko$selfieDistance(float distance) {
+        return pl.nenko.client.CallManager.selfie() ? Math.min(distance, 1.15f) : distance;
+    }
 }

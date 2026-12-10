@@ -1,0 +1,680 @@
+package pl.nenko.client;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.DataLine;
+import javax.sound.sampled.SourceDataLine;
+import javax.sound.sampled.TargetDataLine;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Rozmowy glosowe (VC) i wideo (FaceTime) miedzy znajomymi. Sygnalizacja i dane ida przez WebSocket do Workera
+ * (/call/ws), ktory przekazuje je rozmowcy. Dzwiek: 16 kHz mono, kompresja mu-law (ramka 20 ms). Obraz: JPEG ok. 8 kl./s.
+ * Wszystko dziala tylko przy wlaczonych "Online features".
+ */
+public final class CallManager {
+    public enum State { IDLE, OUTGOING, INCOMING, ACTIVE }
+
+    private static final String WS = "wss://nenko-api.nenkodem.workers.dev/call/ws?token=";
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+    private static final AudioFormat FORMAT = new AudioFormat(16000f, 16, 1, true, false);
+    private static final int FRAME_BYTES = 640; // 20 ms
+    private static final long RING_TIMEOUT_MS = 30_000;
+    private static final long VIDEO_EVERY_MS = 125;
+    private static final int VIDEO_W = 256;
+    private static final Identifier REMOTE_ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/remote");
+
+    private static volatile State state = State.IDLE;
+    private static volatile String peerUuid = "";
+    private static volatile String peerName = "";
+    private static volatile boolean video;
+    private static volatile boolean muted;
+    private static volatile long stateSince;
+    private static boolean minimized;
+
+    private static volatile WebSocket socket;
+    private static volatile CompletableFuture<?> last = CompletableFuture.completedFuture(null);
+    private static long lastConnect;
+    private static long lastPing;
+    private static boolean connecting;
+
+    private static final StringBuilder TEXT = new StringBuilder();
+    private static ByteArrayOutputStream binary = new ByteArrayOutputStream();
+
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "nenko-call-work");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // audio
+    private static volatile boolean audioRunning;
+    private static TargetDataLine mic;
+    private static SourceDataLine speaker;
+    private static final LinkedBlockingQueue<byte[]> PLAY = new LinkedBlockingQueue<>();
+
+    // wideo
+    private static long lastVideo;
+    private static volatile boolean capturing;
+    private static DynamicTexture remoteTexture;
+    private static volatile int remoteW;
+    private static volatile int remoteH;
+    private static volatile boolean hasRemote;
+    private static CameraType savedCamera;
+
+    private CallManager() {
+    }
+
+    // ---------- stan ----------
+
+    public static State state() {
+        return state;
+    }
+
+    public static String peerName() {
+        return peerName;
+    }
+
+    public static boolean isVideo() {
+        return video;
+    }
+
+    public static boolean isMuted() {
+        return muted;
+    }
+
+    public static boolean isMinimized() {
+        return minimized;
+    }
+
+    public static void toggleMinimized() {
+        minimized = !minimized;
+    }
+
+    public static void toggleMute() {
+        muted = !muted;
+    }
+
+    public static long seconds() {
+        return (System.currentTimeMillis() - stateSince) / 1000;
+    }
+
+    public static boolean hasRemoteFrame() {
+        return hasRemote;
+    }
+
+    public static Identifier remoteId() {
+        return REMOTE_ID;
+    }
+
+    public static int remoteW() {
+        return remoteW;
+    }
+
+    public static int remoteH() {
+        return remoteH;
+    }
+
+    public static boolean canCall() {
+        return ClientSettings.onlineFeatures && socket != null && state == State.IDLE;
+    }
+
+    /** Czy aparat ma byc "telefonem w rece" (kamera blisko twarzy, tryb selfie w FaceTime). */
+    public static boolean selfie() {
+        return state == State.ACTIVE && video && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
+    }
+
+    private static void setState(State s) {
+        state = s;
+        stateSince = System.currentTimeMillis();
+    }
+
+    // ---------- polaczenie ----------
+
+    public static void tick(Minecraft mc) {
+        long now = System.currentTimeMillis();
+        String token = NenkoNet.token();
+        if (!ClientSettings.onlineFeatures || token == null) {
+            if (socket != null) {
+                closeSocket();
+            }
+            return;
+        }
+        if (socket == null && !connecting && now - lastConnect > 10_000) {
+            lastConnect = now;
+            connecting = true;
+            HTTP.newWebSocketBuilder().buildAsync(URI.create(WS + token), new Listener()).whenComplete((ws, err) -> {
+                connecting = false;
+                if (ws != null) {
+                    socket = ws;
+                }
+            });
+        }
+        if (socket != null && now - lastPing > 30_000) {
+            lastPing = now;
+            sendText("{\"t\":\"ping\"}");
+        }
+        if ((state == State.OUTGOING || state == State.INCOMING) && now - stateSince > RING_TIMEOUT_MS) {
+            if (state == State.INCOMING) {
+                decline();
+            } else {
+                end();
+            }
+            Toasts.push("Call timed out");
+        }
+        if (state == State.INCOMING && now - lastRing > 2500) {
+            lastRing = now;
+            ring();
+        }
+        if (state == State.ACTIVE && video) {
+            // F5: zwykly cykl kamery (pierwsza osoba -> tyl -> przod) skracamy do przod <-> pierwsza osoba
+            if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+        }
+    }
+
+    private static long lastRing;
+
+    private static void closeSocket() {
+        WebSocket ws = socket;
+        socket = null;
+        if (ws != null) {
+            try {
+                ws.sendClose(WebSocket.NORMAL_CLOSURE, "bye");
+            } catch (Exception ignored) {
+                // brak
+            }
+        }
+        cleanup();
+    }
+
+    private static void sendText(String text) {
+        WebSocket ws = socket;
+        if (ws == null) {
+            return;
+        }
+        synchronized (CallManager.class) {
+            last = last.handle((a, b) -> null).thenCompose(x -> ws.sendText(text, true));
+        }
+    }
+
+    /** Dane medialne: jesli poprzednie wysylanie jeszcze trwa, ramke pomijamy (lepiej gubic niz opozniac). */
+    private static void sendMedia(int type, byte[] data, int len) {
+        WebSocket ws = socket;
+        if (ws == null || state != State.ACTIVE) {
+            return;
+        }
+        synchronized (CallManager.class) {
+            if (!last.isDone()) {
+                return;
+            }
+            ByteBuffer buf = ByteBuffer.allocate(len + 1);
+            buf.put((byte) type).put(data, 0, len).flip();
+            last = ws.sendBinary(buf, true);
+        }
+    }
+
+    private static final class Listener implements WebSocket.Listener {
+        @Override
+        public void onOpen(WebSocket ws) {
+            ws.request(1);
+        }
+
+        @Override
+        public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean lastPart) {
+            TEXT.append(data);
+            if (lastPart) {
+                String text = TEXT.toString();
+                TEXT.setLength(0);
+                Minecraft.getInstance().execute(() -> handle(text));
+            }
+            ws.request(1);
+            return null;
+        }
+
+        @Override
+        public CompletionStage<?> onBinary(WebSocket ws, ByteBuffer data, boolean lastPart) {
+            byte[] chunk = new byte[data.remaining()];
+            data.get(chunk);
+            binary.write(chunk, 0, chunk.length);
+            if (lastPart) {
+                byte[] all = binary.toByteArray();
+                binary = new ByteArrayOutputStream();
+                handleMedia(all);
+            }
+            ws.request(1);
+            return null;
+        }
+
+        @Override
+        public CompletionStage<?> onClose(WebSocket ws, int code, String reason) {
+            Minecraft.getInstance().execute(() -> dropped(ws));
+            return null;
+        }
+
+        @Override
+        public void onError(WebSocket ws, Throwable error) {
+            Minecraft.getInstance().execute(() -> dropped(ws));
+        }
+    }
+
+    private static void dropped(WebSocket ws) {
+        if (socket == ws || socket == null) {
+            socket = null;
+            if (state != State.IDLE) {
+                Toasts.push("Call connection lost");
+            }
+            cleanup();
+        }
+    }
+
+    // ---------- sygnalizacja ----------
+
+    private static void handle(String text) {
+        JsonObject m;
+        try {
+            m = JsonParser.parseString(text).getAsJsonObject();
+        } catch (Exception e) {
+            return;
+        }
+        String t = m.has("t") ? m.get("t").getAsString() : "";
+        switch (t) {
+            case "invite" -> {
+                if (state != State.IDLE) {
+                    return;
+                }
+                peerUuid = m.get("from").getAsString();
+                peerName = m.get("name").getAsString();
+                video = m.has("video") && m.get("video").getAsBoolean();
+                setState(State.INCOMING);
+                lastRing = 0;
+                Toasts.push(peerName + (video ? " is FaceTiming you" : " is calling you"));
+            }
+            case "accepted" -> {
+                if (state == State.OUTGOING) {
+                    startActive();
+                }
+            }
+            case "declined" -> {
+                if (state == State.OUTGOING) {
+                    Toasts.push(peerName + " declined the call");
+                    cleanup();
+                }
+            }
+            case "busy" -> {
+                Toasts.push("Busy");
+                cleanup();
+            }
+            case "unavailable" -> {
+                Toasts.push("Friend is offline (needs Nenko Client)");
+                cleanup();
+            }
+            case "ended" -> {
+                if (state != State.IDLE) {
+                    Toasts.push("Call ended");
+                }
+                cleanup();
+            }
+            default -> {
+            }
+        }
+    }
+
+    public static void invite(String uuid, String name, boolean withVideo) {
+        if (!canCall()) {
+            Toasts.push("Calls unavailable (Online features off or not connected)");
+            return;
+        }
+        peerUuid = uuid;
+        peerName = name;
+        video = withVideo;
+        setState(State.OUTGOING);
+        JsonObject o = new JsonObject();
+        o.addProperty("t", "invite");
+        o.addProperty("to", uuid);
+        o.addProperty("video", withVideo);
+        sendText(o.toString());
+    }
+
+    public static void accept() {
+        if (state != State.INCOMING) {
+            return;
+        }
+        sendText("{\"t\":\"accept\"}");
+        startActive();
+    }
+
+    public static void decline() {
+        if (state != State.INCOMING) {
+            return;
+        }
+        sendText("{\"t\":\"decline\"}");
+        cleanup();
+    }
+
+    public static void end() {
+        if (state == State.IDLE) {
+            return;
+        }
+        sendText("{\"t\":\"end\"}");
+        cleanup();
+    }
+
+    private static void startActive() {
+        setState(State.ACTIVE);
+        minimized = false;
+        hasRemote = false;
+        Minecraft mc = Minecraft.getInstance();
+        if (video) {
+            savedCamera = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        startAudio();
+    }
+
+    private static void cleanup() {
+        stopAudio();
+        Minecraft mc = Minecraft.getInstance();
+        if (state == State.ACTIVE && video && savedCamera != null) {
+            mc.options.setCameraType(savedCamera);
+        }
+        savedCamera = null;
+        hasRemote = false;
+        setState(State.IDLE);
+    }
+
+    // ---------- media ----------
+
+    private static void handleMedia(byte[] all) {
+        if (all.length < 2 || state != State.ACTIVE) {
+            return;
+        }
+        if (all[0] == 1) {
+            if (PLAY.size() < 12) {
+                byte[] pcm = new byte[(all.length - 1) * 2];
+                for (int i = 1; i < all.length; i++) {
+                    short s = ulawDecode(all[i]);
+                    pcm[(i - 1) * 2] = (byte) s;
+                    pcm[(i - 1) * 2 + 1] = (byte) (s >> 8);
+                }
+                PLAY.offer(pcm);
+            }
+        } else if (all[0] == 2 && video) {
+            byte[] jpg = java.util.Arrays.copyOfRange(all, 1, all.length);
+            WORK.execute(() -> decodeFrame(jpg));
+        }
+    }
+
+    private static void decodeFrame(byte[] jpg) {
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new ByteArrayInputStream(jpg));
+            if (img == null) {
+                return;
+            }
+            int w = img.getWidth();
+            int h = img.getHeight();
+            int[] px = img.getRGB(0, 0, w, h, null, 0, w);
+            Minecraft.getInstance().execute(() -> uploadFrame(px, w, h));
+        } catch (Exception ignored) {
+            // uszkodzona klatka
+        }
+    }
+
+    private static void uploadFrame(int[] px, int w, int h) {
+        if (state != State.ACTIVE) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (remoteTexture == null || remoteW != w || remoteH != h) {
+            NativeImage image = new NativeImage(w, h, false);
+            remoteTexture = new DynamicTexture(() -> "nenko_call", image);
+            mc.getTextureManager().register(REMOTE_ID, remoteTexture);
+            remoteW = w;
+            remoteH = h;
+        }
+        NativeImage image = remoteTexture.getPixels();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                image.setPixel(x, y, 0xFF000000 | px[y * w + x]);
+            }
+        }
+        remoteTexture.upload();
+        hasRemote = true;
+    }
+
+    /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
+    public static void captureHook() {
+        if (state != State.ACTIVE || !video || capturing) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastVideo < VIDEO_EVERY_MS || !last.isDone()) {
+            return;
+        }
+        lastVideo = now;
+        capturing = true;
+        try {
+            Compat.capture(img -> {
+                NativeImage small = null;
+                try {
+                    int w = VIDEO_W;
+                    int h = Math.max(1, Math.round(img.getHeight() * (VIDEO_W / (float) img.getWidth())));
+                    small = new NativeImage(w, h, false);
+                    img.resizeSubRectTo(0, 0, img.getWidth(), img.getHeight(), small);
+                    final NativeImage frame = small;
+                    small = null;
+                    WORK.execute(() -> encodeFrame(frame));
+                } catch (Exception e) {
+                    capturing = false;
+                } finally {
+                    img.close();
+                    if (small != null) {
+                        small.close();
+                    }
+                }
+            });
+        } catch (Exception e) {
+            capturing = false;
+        }
+    }
+
+    private static void encodeFrame(NativeImage frame) {
+        try {
+            int w = frame.getWidth();
+            int h = frame.getHeight();
+            java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    out.setRGB(x, y, frame.getPixel(x, y) & 0xFFFFFF);
+                }
+            }
+            javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
+            javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
+            param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionQuality(0.5f);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(bytes)) {
+                writer.setOutput(ios);
+                writer.write(null, new javax.imageio.IIOImage(out, null, null), param);
+            }
+            writer.dispose();
+            byte[] data = bytes.toByteArray();
+            sendMedia(2, data, data.length);
+        } catch (Exception ignored) {
+            // pomijamy klatke
+        } finally {
+            frame.close();
+            capturing = false;
+        }
+    }
+
+    // ---------- dzwiek ----------
+
+    private static void startAudio() {
+        if (audioRunning) {
+            return;
+        }
+        audioRunning = true;
+        PLAY.clear();
+        Thread in = new Thread(CallManager::micLoop, "nenko-call-mic");
+        in.setDaemon(true);
+        in.start();
+        Thread out = new Thread(CallManager::speakerLoop, "nenko-call-speaker");
+        out.setDaemon(true);
+        out.start();
+    }
+
+    private static void stopAudio() {
+        audioRunning = false;
+        PLAY.clear();
+    }
+
+    private static void micLoop() {
+        TargetDataLine line = null;
+        try {
+            line = (TargetDataLine) AudioSystem.getLine(new DataLine.Info(TargetDataLine.class, FORMAT));
+            line.open(FORMAT, FRAME_BYTES * 8);
+            line.start();
+        } catch (Exception e) {
+            NenkoClient.LOGGER.warn("Nenko: brak dostepu do mikrofonu", e);
+            Minecraft.getInstance().execute(() -> Toasts.push("Microphone not available"));
+            audioRunning = audioRunning && false;
+            return;
+        }
+        byte[] pcm = new byte[FRAME_BYTES];
+        byte[] enc = new byte[FRAME_BYTES / 2];
+        int hang = 0;
+        while (audioRunning) {
+            int read = 0;
+            while (read < FRAME_BYTES && audioRunning) {
+                int n = line.read(pcm, read, FRAME_BYTES - read);
+                if (n <= 0) {
+                    break;
+                }
+                read += n;
+            }
+            if (read < FRAME_BYTES || muted || state != State.ACTIVE) {
+                continue;
+            }
+            long sum = 0;
+            for (int i = 0; i < FRAME_BYTES; i += 2) {
+                short s = (short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8));
+                sum += (long) s * s;
+                enc[i / 2] = ulawEncode(s);
+            }
+            double rms = Math.sqrt(sum / (FRAME_BYTES / 2.0));
+            if (rms > 120) {
+                hang = 12;
+            } else if (hang > 0) {
+                hang--;
+            }
+            if (hang > 0) {
+                sendMedia(1, enc, enc.length);
+            }
+        }
+        line.stop();
+        line.close();
+    }
+
+    private static void speakerLoop() {
+        SourceDataLine line;
+        try {
+            line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FORMAT));
+            line.open(FORMAT, FRAME_BYTES * 10);
+            line.start();
+        } catch (Exception e) {
+            NenkoClient.LOGGER.warn("Nenko: brak wyjscia dzwieku", e);
+            return;
+        }
+        while (audioRunning) {
+            try {
+                byte[] pcm = PLAY.poll(100, TimeUnit.MILLISECONDS);
+                if (pcm != null) {
+                    line.write(pcm, 0, pcm.length);
+                }
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        line.stop();
+        line.close();
+    }
+
+    /** Dwie krotkie nuty jako dzwonek przychodzacego polaczenia. */
+    private static void ring() {
+        Thread t = new Thread(() -> {
+            try {
+                SourceDataLine line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FORMAT));
+                line.open(FORMAT);
+                line.start();
+                byte[] buf = new byte[16000 * 2 / 2];
+                for (int i = 0; i < buf.length / 2; i++) {
+                    double tt = i / 16000.0;
+                    double f = tt < 0.12 ? 880 : tt < 0.24 ? 0 : 1175;
+                    double env = tt < 0.12 ? 1 - tt / 0.12 : tt < 0.24 ? 0 : Math.max(0, 1 - (tt - 0.24) / 0.2);
+                    short s = (short) (Math.sin(2 * Math.PI * f * tt) * env * 9000);
+                    buf[i * 2] = (byte) s;
+                    buf[i * 2 + 1] = (byte) (s >> 8);
+                }
+                line.write(buf, 0, buf.length);
+                line.drain();
+                line.close();
+            } catch (Exception ignored) {
+                // brak dzwieku
+            }
+        }, "nenko-call-ring");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // ---------- mu-law ----------
+
+    private static byte ulawEncode(short sample) {
+        int s = sample;
+        int sign = (s >> 8) & 0x80;
+        if (sign != 0) {
+            s = -s;
+        }
+        if (s > 32635) {
+            s = 32635;
+        }
+        s += 0x84;
+        int exp = 7;
+        for (int mask = 0x4000; (s & mask) == 0 && exp > 0; mask >>= 1) {
+            exp--;
+        }
+        int mant = (s >> (exp + 3)) & 0x0F;
+        return (byte) ~(sign | (exp << 4) | mant);
+    }
+
+    private static short ulawDecode(byte b) {
+        int u = ~b & 0xFF;
+        int sign = u & 0x80;
+        int exp = (u >> 4) & 7;
+        int mant = u & 0x0F;
+        int s = ((mant << 3) + 0x84) << exp;
+        s -= 0x84;
+        return (short) (sign != 0 ? -s : s);
+    }
+}

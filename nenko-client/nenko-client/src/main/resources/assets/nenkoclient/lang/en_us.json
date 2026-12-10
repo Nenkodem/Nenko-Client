@@ -6,6 +6,8 @@
   "key.nenkoclient.waypoint_add": "Add waypoint here",
   "key.nenkoclient.replay_save": "Save replay clip",
   "key.nenkoclient.replay_controls": "Replay controls (while watching)",
+  "key.nenkoclient.call_answer": "Answer call",
+  "key.nenkoclient.call_end": "End / decline call",
   "key.nenkoclient.replay_mark": "Start/stop replay recording",
   "key.category.nenkoclient.main": "Nenko Client"
 }

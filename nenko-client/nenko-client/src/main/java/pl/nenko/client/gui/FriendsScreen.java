@@ -118,6 +118,14 @@ public class FriendsScreen extends Screen {
         return py() + 12;
     }
 
+    private int ftX() {
+        return removeX() - 4 - 64;
+    }
+
+    private int vcX() {
+        return ftX() - 4 - 48;
+    }
+
     private int removeX() {
         return rightX() + rightW() - 104;
     }
@@ -514,6 +522,9 @@ public class FriendsScreen extends Screen {
         graphics.fill(x + 36, y + 20, x + 42, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
         graphics.drawString(this.font, f.online() ? Lang.tr("friends.online", "Online") : Lang.tr("friends.offline", "Offline"),
                 x + 46, y + 19, f.online() ? Theme.ACCENT : Theme.MUTED);
+        boolean canCall = f.online() && pl.nenko.client.CallManager.canCall();
+        Ui.button(graphics, vcX(), y + 2, 48, 18, "Voice", canCall && Ui.inRect(mouseX, mouseY, vcX(), y + 2, 48, 18));
+        Ui.button(graphics, ftX(), y + 2, 64, 18, "FaceTime", canCall && Ui.inRect(mouseX, mouseY, ftX(), y + 2, 64, 18));
         boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
         Ui.button(graphics, removeX(), y + 2, 104, 18,
                 armed ? Lang.tr("friends.sure", "Sure?") : Lang.tr("friends.remove", "Remove friend"),
@@ -709,6 +720,15 @@ public class FriendsScreen extends Screen {
         NenkoNet.Friend f = selectedFriend();
         if (f == null) {
             return false;
+        }
+        if (Ui.inRect(mx, my, vcX(), contentTop() + 2, 48, 18) || Ui.inRect(mx, my, ftX(), contentTop() + 2, 64, 18)) {
+            boolean video = Ui.inRect(mx, my, ftX(), contentTop() + 2, 64, 18);
+            if (!f.online()) {
+                pl.nenko.client.Toasts.push(f.name() + " is offline");
+            } else {
+                pl.nenko.client.CallManager.invite(f.uuid(), f.name(), video);
+            }
+            return true;
         }
         if (Ui.inRect(mx, my, removeX(), contentTop() + 2, 104, 18)) {
             boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;

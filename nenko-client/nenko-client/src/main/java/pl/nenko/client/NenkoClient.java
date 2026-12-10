@@ -30,6 +30,8 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping REPLAY_SAVE_KEY;
     public static KeyMapping REPLAY_MARK_KEY;
     public static KeyMapping REPLAY_CONTROLS_KEY;
+    public static KeyMapping CALL_ANSWER_KEY;
+    public static KeyMapping CALL_END_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -59,6 +61,10 @@ public class NenkoClient implements ClientModInitializer {
 
         REPLAY_CONTROLS_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.replay_controls", GLFW.GLFW_KEY_R));
+        CALL_ANSWER_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.call_answer", GLFW.GLFW_KEY_V));
+        CALL_END_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.call_end", GLFW.GLFW_KEY_B));
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -85,7 +91,19 @@ public class NenkoClient implements ClientModInitializer {
             while (OPEN_GUI_KEY.consumeClick()) {
                 client.setScreen(new ClickGuiScreen());
             }
+            while (CALL_ANSWER_KEY.consumeClick()) {
+                pl.nenko.client.CallManager.accept();
+            }
+            while (CALL_END_KEY.consumeClick()) {
+                if (pl.nenko.client.CallManager.state() == pl.nenko.client.CallManager.State.INCOMING) {
+                    pl.nenko.client.CallManager.decline();
+                } else {
+                    pl.nenko.client.CallManager.end();
+                }
+            }
             NenkoNet.tick(client);
+            pl.nenko.client.CallManager.tick(client);
+            pl.nenko.client.gui.CallUi.tick(client);
             pl.nenko.client.ReplayRecorder.tick(client);
             pl.nenko.client.ReplayPlayer.tick(client);
             if (client.player != null) {
@@ -103,6 +121,7 @@ public class NenkoClient implements ClientModInitializer {
 
         Compat.registerHud(graphics -> {
                     Minecraft mc = Minecraft.getInstance();
+                    pl.nenko.client.CallManager.captureHook();
                     // w edytorze HUD elementy rysuje sam edytor
                     if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
                         return;
@@ -112,6 +131,7 @@ public class NenkoClient implements ClientModInitializer {
                     Toasts.render(graphics);
                     pl.nenko.client.ReplayRecorder.renderHud(graphics);
                     pl.nenko.client.ReplayPlayer.renderHud(graphics);
+                    pl.nenko.client.gui.CallUi.render(graphics);
                 });
 
         LOGGER.info("Nenko Client zaladowany!");
