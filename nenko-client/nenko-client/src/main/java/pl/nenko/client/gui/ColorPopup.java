@@ -148,6 +148,7 @@ public class ColorPopup {
     }
 
     public void render(GuiGraphics graphics, Font font, int width, int height, int mouseX, int mouseY) {
+        pl.nenko.client.Compat.nextStratum(graphics);
         screenW = width;
         screenH = height;
         if (dragPart != 0) {

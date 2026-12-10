@@ -303,6 +303,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private void drawChoiceList(GuiGraphics graphics, int mouseX, int mouseY) {
+        pl.nenko.client.Compat.nextStratum(graphics);
         int w = choiceListW();
         int x = choiceListX();
         int y = choiceListY();
@@ -457,6 +458,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private void drawPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        pl.nenko.client.Compat.nextStratum(graphics);
         if (dragPart != 0) {
             dragPicker(mouseX, mouseY);
         }

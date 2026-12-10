@@ -893,6 +893,7 @@ public class WaypointScreen extends Screen {
 
     /** Okienko na srodku ekranu: czy na pewno usunac wszystkie (niezablokowane) waypointy. */
     private void drawConfirmAll(GuiGraphics graphics, int mouseX, int mouseY) {
+        pl.nenko.client.Compat.nextStratum(graphics);
         graphics.fill(0, 0, this.width, this.height, 0xAA000000);
         int x = confirmX();
         int y = confirmY();
@@ -1025,6 +1026,7 @@ public class WaypointScreen extends Screen {
     }
 
     private void drawIconPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        pl.nenko.client.Compat.nextStratum(graphics);
         graphics.fill(0, 0, this.width, this.height, 0x99000000);
         Ui.draw9(graphics, Ui.PANEL, popX(), popY(), POP_W, POP_H);
         Ui.draw9(graphics, Ui.PANEL_O, popX(), popY(), POP_W, POP_H);
