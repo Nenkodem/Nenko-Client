@@ -29,6 +29,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping WAYPOINT_ADD_KEY;
     public static KeyMapping REPLAY_SAVE_KEY;
     public static KeyMapping REPLAY_MARK_KEY;
+    public static KeyMapping REPLAY_CONTROLS_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -56,6 +57,10 @@ public class NenkoClient implements ClientModInitializer {
         REPLAY_MARK_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.replay_mark", GLFW.GLFW_KEY_UNKNOWN));
 
+        REPLAY_CONTROLS_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.replay_controls", GLFW.GLFW_KEY_R));
+        ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
+
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                     (s, graphics, mouseX, mouseY, tickDelta) -> pl.nenko.client.ReplayPlayer.renderStatus(graphics));
@@ -70,6 +75,11 @@ public class NenkoClient implements ClientModInitializer {
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.WaypointScreen(false));
+                }
+            }
+            while (REPLAY_CONTROLS_KEY.consumeClick()) {
+                if (pl.nenko.client.ReplayPlayer.isPlaying() && client.screen == null && client.player != null) {
+                    client.setScreen(new pl.nenko.client.gui.ReplayControlsScreen());
                 }
             }
             while (OPEN_GUI_KEY.consumeClick()) {

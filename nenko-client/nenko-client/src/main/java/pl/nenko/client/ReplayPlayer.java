@@ -67,6 +67,8 @@ public final class ReplayPlayer {
     private static boolean shiftWas;
     private static boolean clickWas;
     private static boolean sawLevel;
+    /** Cel przewijania (ms zegara nagrania); NaN = brak. Do przodu doganiamy pakietami, do tylu odbudowujemy swiat. */
+    private static double seekTarget = Double.NaN;
 
     private ReplayPlayer() {
     }
@@ -137,6 +139,62 @@ public final class ReplayPlayer {
 
     public static boolean isFirstPerson() {
         return firstPerson;
+    }
+
+    /** Czas nagrania w ms od poczatku klipu. */
+    public static double elapsedMs() {
+        return Math.max(0, (Double.isNaN(seekTarget) ? clock : seekTarget) - clipStart);
+    }
+
+    public static double durationMs() {
+        return Math.max(1, clipEnd - clipStart);
+    }
+
+    /** Czy trwa przygotowanie swiata (przewijanie do poczatku klipu albo do wybranego miejsca). */
+    public static boolean isPreparing() {
+        return playing && connection != null && (clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart
+                || !Double.isNaN(seekTarget));
+    }
+
+    /** Przewija do miejsca danego ulamkiem dlugosci klipu (0..1). */
+    public static void seekFraction(double fraction) {
+        if (!playing || connection == null || !inPlayPhase()) {
+            return;
+        }
+        double target = clipStart + Math.max(0, Math.min(1, fraction)) * (clipEnd - clipStart);
+        if (target >= clock) {
+            seekTarget = target;
+        } else {
+            restartAt(target);
+        }
+    }
+
+    private static void restartAt(double target) {
+        Minecraft mc = Minecraft.getInstance();
+        List<Frame> list = frames;
+        long s = clipStart;
+        long e = clipEnd;
+        long[] pz = pauses;
+        boolean hp = hasPositions;
+        boolean fp = firstPerson;
+        boolean wasPaused = paused;
+        int sp = speedIndex;
+        try {
+            if (channel != null) {
+                channel.close();
+            }
+        } catch (Throwable ignored) {
+            // brak
+        }
+        channel = null;
+        connection = null;
+        playing = false;
+        mc.disconnect(new GenericMessageScreen(Component.literal("Rewinding replay...")), false);
+        begin(list, s, e, pz, hp);
+        firstPerson = fp;
+        paused = wasPaused;
+        speedIndex = sp;
+        seekTarget = target;
     }
 
     public static boolean hasPositions() {
@@ -226,6 +284,7 @@ public final class ReplayPlayer {
             firstPerson = hasPos;
             modeApplied = false;
             sawLevel = false;
+            seekTarget = Double.NaN;
 
             GameProfile profile = new GameProfile(mc.getUser().getProfileId(), mc.getUser().getName());
             Connection c = new Connection(PacketFlow.CLIENTBOUND);
@@ -289,6 +348,31 @@ public final class ReplayPlayer {
 
     // ---------- tick ----------
 
+    /**
+     * Wolane na poczatku ticku: w widoku gracza nic z klawiatury i myszki nie dociera do postaci
+     * (bez kucania, bicia, chodzenia, zmiany slotu) - widzisz dokladnie to, co nagrane.
+     */
+    public static void lockInput(Minecraft mc) {
+        if (!playing || !firstPerson || mc.player == null || connection == null || !inPlayPhase()) {
+            return;
+        }
+        var o = mc.options;
+        net.minecraft.client.KeyMapping[] keys = {o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keyShift,
+                o.keySprint, o.keyAttack, o.keyUse, o.keyPickItem, o.keyDrop, o.keySwapOffhand};
+        for (net.minecraft.client.KeyMapping k : keys) {
+            k.setDown(false);
+            while (k.consumeClick()) {
+                // wyrzucamy zalegle klikniecia
+            }
+        }
+        for (net.minecraft.client.KeyMapping k : o.keyHotbarSlots) {
+            k.setDown(false);
+            while (k.consumeClick()) {
+                // brak
+            }
+        }
+    }
+
     private static void drainOutbound() {
         Object o;
         while ((o = channel.readOutbound()) != null) {
@@ -343,6 +427,19 @@ public final class ReplayPlayer {
                 while (index < frames.size() && frames.get(index).time() < clipStart && System.nanoTime() < deadline) {
                     feed(frames.get(index++));
                 }
+                return;
+            }
+            if (!Double.isNaN(seekTarget)) {
+                // przewijanie do przodu: podajemy pakiety az do celu (w porcjach)
+                long seekDeadline = System.nanoTime() + 42_000_000L;
+                while (index < frames.size() && frames.get(index).time() <= seekTarget && System.nanoTime() < seekDeadline) {
+                    feed(frames.get(index++));
+                }
+                if (index >= frames.size() || frames.get(index).time() > seekTarget) {
+                    clock = seekTarget;
+                    seekTarget = Double.NaN;
+                }
+                applyCamera(mc);
                 return;
             }
             if (!paused) {
@@ -410,8 +507,12 @@ public final class ReplayPlayer {
 
     /** Lot swobodny: klik na gracza = patrzysz jego oczami (serca, pancerz, trzymany przedmiot), Shift = wyjscie. */
     private static void trackPlayers(Minecraft mc) {
-        boolean shift = mc.options.keyShift.isDown();
-        boolean click = mc.options.keyAttack.isDown();
+        long handle = Compat.windowHandle(mc.getWindow());
+        boolean shift = mc.options.keyShift.isDown()
+                || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+                || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        boolean click = mc.options.keyAttack.isDown()
+                || org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         if (mc.getCameraEntity() != mc.player) {
             if (shift && !shiftWas) {
                 mc.setCameraEntity(mc.player);
@@ -468,6 +569,7 @@ public final class ReplayPlayer {
             p.setYHeadRot((float) pos[3]);
             p.setYBodyRot((float) pos[3]);
             p.setShiftKeyDown(pos[5] != 0);
+            p.setSprinting(false);
             // xo/zo to pozycja z poprzedniego ticku, wiec ruch nog liczy sie z faktycznego przesuniecia
             p.calculateEntityAnimation(false);
         }
@@ -515,24 +617,8 @@ public final class ReplayPlayer {
                 g.renderItemDecorations(mc.font, off, ox, g.guiHeight() - 19);
             }
         }
-        int w = Math.min(g.guiWidth() - 40, 260);
-        int x = (g.guiWidth() - w) / 2;
-        int y = g.guiHeight() - 52;
-        boolean preparing = clock <= clipStart && index < frames.size() && frames.get(index).time() < clipStart;
-        double span = Math.max(1, clipEnd - clipStart);
-        double progress = preparing ? (double) index / Math.max(1, frames.size()) : Math.min(1.0, (clock - clipStart) / span);
-        String text;
-        if (preparing) {
-            text = "Preparing replay " + Math.round(progress * 100) + "%";
-        } else {
-            long sec = Math.max(0, (long) ((clock - clipStart) / 1000));
-            long total = Math.max(0, (long) (span / 1000));
-            text = String.format("%d:%02d / %d:%02d   %sx%s", sec / 60, sec % 60, total / 60, total % 60,
-                    SPEEDS[speedIndex] == (int) SPEEDS[speedIndex] ? String.valueOf((int) SPEEDS[speedIndex])
-                            : String.valueOf(SPEEDS[speedIndex]), paused ? "   PAUSED" : "");
+        if (!(mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen)) {
+            pl.nenko.client.gui.ReplayControlsScreen.drawBar(g, -1, -1, false, -1);
         }
-        g.fill(x, y, x + w, y + 16, 0xAA0B0F0D);
-        g.fill(x, y + 14, x + (int) (w * progress), y + 16, 0xFF2ECC71);
-        g.drawString(mc.font, text, x + 6, y + 3, 0xFFFFFFFF);
     }
 }
