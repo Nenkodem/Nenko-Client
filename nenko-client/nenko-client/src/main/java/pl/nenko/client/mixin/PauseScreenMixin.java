@@ -87,8 +87,9 @@ public abstract class PauseScreenMixin extends Screen {
                 this.rebuildWidgets();
             }, true));
             this.addRenderableWidget(ReplayPauseUi.make(x + 44, y, "trash", "Delete recording", () -> {
-                ReplayRecorder.deleteRecording();
-                this.rebuildWidgets();
+                net.minecraft.client.Minecraft.getInstance().setScreen(new pl.nenko.client.gui.ConfirmScreen(
+                        (net.minecraft.client.gui.screens.Screen) (Object) this, "Delete recording?",
+                        "The current recording will be permanently deleted.", "Delete", ReplayRecorder::deleteRecording));
             }, true));
             x += 66;
         }

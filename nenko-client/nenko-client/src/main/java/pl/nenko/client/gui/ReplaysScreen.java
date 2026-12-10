@@ -165,7 +165,7 @@ public class ReplaysScreen extends Screen {
             }
             graphics.drawString(this.font, info, x + 8, y + 17, Theme.MUTED);
             boolean isArmed = armed == i && System.currentTimeMillis() - armedAt < 3000;
-            Ui.button(graphics, x + w - 46, y + 5, 40, 20, isArmed ? Lang.tr("friends.sure", "Sure?") : "x",
+            Ui.button(graphics, x + w - 46, y + 5, 40, 20, "x",
                     Ui.inRect(mouseX, mouseY, x + w - 46, y + 5, 40, 20));
             Ui.button(graphics, x + w - 96, y + 5, 46, 20, Lang.tr("replay.play", "Play"),
                     Ui.inRect(mouseX, mouseY, x + w - 96, y + 5, 46, 20));
@@ -197,18 +197,16 @@ public class ReplaysScreen extends Screen {
                         return true;
                     }
                     if (Ui.inRect(mx, my, x + w - 46, y + 5, 40, 20)) {
-                        if (armed == i && System.currentTimeMillis() - armedAt < 3000) {
-                            try {
-                                Files.deleteIfExists(clips.get(i).path());
-                            } catch (Exception ignored) {
-                                // brak
-                            }
-                            armed = -1;
-                            load();
-                        } else {
-                            armed = i;
-                            armedAt = System.currentTimeMillis();
-                        }
+                        Path target = clips.get(i).path();
+                        Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Delete recording?",
+                                "\"" + clips.get(i).name() + "\" will be permanently deleted.", "Delete", () -> {
+                                    try {
+                                        Files.deleteIfExists(target);
+                                    } catch (Exception ignored) {
+                                        // brak
+                                    }
+                                    load();
+                                }));
                         return true;
                     }
                 }

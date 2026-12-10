@@ -41,6 +41,10 @@ public class CrosshairModule extends Module {
 
     private static CrosshairModule instance;
 
+    /** Kontur elytry policzony z tekstury przedmiotu (textures/item/elytra.png), czyli zgodny z aktualnym resource packiem. */
+    private static boolean[][] elytraOutline;
+    private static boolean elytraTried;
+
     /** Komorki celownika (ARGB, 0 = puste), wiersz po wierszu. */
     private final int[] grid = new int[N * N];
 
@@ -53,7 +57,7 @@ public class CrosshairModule extends Module {
     public CrosshairModule() {
         super("crosshair", "Crosshair", false);
         instance = this;
-        size = addSetting(new NumberSetting("size", "Pixel size", 1, 6, 2));
+        size = addSetting(new NumberSetting("size", "Pixel size", 1, 6, 1));
         addSetting(new ActionSetting("edit", "Crosshair", "Edit",
                 () -> Minecraft.getInstance().setScreen(new CrosshairEditorScreen(Minecraft.getInstance().screen))));
         target = addSetting(new BoolSetting("target", "Target indicator", true));
@@ -88,17 +92,14 @@ public class CrosshairModule extends Module {
         java.util.Arrays.fill(grid, 0);
     }
 
-    /** Domyslny celownik: bialy plus z przerwa na srodku i kropka. */
+    /** Domyslny celownik: jak w Minecrafcie, bialy plus 11x11 (ramiona po 5 pikseli). */
     public void resetGrid() {
         clearGrid();
         int c = N / 2;
-        for (int i = 2; i <= 5; i++) {
+        for (int i = c - 5; i <= c + 5; i++) {
             set(i, c, 0xFFFFFFFF);
-            set(N - 1 - i, c, 0xFFFFFFFF);
             set(c, i, 0xFFFFFFFF);
-            set(c, N - 1 - i, 0xFFFFFFFF);
         }
-        set(c, c, 0xFFFFFFFF);
     }
 
     private static Path file() {
@@ -145,6 +146,41 @@ public class CrosshairModule extends Module {
         }
     }
 
+    private static void loadElytraOutline() {
+        elytraTried = true;
+        try {
+            var res = Minecraft.getInstance().getResourceManager()
+                    .getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "textures/item/elytra.png"));
+            if (res.isEmpty()) {
+                return;
+            }
+            try (java.io.InputStream in = res.get().open()) {
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+                int w = img.getWidth();
+                int h = img.getHeight();
+                boolean[][] solid = new boolean[h][w];
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        solid[y][x] = (img.getRGB(x, y) >>> 24) > 16;
+                    }
+                }
+                boolean[][] edge = new boolean[h][w];
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        if (!solid[y][x]) {
+                            continue;
+                        }
+                        edge[y][x] = x == 0 || y == 0 || x == w - 1 || y == h - 1
+                                || !solid[y][x - 1] || !solid[y][x + 1] || !solid[y - 1][x] || !solid[y + 1][x];
+                    }
+                }
+                elytraOutline = edge;
+            }
+        } catch (Exception e) {
+            NenkoClient.LOGGER.warn("Nenko: nie udalo sie wczytac tekstury elytry", e);
+        }
+    }
+
     private static boolean wearingElytra(Minecraft mc) {
         return mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
     }
@@ -171,8 +207,27 @@ public class CrosshairModule extends Module {
         int x0 = (graphics.guiWidth() - N * s) / 2;
         int y0 = (graphics.guiHeight() - N * s) / 2;
         if (showElytra) {
-            int top = (N - ELYTRA.length) / 2;
+            if (!elytraTried) {
+                loadElytraOutline();
+            }
             int color = targeting ? tint : 0xFFFFFFFF;
+            if (elytraOutline != null) {
+                int h = elytraOutline.length;
+                int w = elytraOutline[0].length;
+                float ps = s * 16f / w;
+                int ox = (graphics.guiWidth() - Math.round(w * ps)) / 2;
+                int oy = (graphics.guiHeight() - Math.round(h * ps)) / 2;
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        if (elytraOutline[y][x]) {
+                            graphics.fill(ox + Math.round(x * ps), oy + Math.round(y * ps),
+                                    ox + Math.round((x + 1) * ps), oy + Math.round((y + 1) * ps), color);
+                        }
+                    }
+                }
+                return;
+            }
+            int top = (N - ELYTRA.length) / 2;
             for (int y = 0; y < ELYTRA.length; y++) {
                 for (int x = 0; x < N; x++) {
                     if (ELYTRA[y].charAt(x) == 'X') {

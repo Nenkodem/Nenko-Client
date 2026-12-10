@@ -64,7 +64,7 @@ public class SaveReplayScreen extends Screen {
         int bw = (W - 32 - 8) / 2;
         Ui.button(graphics, x() + 16, by, bw, 20, Lang.tr("replay.save", "Save"), Ui.inRect(mouseX, mouseY, x() + 16, by, bw, 20));
         Ui.button(graphics, x() + 16 + bw + 8, by, bw, 20,
-                armed ? Lang.tr("friends.sure", "Sure?") : Lang.tr("replay.discard", "Discard"),
+                Lang.tr("replay.discard", "Discard"),
                 Ui.inRect(mouseX, mouseY, x() + 16 + bw + 8, by, bw, 20));
     }
 
@@ -78,11 +78,8 @@ public class SaveReplayScreen extends Screen {
                 return true;
             }
             if (Ui.inRect(event.x(), event.y(), x() + 16 + bw + 8, by, bw, 20)) {
-                if (discardArmed != 0 && System.currentTimeMillis() - discardArmed < 3000) {
-                    finish(false);
-                } else {
-                    discardArmed = System.currentTimeMillis();
-                }
+                Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Delete recording?",
+                        "The recording will be permanently deleted.", "Delete", () -> finish(false)));
                 return true;
             }
         }

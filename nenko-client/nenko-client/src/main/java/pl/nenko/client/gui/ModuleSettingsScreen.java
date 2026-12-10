@@ -33,6 +33,8 @@ import java.util.List;
 public class ModuleSettingsScreen extends Screen {
     private static final int PANEL_H = 284;
     private static final int ROW_H = 26;
+    /** Odstep pod wierszem "Enabled", oddzielajacy go od pozostalych ustawien. */
+    private static final int GAP = 12;
     private static final int SWITCH_W = 36;
     private static final int SWITCH_H = 14;
     private static final int KEY_W = 96;
@@ -127,7 +129,7 @@ public class ModuleSettingsScreen extends Screen {
 
     /** Wysokosc wszystkich wierszy ustawien. */
     private int contentH() {
-        return (1 + rows().size()) * ROW_H;
+        return (1 + rows().size()) * ROW_H + GAP;
     }
 
     /** Stala wysokosc okna (miesci ok. 6 wierszy); gdy ustawien jest wiecej, lista sie przewija. */
@@ -156,7 +158,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private int rowY(int index) {
-        return viewTop() + index * ROW_H - scroll;
+        return viewTop() + index * ROW_H + (index > 0 ? GAP : 0) - scroll;
     }
 
     private int controlRight() {
@@ -192,6 +194,9 @@ public class ModuleSettingsScreen extends Screen {
         // wiersz 0: wlaczenie funkcji
         drawRowLabel(graphics, Lang.tr("ui.enabled"), 0);
         drawSwitch(graphics, controlRight() - SWITCH_W, rowY(0) + 6, module.isEnabled());
+
+        // linia oddzielajaca wlaczenie funkcji od ustawien
+        graphics.fill(panelX() + 8, rowY(0) + ROW_H + GAP / 2, panelX() + panelW() - 8, rowY(0) + ROW_H + GAP / 2 + 1, 0x44FFFFFF);
 
         // pozostale ustawienia
         List<Row> rows = rows();
