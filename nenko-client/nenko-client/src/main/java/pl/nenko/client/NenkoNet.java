@@ -88,7 +88,7 @@ public final class NenkoNet {
 
     /** Logo + spacja do dopisania przed nickiem. */
     public static MutableComponent badge() {
-        return Component.empty().append(Component.literal("").withStyle(BADGE_STYLE)).append(Component.literal(" "));
+        return Component.empty().append(Component.literal("").withStyle(BADGE_STYLE));
     }
 
     /** Krotki opis, na jakim etapie logowania jest polaczenie (do diagnozy w oknie znajomych). */

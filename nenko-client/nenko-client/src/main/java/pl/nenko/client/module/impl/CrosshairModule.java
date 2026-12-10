@@ -68,8 +68,11 @@ public class CrosshairModule extends Module {
         gliding = addSetting(new BoolSetting("gliding", "Only while gliding", false));
         gliding.setVisibleWhen(elytra::get);
         resetGrid();
+        defaultPending = !Files.exists(file());
         load();
     }
+
+    private boolean defaultPending;
 
     public static CrosshairModule get() {
         return instance;
@@ -81,6 +84,7 @@ public class CrosshairModule extends Module {
     }
 
     public int get(int x, int y) {
+        ensureDefault();
         return grid[y * N + x];
     }
 
@@ -92,13 +96,53 @@ public class CrosshairModule extends Module {
         java.util.Arrays.fill(grid, 0);
     }
 
-    /** Domyslny celownik: jak w Minecrafcie, bialy plus 11x11 (ramiona po 5 pikseli). */
+    /** Szary jak vanillowy celownik (ten w grze jest odwracany od tla, wiec wyglada szaro, nie bialo). */
+    public static final int GRAY = 0xFFB0B0B0;
+
+    /** Domyslny celownik: ksztalt wzięty z tekstury vanilli (albo zwykly plus, gdy jej nie ma), szary. */
     public void resetGrid() {
         clearGrid();
-        int c = N / 2;
-        for (int i = c - 5; i <= c + 5; i++) {
-            set(i, c, 0xFFFFFFFF);
-            set(c, i, 0xFFFFFFFF);
+        if (!loadVanillaShape()) {
+            int c = N / 2;
+            for (int i = c - 4; i <= c + 4; i++) {
+                set(i, c, GRAY);
+                set(c, i, GRAY);
+            }
+        }
+    }
+
+    private boolean loadVanillaShape() {
+        try {
+            var res = Minecraft.getInstance().getResourceManager().getResource(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "textures/gui/sprites/hud/crosshair.png"));
+            if (res.isEmpty()) {
+                return false;
+            }
+            try (java.io.InputStream in = res.get().open()) {
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+                int ox = (N - img.getWidth()) / 2;
+                int oy = (N - img.getHeight()) / 2;
+                boolean any = false;
+                for (int y = 0; y < img.getHeight(); y++) {
+                    for (int x = 0; x < img.getWidth(); x++) {
+                        if ((img.getRGB(x, y) >>> 24) > 16 && ox + x >= 0 && oy + y >= 0 && ox + x < N && oy + y < N) {
+                            set(ox + x, oy + y, GRAY);
+                            any = true;
+                        }
+                    }
+                }
+                return any;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Przy pierwszym uzyciu bez zapisanego pliku zasoby juz sa wczytane, wiec dopiero wtedy bierzemy ksztalt z vanilli. */
+    private void ensureDefault() {
+        if (defaultPending) {
+            defaultPending = false;
+            resetGrid();
         }
     }
 
@@ -200,6 +244,7 @@ public class CrosshairModule extends Module {
         if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || mc.player.isSpectator()) {
             return;
         }
+        m.ensureDefault();
         boolean showElytra = m.elytra.get() && wearingElytra(mc) && (!m.gliding.get() || mc.player.isFallFlying());
         boolean targeting = m.target.get() && aimingAtTarget(mc);
         int tint = m.targetColor.get() | 0xFF000000;
@@ -210,7 +255,7 @@ public class CrosshairModule extends Module {
             if (!elytraTried) {
                 loadElytraOutline();
             }
-            int color = targeting ? tint : 0xFFFFFFFF;
+            int color = targeting ? tint : GRAY;
             if (elytraOutline != null) {
                 int h = elytraOutline.length;
                 int w = elytraOutline[0].length;

@@ -7,6 +7,8 @@ package pl.nenko.client.module;
 public class WaypointStyle {
     public String name = "Style";
     public boolean showName = true;
+    public boolean showIcon = true;
+    public boolean showDistance = true;
     public int size = 100;
     public int textSize = 100;
     public int color = 0xFF2ECC71;
@@ -27,6 +29,8 @@ public class WaypointStyle {
     /** Kopiuje wyglad tego stylu do waypointu (nazwa i pozycja waypointu zostaja). */
     public void applyTo(Waypoint waypoint) {
         waypoint.showName = showName;
+        waypoint.showIcon = showIcon;
+        waypoint.showDistance = showDistance;
         waypoint.size = size;
         waypoint.textSize = textSize;
         waypoint.color = color;
@@ -36,6 +40,8 @@ public class WaypointStyle {
     /** Zapisuje wyglad waypointu do tego stylu (bez nazwy). */
     public void copyLookFrom(Waypoint waypoint) {
         showName = waypoint.showName;
+        showIcon = waypoint.showIcon;
+        showDistance = waypoint.showDistance;
         size = waypoint.size;
         textSize = waypoint.textSize;
         color = waypoint.color;
@@ -45,6 +51,8 @@ public class WaypointStyle {
     public WaypointStyle copy(String newName) {
         WaypointStyle style = new WaypointStyle(newName);
         style.showName = showName;
+        style.showIcon = showIcon;
+        style.showDistance = showDistance;
         style.size = size;
         style.textSize = textSize;
         style.color = color;

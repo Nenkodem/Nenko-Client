@@ -71,8 +71,8 @@ public class WaypointModule extends Module {
         instance = this;
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
-        Setting importer = addSetting(new pl.nenko.client.module.ActionSetting("import", "Import waypoints", "Import...",
-                () -> mc.setScreen(new pl.nenko.client.gui.WaypointImportScreen(mc.screen))));
+        Setting importer = addSetting(new pl.nenko.client.module.ActionSetting("import", "Import waypoints", "Import all",
+                () -> pl.nenko.client.XaeroImport.importAll()));
         importer.setCategory("Import");
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
         deathWaypoints.setCategory("Death");
@@ -260,7 +260,11 @@ public class WaypointModule extends Module {
      * Zwraca liczbe dodanych.
      */
     public int importWaypoints(List<Waypoint> imported) {
-        String key = worldKey();
+        return importWaypoints(imported, worldKey());
+    }
+
+    /** Jak wyzej, ale do swiata o podanym kluczu (adres serwera albo sp:nazwa). */
+    public int importWaypoints(List<Waypoint> imported, String key) {
         int added = 0;
         for (Waypoint in : imported) {
             boolean exists = false;
@@ -631,20 +635,22 @@ public class WaypointModule extends Module {
         boolean plain = waypoint.stack().isEmpty();
 
         // ikona (skalowana wokol swojego srodka); bez przedmiotu to pierwsza litera nazwy
-        graphics.pose().pushMatrix();
-        graphics.pose().translate((float) sx, (float) sy);
-        graphics.pose().scale(iconScale, iconScale);
-        if (plain) {
-            graphics.pose().scale(2f, 2f);
-            String letter = letter(waypoint);
-            graphics.drawString(mc.font, letter, -mc.font.width(letter) / 2, -4, color, true);
-        } else {
-            graphics.renderItem(waypoint.stack(), -8, -8);
+        if (waypoint.showIcon) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) sx, (float) sy);
+            graphics.pose().scale(iconScale, iconScale);
+            if (plain) {
+                graphics.pose().scale(2f, 2f);
+                String letter = letter(waypoint);
+                graphics.drawString(mc.font, letter, -mc.font.width(letter) / 2, -4, color, true);
+            } else {
+                graphics.renderItem(waypoint.stack(), -8, -8);
+            }
+            graphics.pose().popMatrix();
         }
-        graphics.pose().popMatrix();
 
         // nazwa nad ikona i odleglosc pod nia - skalowane odlegloscia i rozmiarem tekstu, nie rozmiarem ikony
-        float half = 9 * iconScale;
+        float half = textHalf(waypoint, iconScale);
         int offset = Math.round(half / textScale);
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) sx, (float) sy);
@@ -652,8 +658,52 @@ public class WaypointModule extends Module {
         if (waypoint.showName && !waypoint.name.isEmpty()) {
             graphics.drawString(mc.font, waypoint.name, -mc.font.width(waypoint.name) / 2, -offset - 12, color, true);
         }
-        String dist = formatDistance(distance);
-        graphics.drawString(mc.font, dist, -mc.font.width(dist) / 2, offset + 3, 0xFFFFFFFF, true);
+        if (waypoint.showDistance) {
+            String dist = formatDistance(distance);
+            graphics.drawString(mc.font, dist, -mc.font.width(dist) / 2, offset + 3, 0xFFFFFFFF, true);
+        }
         graphics.pose().popMatrix();
+    }
+
+    /** Odstep napisow od srodka znacznika (mniejszy, gdy ikony nie ma). */
+    private static float textHalf(Waypoint waypoint, float iconScale) {
+        return waypoint.showIcon ? 9 * iconScale : 3;
+    }
+
+    /** Czesci znacznika w kreatorze. */
+    public static final int PART_ICON = 1;
+    public static final int PART_NAME = 2;
+    public static final int PART_DIST = 3;
+
+    /** Prostokat {x, y, w, h} danej czesci podgladu (jak w drawPreview), do klikania i zmiany rozmiaru w kreatorze. */
+    public int[] partBounds(Waypoint waypoint, int part, int sx, int sy) {
+        float iconScale = Math.max(0.1f, waypoint.size / 100f);
+        float textScale = Math.max(0.25f, waypoint.textSize / 100f);
+        if (part == PART_ICON) {
+            int s = Math.max(6, Math.round(16 * iconScale));
+            return new int[]{sx - s / 2, sy - s / 2, s, s};
+        }
+        int offset = Math.round(textHalf(waypoint, iconScale) / textScale);
+        String text = part == PART_NAME ? waypoint.name : formatDistance(50.0);
+        int w = Math.max(8, Math.round(mc.font.width(text) * textScale));
+        int h = Math.round(9 * textScale);
+        int top = part == PART_NAME ? Math.round((-offset - 12) * textScale) : Math.round((offset + 3) * textScale);
+        return new int[]{sx - w / 2, sy + top, w, h};
+    }
+
+    public static boolean partShown(Waypoint waypoint, int part) {
+        return switch (part) {
+            case PART_ICON -> waypoint.showIcon;
+            case PART_NAME -> waypoint.showName && !waypoint.name.isEmpty();
+            default -> waypoint.showDistance;
+        };
+    }
+
+    public static void setPartShown(Waypoint waypoint, int part, boolean shown) {
+        switch (part) {
+            case PART_ICON -> waypoint.showIcon = shown;
+            case PART_NAME -> waypoint.showName = shown;
+            default -> waypoint.showDistance = shown;
+        }
     }
 }

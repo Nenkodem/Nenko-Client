@@ -51,6 +51,10 @@ public class WaypointScreen extends Screen {
     private boolean confirmAll;
     /** Kreator: duzy podglad waypointu na srodku ekranu z narzedziami na dole (jak edytor HUD). */
     private boolean creator;
+    /** Wybrana czesc znacznika w kreatorze (WaypointModule.PART_*; 0 = nic), przeciagany uchwyt i menu "Add". */
+    private int selPart;
+    private int dragPart;
+    private boolean addOpen;
     /** Waypoint edytowany w kreatorze (wybrany waypoint albo roboczy podglad stylu) i edytowany styl (null = zwykly waypoint). */
     private Waypoint target;
     private WaypointStyle editingStyle;
@@ -280,7 +284,7 @@ public class WaypointScreen extends Screen {
         if (creator) {
             nameBox.setX(toolX() + 12);
             nameBox.setY(toolY() + 10);
-            nameBox.setWidth(toolW() - 24 - 100);
+            nameBox.setWidth(toolW() - 24);
         } else {
             nameBox.setX(rightX());
             nameBox.setY(editTop() + 34);
@@ -401,7 +405,7 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, gearOver ? Ui.BTN_O_HOVER : Ui.BTN_O, hx(0), py + 10, 22, 22);
         pl.nenko.client.Icons.drawUi(graphics, "gear", hx(0) + 3, py + 13, 16, Theme.TEXT);
         if (gearOver) {
-            tip = "Settings (keybinds)";
+            tip = "Settings";
         }
 
         int backX = px + pw() - 12 - 80;
@@ -517,6 +521,9 @@ public class WaypointScreen extends Screen {
     }
 
     private void startCreator() {
+        selPart = 0;
+        dragPart = 0;
+        addOpen = false;
         creator = true;
         target = selected;
         editingStyle = null;
@@ -528,6 +535,9 @@ public class WaypointScreen extends Screen {
     /** Kreator stylu: edycja wygladu stylu na roboczym waypoincie na srodku ekranu. */
     private void startStyleCreator(WaypointStyle style) {
         stylesOpen = false;
+        selPart = 0;
+        dragPart = 0;
+        addOpen = false;
         editingStyle = style;
         target = style.toWaypoint();
         creator = true;
@@ -574,17 +584,120 @@ public class WaypointScreen extends Screen {
         return x + 62 + STEP_W + 3 + 36 + 3;
     }
 
+    private static final int HANDLE = 8;
+    private static final int GRAB = 7;
+    private static final int CLOSE = 12;
+    private static final int[] PARTS = {WaypointModule.PART_ICON, WaypointModule.PART_NAME, WaypointModule.PART_DIST};
+
+    private static String partLabel(int part) {
+        return part == WaypointModule.PART_ICON ? "Icon" : part == WaypointModule.PART_NAME ? "Name" : "Distance";
+    }
+
+    private int[] bounds(int part) {
+        return module.partBounds(target, part, this.width / 2, previewY());
+    }
+
+    /** Rog (0 = lewy gorny, 1 = prawy gorny, 2 = lewy dolny, 3 = prawy dolny) zaznaczonej czesci pod kursorem, -1 = zaden. */
+    private int cornerAt(double mx, double my) {
+        if (selPart == 0 || !WaypointModule.partShown(target, selPart)) {
+            return -1;
+        }
+        int[] b = bounds(selPart);
+        for (int c = 0; c < 4; c++) {
+            int cx = (c & 1) == 0 ? b[0] : b[0] + b[2];
+            int cy = (c & 2) == 0 ? b[1] : b[1] + b[3];
+            if (Math.abs(mx - cx) <= GRAB && Math.abs(my - cy) <= GRAB) {
+                return c;
+            }
+        }
+        return -1;
+    }
+
+    private int closeX() {
+        int[] b = bounds(selPart);
+        return Math.min(b[0] + b[2] - CLOSE, this.width - CLOSE - 1);
+    }
+
+    private int closeY() {
+        return Math.max(1, bounds(selPart)[1] - CLOSE - 6);
+    }
+
+    /** Plynna zmiana rozmiaru zaznaczonej czesci: rozmiar wynika z odleglosci kursora od srodka znacznika. */
+    private void resizeTo(int mouseX, int mouseY) {
+        int cx = this.width / 2;
+        int cy = previewY();
+        if (dragPart == WaypointModule.PART_ICON) {
+            int half = Math.max(Math.abs(mouseX - cx), Math.abs(mouseY - cy));
+            target.size = Math.max(25, Math.min(800, Math.round(half * 2 / 16f * 20f) * 5));
+        } else {
+            String text = dragPart == WaypointModule.PART_NAME ? target.name : WaypointModule.formatDistance(50.0);
+            int base = Math.max(1, this.font.width(text));
+            target.textSize = Math.max(25, Math.min(400, Math.round(Math.abs(mouseX - cx) * 2f / base * 20f) * 5));
+        }
+    }
+
+    private List<Integer> hiddenParts() {
+        List<Integer> list = new ArrayList<>();
+        for (int part : PARTS) {
+            if (part == WaypointModule.PART_NAME ? !target.showName : !WaypointModule.partShown(target, part)) {
+                list.add(part);
+            }
+        }
+        return list;
+    }
+
+    private static final int ADD_X = 206;
+    private static final int ADD_W = 50;
+
+    private int addMenuX() {
+        return toolX() + ADD_X;
+    }
+
+    private int addMenuH() {
+        return Math.max(1, hiddenParts().size()) * 18 + 4;
+    }
+
+    private int addMenuY() {
+        return toolY() - addMenuH() - 4;
+    }
+
     private void renderCreator(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // lekkie przyciemnienie - swiat zostaje widoczny, jak w edytorze HUD
         graphics.fill(0, 0, this.width, this.height, 0x55000000);
         int cx = this.width / 2;
         int cy = previewY();
+        if (dragPart != 0) {
+            resizeTo(mouseX, mouseY);
+        }
         // linie pomocnicze na srodku
         graphics.fill(cx, 0, cx + 1, toolY() - 6, 0x22FFFFFF);
         graphics.fill(0, cy, this.width, cy + 1, 0x22FFFFFF);
         module.drawPreview(graphics, target, cx, cy);
+
+        // ramki czesci znacznika (ikona, nazwa, odleglosc) jak elementy w edytorze HUD
+        for (int part : PARTS) {
+            if (!(part == WaypointModule.PART_NAME ? target.showName : WaypointModule.partShown(target, part))) {
+                continue;
+            }
+            int[] b = bounds(part);
+            boolean hot = part == selPart || (dragPart == 0 && Ui.inRect(mouseX, mouseY, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6));
+            Ui.outline(graphics, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4,
+                    part == selPart ? Theme.ACCENT : (hot ? Theme.ACCENT_SOFT : 0x66FFFFFF));
+        }
+        if (selPart != 0 && (selPart == WaypointModule.PART_NAME ? target.showName : WaypointModule.partShown(target, selPart))) {
+            int[] b = bounds(selPart);
+            for (int c = 0; c < 4; c++) {
+                int hx = (c & 1) == 0 ? b[0] : b[0] + b[2];
+                int hy = (c & 2) == 0 ? b[1] : b[1] + b[3];
+                Ui.draw9(graphics, Ui.KNOB, hx - HANDLE / 2, hy - HANDLE / 2, HANDLE, HANDLE);
+            }
+            boolean over = Ui.inRect(mouseX, mouseY, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.draw9(graphics, over ? Ui.BTN_HOVER : Ui.BTN, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.draw9(graphics, over ? Ui.BTN_O_HOVER : Ui.BTN_O, closeX(), closeY(), CLOSE, CLOSE);
+            Ui.centeredText(graphics, "x", closeX() + CLOSE / 2, closeY() + (CLOSE - 8) / 2, 1.0f, Theme.TEXT);
+        }
         String hint = editingStyle != null ? "Editing style - the name box is the style name"
-                : "Scroll over the preview to resize the icon";
+                : "Click an element: drag corners to resize, x removes it, Add brings it back";
         graphics.drawString(this.font, hint, cx - this.font.width(hint) / 2, 8, Theme.MUTED);
 
         int x = toolX();
@@ -592,24 +705,23 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, x, y, toolW(), toolH());
         Ui.draw9(graphics, Ui.PANEL_O, x, y, toolW(), toolH());
 
-        // wiersz 1: nazwa + pokazywanie nazwy
+        // wiersz 1: nazwa
         nameBox.render(graphics, mouseX, mouseY, delta);
-        graphics.drawString(this.font, "Show name", x + toolW() - 12 - 34 - 6 - this.font.width("Show name"), y + 14,
-                Theme.MUTED);
-        Ui.toggle(graphics, x + toolW() - 12 - 34, y + 12, 34, 14, target.showName);
 
         // wiersz 2: rozmiary
         drawStepper(graphics, x + 12, y + 36, "Icon size", target.size, mouseX, mouseY);
         drawStepper(graphics, x + toolW() / 2 + 6, y + 36, "Text size", target.textSize, mouseX, mouseY);
 
-        // wiersz 3: kolor, ikona
+        // wiersz 3: kolor, ikona, reset, dodawanie czesci, styl
         boolean colorHover = Ui.inRect(mouseX, mouseY, x + 12, y + 60, 44, 16);
         graphics.fill(x + 12, y + 60, x + 56, y + 76, 0xFF000000 | target.color);
         Ui.outline(graphics, x + 11, y + 59, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
-        Ui.button(graphics, x + 64, y + 59, 100, 18, "Choose icon", Ui.inRect(mouseX, mouseY, x + 64, y + 59, 100, 18));
-        Ui.button(graphics, x + 168, y + 59, 60, 18, "Letter", Ui.inRect(mouseX, mouseY, x + 168, y + 59, 60, 18));
+        Ui.button(graphics, x + 64, y + 59, 84, 18, "Choose icon", Ui.inRect(mouseX, mouseY, x + 64, y + 59, 84, 18));
+        Ui.button(graphics, x + 152, y + 59, 50, 18, "Reset", Ui.inRect(mouseX, mouseY, x + 152, y + 59, 50, 18));
+        Ui.button(graphics, x + ADD_X, y + 59, ADD_W, 18, "+ Add",
+                Ui.inRect(mouseX, mouseY, x + ADD_X, y + 59, ADD_W, 18) || addOpen);
         if (editingStyle == null) {
-            Ui.button(graphics, x + 232, y + 59, 60, 18, "Style", Ui.inRect(mouseX, mouseY, x + 232, y + 59, 60, 18));
+            Ui.button(graphics, x + 260, y + 59, 50, 18, "Style", Ui.inRect(mouseX, mouseY, x + 260, y + 59, 50, 18));
             Ui.toggle(graphics, x + toolW() - 12 - 34, y + 61, 34, 14, target.visible);
             graphics.drawString(this.font, "Visible", x + toolW() - 12 - 34 - 6 - this.font.width("Visible"), y + 63,
                     Theme.MUTED);
@@ -622,6 +734,25 @@ public class WaypointScreen extends Screen {
         Ui.button(graphics, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20, "Done",
                 Ui.inRect(mouseX, mouseY, x + toolW() - 12 - 90, y + toolH() - 28, 90, 20));
 
+        if (addOpen) {
+            pl.nenko.client.Compat.nextStratum(graphics);
+            int mx0 = addMenuX();
+            int my0 = addMenuY();
+            Ui.draw9(graphics, Ui.PANEL, mx0 - 2, my0 - 2, 90, addMenuH() + 4);
+            Ui.draw9(graphics, Ui.PANEL_O, mx0 - 2, my0 - 2, 90, addMenuH() + 4);
+            List<Integer> hidden = hiddenParts();
+            if (hidden.isEmpty()) {
+                graphics.drawString(this.font, "All shown", mx0 + 8, my0 + 7, Theme.MUTED);
+            }
+            for (int i = 0; i < hidden.size(); i++) {
+                int iy = my0 + 2 + i * 18;
+                if (Ui.inRect(mouseX, mouseY, mx0, iy, 86, 18)) {
+                    graphics.fill(mx0 + 2, iy, mx0 + 84, iy + 18, 0x33FFFFFF);
+                }
+                graphics.drawString(this.font, "+ " + partLabel(hidden.get(i)), mx0 + 8, iy + 5, Theme.TEXT);
+            }
+        }
+
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
@@ -633,9 +764,44 @@ public class WaypointScreen extends Screen {
     private boolean clickCreator(double mx, double my) {
         int x = toolX();
         int y = toolY();
-        if (Ui.inRect(mx, my, x + toolW() - 12 - 34 - 40, y + 10, 74, 18)) {
-            target.showName = !target.showName;
+        if (addOpen) {
+            List<Integer> hidden = hiddenParts();
+            for (int i = 0; i < hidden.size(); i++) {
+                if (Ui.inRect(mx, my, addMenuX(), addMenuY() + 2 + i * 18, 86, 18)) {
+                    int part = hidden.get(i);
+                    WaypointModule.setPartShown(target, part, true);
+                    selPart = part;
+                    break;
+                }
+            }
+            addOpen = false;
             return true;
+        }
+        if (my < toolY() - 2) {
+            // uchwyty, X i czesci znacznika w podgladzie
+            int corner = cornerAt(mx, my);
+            if (corner >= 0) {
+                dragPart = selPart;
+                return true;
+            }
+            if (selPart != 0 && Ui.inRect(mx, my, closeX(), closeY(), CLOSE, CLOSE)) {
+                WaypointModule.setPartShown(target, selPart, false);
+                selPart = 0;
+                return true;
+            }
+            for (int i = PARTS.length - 1; i >= 0; i--) {
+                int part = PARTS[i];
+                if (!(part == WaypointModule.PART_NAME ? target.showName : WaypointModule.partShown(target, part))) {
+                    continue;
+                }
+                int[] b = bounds(part);
+                if (Ui.inRect(mx, my, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6)) {
+                    selPart = part;
+                    return true;
+                }
+            }
+            selPart = 0;
+            return false;
         }
         int lx = x + 12;
         int rx = x + toolW() / 2 + 6;
@@ -661,15 +827,21 @@ public class WaypointScreen extends Screen {
             colorPopup.open("Color", edited.color, rgb -> edited.color = 0xFF000000 | rgb);
             return true;
         }
-        if (Ui.inRect(mx, my, x + 64, y + 59, 100, 18)) {
+        if (Ui.inRect(mx, my, x + 64, y + 59, 84, 18)) {
             openIconPicker();
             return true;
         }
-        if (Ui.inRect(mx, my, x + 168, y + 59, 60, 18)) {
-            target.icon = "";
+        if (Ui.inRect(mx, my, x + 152, y + 59, 50, 18)) {
+            // reset wygladu do wbudowanego stylu (nazwa i pozycja zostaja)
+            module.styles().get(0).applyTo(target);
+            selPart = 0;
             return true;
         }
-        if (editingStyle == null && Ui.inRect(mx, my, x + 232, y + 59, 60, 18)) {
+        if (Ui.inRect(mx, my, x + ADD_X, y + 59, ADD_W, 18)) {
+            addOpen = true;
+            return true;
+        }
+        if (editingStyle == null && Ui.inRect(mx, my, x + 260, y + 59, 50, 18)) {
             openStyles();
             return true;
         }
@@ -1261,6 +1433,11 @@ public class WaypointScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         holdStart = 0;
+        if (dragPart != 0) {
+            dragPart = 0;
+            module.save();
+            return true;
+        }
         if (colorPopup.mouseReleased()) {
             module.save();
             return true;
@@ -1284,7 +1461,12 @@ public class WaypointScreen extends Screen {
         if (creator && target != null) {
             // kolko myszy nad podgladem zmienia rozmiar ikony
             if (!pickingIcon && Math.abs(mouseX - this.width / 2.0) < 160 && Math.abs(mouseY - previewY()) < 100) {
-                target.size = Math.max(25, Math.min(800, target.size - (int) Math.signum(scrollY) * 10));
+                int dir = -(int) Math.signum(scrollY) * 10;
+                if (selPart == WaypointModule.PART_NAME || selPart == WaypointModule.PART_DIST) {
+                    target.textSize = Math.max(25, Math.min(400, target.textSize + dir));
+                } else {
+                    target.size = Math.max(25, Math.min(800, target.size + dir));
+                }
                 return true;
             }
             if (!pickingIcon) {

@@ -30,6 +30,9 @@ public class Waypoint {
     /** Rozmiar ikony w procentach (100 = normalny). */
     public int size = 100;
     public boolean showName = true;
+    /** Czy rysowac ikone i odleglosc (w kreatorze mozna je usunac i dodac z powrotem). */
+    public boolean showIcon = true;
+    public boolean showDistance = true;
     /** Rozmiar napisow (nazwa, odleglosc) w procentach. */
     public int textSize = 100;
     public boolean hideNear = false;

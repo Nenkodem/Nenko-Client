@@ -42,6 +42,47 @@ public final class XaeroImport {
         return result;
     }
 
+    /**
+     * Klucz swiata w naszych waypointach dla folderu Xaero: Multiplayer_adres[_port] -> adres serwera,
+     * Singleplayer_nazwa -> sp:nazwa; inne foldery wchodza pod swoja nazwa.
+     */
+    public static String worldKey(Path world) {
+        String name = world.getFileName().toString();
+        if (name.startsWith("Multiplayer_")) {
+            String rest = name.substring("Multiplayer_".length());
+            int us = rest.lastIndexOf('_');
+            if (us > 0 && rest.substring(us + 1).matches("\\d{1,5}")) {
+                String port = rest.substring(us + 1);
+                rest = port.equals("25565") ? rest.substring(0, us) : rest.substring(0, us) + ":" + port;
+            }
+            return rest;
+        }
+        if (name.startsWith("Singleplayer_")) {
+            return "sp:" + name.substring("Singleplayer_".length());
+        }
+        return name;
+    }
+
+    /** Importuje waypointy ze wszystkich swiatow Xaero naraz, kazdy do odpowiadajacego mu serwera/zapisu. */
+    public static void importAll() {
+        var module = pl.nenko.client.module.impl.WaypointModule.get();
+        List<Path> worlds = worlds();
+        int added = 0;
+        int total = 0;
+        int used = 0;
+        for (Path world : worlds) {
+            List<Waypoint> list = read(world);
+            if (list.isEmpty()) {
+                continue;
+            }
+            used++;
+            total += list.size();
+            added += module.importWaypoints(list, worldKey(world));
+        }
+        Toasts.push(worlds.isEmpty() ? "No Xaero's Minimap waypoints found"
+                : "Imported " + added + " of " + total + " waypoints from " + used + " worlds");
+    }
+
     /** Wszystkie waypointy z folderu swiata Xaero (wszystkie wymiary i zestawy). */
     public static List<Waypoint> read(Path world) {
         List<Waypoint> result = new ArrayList<>();

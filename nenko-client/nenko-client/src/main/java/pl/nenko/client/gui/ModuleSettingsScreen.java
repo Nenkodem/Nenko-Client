@@ -65,6 +65,7 @@ public class ModuleSettingsScreen extends Screen {
     private ChoiceSetting openChoice;
     private int choiceX;
     private int choiceY;
+    private int choiceRight;
     private float hue;
     private float sat;
     private float val;
@@ -109,9 +110,9 @@ public class ModuleSettingsScreen extends Screen {
 
     private void drawHeader(GuiGraphics graphics, String category, int row, int mouseX, int mouseY) {
         int y = rowY(row);
-        graphics.fill(panelX() + 8, y + 2, panelX() + panelW() - 8, y + ROW_H - 3, 0x22FFFFFF);
+        graphics.fill(rowLeft(row), y + 2, rowLeft(row) + rowW(row), y + ROW_H - 3, 0x22FFFFFF);
         graphics.drawString(this.font, Lang.tr("category." + category.toLowerCase(), category),
-                panelX() + 14, y + 9, Theme.ACCENT);
+                rowLeft(row) + 6, y + 9, Theme.ACCENT);
     }
 
     /** Funkcje z duza liczba ustawien (np. waypointy) dostaja wieksze okno. */
@@ -124,17 +125,65 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private int panelW() {
-        return Math.min(bigWindow() ? 460 : 384, this.width - 16);
+        return Math.min(bigWindow() ? 700 : 384, this.width - 16);
+    }
+
+    /** Duze okno ma dwie kolumny (jesli miesci sie na ekranie). */
+    private int cols() {
+        return bigWindow() && panelW() >= 560 ? 2 : 1;
+    }
+
+    /** Indeks (w rows()), od ktorego zaczyna sie druga kolumna; wolimy cieciew miejscu naglowka kategorii. */
+    private int splitAt() {
+        List<Row> rows = rows();
+        int half = (rows.size() + 1) / 2;
+        int best = half;
+        int bestDist = Integer.MAX_VALUE;
+        for (int k = 1; k < rows.size(); k++) {
+            if (rows.get(k).header() != null && Math.abs(k - half) < bestDist && Math.abs(k - half) <= 3) {
+                best = k;
+                bestDist = Math.abs(k - half);
+            }
+        }
+        return best;
+    }
+
+    private int perColRows() {
+        int n = rows().size();
+        return cols() == 1 ? n : Math.max(splitAt(), n - splitAt());
+    }
+
+    private int colOf(int row) {
+        return row == 0 || cols() == 1 ? 0 : (row - 1 >= splitAt() ? 1 : 0);
+    }
+
+    private int rowInCol(int row) {
+        return row == 0 ? 0 : (colOf(row) == 1 ? row - 1 - splitAt() : row - 1);
+    }
+
+    private int rowLeft(int row) {
+        if (row == 0 || cols() == 1) {
+            return panelX() + 8;
+        }
+        int cw = (panelW() - 16) / 2;
+        return panelX() + 8 + colOf(row) * cw + (colOf(row) == 1 ? 6 : 0);
+    }
+
+    private int rowW(int row) {
+        if (row == 0 || cols() == 1) {
+            return panelW() - 16;
+        }
+        return (panelW() - 16) / 2 - 6;
     }
 
     /** Wysokosc wszystkich wierszy ustawien. */
     private int contentH() {
-        return (1 + rows().size()) * ROW_H + GAP;
+        return ROW_H + GAP + perColRows() * ROW_H;
     }
 
-    /** Stala wysokosc okna (miesci ok. 6 wierszy); gdy ustawien jest wiecej, lista sie przewija. */
+    /** Stala wysokosc okna; gdy ustawien jest wiecej, lista sie przewija. */
     private int panelH() {
-        return Math.min(bigWindow() ? 380 : PANEL_H, this.height - 12);
+        return Math.min(bigWindow() ? 400 : PANEL_H, this.height - 12);
     }
 
     private int viewTop() {
@@ -158,11 +207,14 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private int rowY(int index) {
-        return viewTop() + index * ROW_H + (index > 0 ? GAP : 0) - scroll;
+        if (index == 0) {
+            return viewTop() - scroll;
+        }
+        return viewTop() + ROW_H + GAP + rowInCol(index) * ROW_H - scroll;
     }
 
-    private int controlRight() {
-        return panelX() + panelW() - 14;
+    private int controlRight(int row) {
+        return rowLeft(row) + rowW(row) - 8;
     }
 
     private int backX() {
@@ -193,7 +245,7 @@ public class ModuleSettingsScreen extends Screen {
 
         // wiersz 0: wlaczenie funkcji
         drawRowLabel(graphics, Lang.tr("ui.enabled"), 0);
-        drawSwitch(graphics, controlRight() - SWITCH_W, rowY(0) + 6, module.isEnabled());
+        drawSwitch(graphics, controlRight(0) - SWITCH_W, rowY(0) + 6, module.isEnabled());
 
         // linia oddzielajaca wlaczenie funkcji od ustawien
         graphics.fill(panelX() + 8, rowY(0) + ROW_H + GAP / 2, panelX() + panelW() - 8, rowY(0) + ROW_H + GAP / 2 + 1, 0x44FFFFFF);
@@ -210,10 +262,10 @@ public class ModuleSettingsScreen extends Screen {
             Setting setting = entry.setting();
             drawRowLabel(graphics, setting.getLabel(), row);
             if (setting instanceof BoolSetting bool) {
-                drawSwitch(graphics, controlRight() - SWITCH_W, rowY(row) + 6, bool.get());
+                drawSwitch(graphics, controlRight(row) - SWITCH_W, rowY(row) + 6, bool.get());
             } else if (setting instanceof ColorSetting color) {
                 // jedno pole z aktualnym kolorem: klik otwiera kolko barw
-                int cx = controlRight() - COLOR_W;
+                int cx = controlRight(row) - COLOR_W;
                 int cy = rowY(row) + 5;
                 boolean hovered = Ui.inRect(mouseX, mouseY, cx, cy, COLOR_W, COLOR_H);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
@@ -223,7 +275,7 @@ public class ModuleSettingsScreen extends Screen {
                     drawReset(graphics, cx - RESET_W - 10, rowY(row) + 5, mouseX, mouseY);
                 }
             } else if (setting instanceof NumberSetting number) {
-                int bx = controlRight() - KEY_W;
+                int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + 4;
                 boolean active = number == editing;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, "", Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || active);
@@ -235,7 +287,7 @@ public class ModuleSettingsScreen extends Screen {
                 graphics.drawString(this.font, shown, bx + (KEY_W - this.font.width(shown)) / 2, by + (KEY_H - 8) / 2,
                         color);
             } else if (setting instanceof ChoiceSetting choice) {
-                int bx = controlRight() - KEY_W;
+                int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + 4;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
                         Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || choice == openChoice);
@@ -245,12 +297,12 @@ public class ModuleSettingsScreen extends Screen {
                 graphics.fill(ax + 1, ay + 1, ax + 6, ay + 2, Theme.MUTED);
                 graphics.fill(ax + 2, ay + 2, ax + 5, ay + 3, Theme.MUTED);
             } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
-                int bx = controlRight() - KEY_W;
+                int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + 4;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, action.getButtonLabel(),
                         Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H));
             } else if (setting instanceof KeySetting key) {
-                int bx = controlRight() - KEY_W;
+                int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + 4;
                 boolean hovered = Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H);
                 String label = key == listening ? Lang.tr("ui.presskey") : key.getKeyName();
@@ -290,7 +342,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private int choiceListX() {
-        return controlRight() - choiceListW();
+        return choiceRight - choiceListW();
     }
 
     private int choiceListH() {
@@ -548,8 +600,8 @@ public class ModuleSettingsScreen extends Screen {
 
     private void drawRowLabel(GuiGraphics graphics, String label, int row) {
         int y = rowY(row);
-        graphics.fill(panelX() + 8, y + ROW_H - 2, panelX() + panelW() - 8, y + ROW_H - 1, 0x22FFFFFF);
-        graphics.drawString(this.font, label, panelX() + 14, y + 9, Theme.TEXT);
+        graphics.fill(rowLeft(row), y + ROW_H - 2, rowLeft(row) + rowW(row), y + ROW_H - 1, 0x22FFFFFF);
+        graphics.drawString(this.font, label, rowLeft(row) + 6, y + 9, Theme.TEXT);
     }
 
     private void drawSwitch(GuiGraphics graphics, int x, int y, boolean on) {
@@ -610,7 +662,7 @@ public class ModuleSettingsScreen extends Screen {
             }
 
             // wiersz 0: wlaczenie funkcji (caly wiersz jest klikalny)
-            if (Ui.inRect(mx, my, panelX() + 8, rowY(0), panelW() - 16, ROW_H)) {
+            if (Ui.inRect(mx, my, rowLeft(0), rowY(0), rowW(0), ROW_H)) {
                 module.toggle();
                 NenkoConfig.save(NenkoClient.MODULES);
                 return true;
@@ -625,48 +677,49 @@ public class ModuleSettingsScreen extends Screen {
                 }
                 Setting setting = entry.setting();
                 if (setting instanceof BoolSetting bool) {
-                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                    if (Ui.inRect(mx, my, rowLeft(i + 1), y, rowW(i + 1), ROW_H)) {
                         bool.toggle();
                         NenkoConfig.save(NenkoClient.MODULES);
                         return true;
                     }
                 } else if (setting instanceof ColorSetting color) {
                     if (!color.isDefault()
-                            && Ui.inRect(mx, my, controlRight() - COLOR_W - RESET_W - 10, y + 5, RESET_W, RESET_H)) {
+                            && Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - RESET_W - 10, y + 5, RESET_W, RESET_H)) {
                         color.reset();
                         NenkoConfig.save(NenkoClient.MODULES);
                         return true;
                     }
-                    if (Ui.inRect(mx, my, controlRight() - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
                         return true;
                     }
                 } else if (setting instanceof NumberSetting number) {
                     if (!number.isDefault()
-                            && Ui.inRect(mx, my, controlRight() - KEY_W - RESET_W - 6, y + 4, RESET_W, RESET_H)) {
+                            && Ui.inRect(mx, my, controlRight(i + 1) - KEY_W - RESET_W - 6, y + 4, RESET_W, RESET_H)) {
                         number.reset();
                         NenkoConfig.save(NenkoClient.MODULES);
                         return true;
                     }
-                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                    if (Ui.inRect(mx, my, rowLeft(i + 1), y, rowW(i + 1), ROW_H)) {
                         editing = number;
                         buffer = "";
                         return true;
                     }
                 } else if (setting instanceof ChoiceSetting choice) {
-                    if (Ui.inRect(mx, my, panelX() + 8, y, panelW() - 16, ROW_H)) {
+                    if (Ui.inRect(mx, my, rowLeft(i + 1), y, rowW(i + 1), ROW_H)) {
                         openChoice = choice;
-                        choiceX = controlRight() - KEY_W;
+                        choiceX = controlRight(i + 1) - KEY_W;
+                        choiceRight = controlRight(i + 1);
                         choiceY = y + 4;
                         return true;
                     }
                 } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
-                    if (Ui.inRect(mx, my, controlRight() - KEY_W, y + 4, KEY_W, KEY_H)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + 4, KEY_W, KEY_H)) {
                         action.run();
                         return true;
                     }
                 } else if (setting instanceof KeySetting key) {
-                    if (Ui.inRect(mx, my, controlRight() - KEY_W, y + 4, KEY_W, KEY_H)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + 4, KEY_W, KEY_H)) {
                         listening = key;
                         return true;
                     }
