@@ -71,7 +71,7 @@ public class WaypointModule extends Module {
         instance = this;
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
-        Setting importer = addSetting(new pl.nenko.client.module.ActionSetting("import", "Import waypoints", "Import all",
+        Setting importer = addSetting(new pl.nenko.client.module.ActionSetting("import", "Import waypoints", "Import",
                 () -> pl.nenko.client.XaeroImport.importAll()));
         importer.setCategory("Import");
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
