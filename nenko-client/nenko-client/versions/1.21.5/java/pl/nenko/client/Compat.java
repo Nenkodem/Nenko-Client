@@ -115,6 +115,6 @@ public final class Compat {
 
     /** Zrzut glownego bufora klatki (do FaceTime); out dostaje obraz, ktory musi sam zamknac. */
     public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
-        out.accept(net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget()));
+        net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget(), out);
     }
 }
