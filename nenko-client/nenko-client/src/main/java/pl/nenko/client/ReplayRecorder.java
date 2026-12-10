@@ -95,7 +95,7 @@ public final class ReplayRecorder {
                 address = connection.getLoggableAddress(false);
                 resetRecording();
                 mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
-                Toasts.push(mark != null ? "Replay recording started" : "Replay is ready (press the record key to start)");
+                Toasts.push(mark != null ? "Replay recording started" : "Replay is ready (start recording from the pause menu)");
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie mozna zaczac nagrywania", e);
                 active = null;

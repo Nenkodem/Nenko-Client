@@ -70,6 +70,9 @@ public class WaypointModule extends Module {
         instance = this;
         addSetting(new KeySetting("key", "Waypoint menu key", () -> NenkoClient.WAYPOINT_KEY));
         addSetting(new KeySetting("addkey", "Add waypoint key", () -> NenkoClient.WAYPOINT_ADD_KEY));
+        Setting importer = addSetting(new pl.nenko.client.module.ActionSetting("import", "Import waypoints", "Import...",
+                () -> mc.setScreen(new pl.nenko.client.gui.WaypointImportScreen(mc.screen))));
+        importer.setCategory("Import");
         deathWaypoints = addSetting(new BoolSetting("death", "Death waypoints", true));
         deathWaypoints.setCategory("Death");
         highlight = addSetting(new BoolSetting("highlight", "Highlight blocks", true));
@@ -249,6 +252,43 @@ public class WaypointModule extends Module {
         Waypoint waypoint = new Waypoint();
         defaultStyle.applyTo(waypoint);
         return waypoint;
+    }
+
+    /**
+     * Dodaje zaimportowane waypointy do aktualnego swiata (pomija te, ktore juz sa: ta sama nazwa, wymiar i pozycja).
+     * Zwraca liczbe dodanych.
+     */
+    public int importWaypoints(List<Waypoint> imported) {
+        String key = worldKey();
+        int added = 0;
+        for (Waypoint in : imported) {
+            boolean exists = false;
+            for (Waypoint w : all) {
+                if (key.equals(w.world) && w.dimension.equals(in.dimension) && w.x == in.x && w.y == in.y
+                        && w.z == in.z && w.name.equals(in.name)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (exists) {
+                continue;
+            }
+            Waypoint waypoint = newWaypoint();
+            waypoint.world = key;
+            waypoint.dimension = in.dimension;
+            waypoint.name = in.name;
+            waypoint.x = in.x;
+            waypoint.y = in.y;
+            waypoint.z = in.z;
+            waypoint.color = in.color;
+            waypoint.visible = in.visible;
+            all.add(waypoint);
+            added++;
+        }
+        if (added > 0) {
+            save();
+        }
+        return added;
     }
 
     /** Dodaje waypoint w miejscu gracza (albo w 0,64,0, gdy nie ma gracza) i zwraca go. */
