@@ -22,6 +22,7 @@ import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.NumberSetting;
+import pl.nenko.client.module.Setting;
 import pl.nenko.client.module.Waypoint;
 import pl.nenko.client.module.WaypointStyle;
 
