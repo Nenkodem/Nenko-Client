@@ -112,4 +112,9 @@ public final class Compat {
     public static void nextStratum(net.minecraft.client.gui.GuiGraphics graphics) {
         // 1.21.5: brak warstw GUI, kolejnosc rysowania zalezy od kolejnosci wywolan
     }
+
+    /** Zrzut glownego bufora klatki (do FaceTime); out dostaje obraz, ktory musi sam zamknac. */
+    public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
+        out.accept(net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget()));
+    }
 }
