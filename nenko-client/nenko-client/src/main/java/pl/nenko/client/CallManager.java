@@ -39,7 +39,7 @@ public final class CallManager {
     private static final AudioFormat FORMAT = new AudioFormat(16000f, 16, 1, true, false);
     private static final int FRAME_BYTES = 640; // 20 ms
     private static final long RING_TIMEOUT_MS = 30_000;
-    private static final long VIDEO_EVERY_MS = 170;
+    private static final long VIDEO_EVERY_MS = 83;
     private static final int VIDEO_W = 384;
     private static final Identifier REMOTE_ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/remote");
 
