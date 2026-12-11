@@ -69,8 +69,6 @@ public class NenkoClient implements ClientModInitializer {
         FRIENDS_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.friends", GLFW.GLFW_KEY_J));
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
-                (message, overlay) -> !pl.nenko.client.CallManager.chatMarker(message.getString()));
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(

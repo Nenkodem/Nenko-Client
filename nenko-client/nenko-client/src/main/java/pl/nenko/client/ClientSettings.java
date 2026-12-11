@@ -78,7 +78,7 @@ public final class ClientSettings {
             return "System default microphone";
         }
         if (MIC_SVC.equals(choice)) {
-            return "Simple Voice Chat (via server)";
+            return "Simple Voice Chat microphone";
         }
         return choice;
     }
