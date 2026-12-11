@@ -19,6 +19,9 @@ jobs:
       - name: List classes
         run: |
           unzip -l svc.jar | grep -i "group\|/net/\|api/" | awk '{print $4}' | head -150
-      - name: Group packets
+      - name: Commands and packets
         run: |
-          for c in $(unzip -l svc.jar | awk '{print $4}' | grep -E "net/(Create|Join|Leave|Joined|Group)|client/ClientGroupManager|group/ClientGroup" | sed 's/\.class$//' | tr / .); do javap -p -cp svc.jar "$c" | head -40; done
+          unzip -l svc.jar | awk '{print $4}' | grep "voicechat/command/" 
+          for c in de.maxhenkel.voicechat.net.CreateGroupPacket de.maxhenkel.voicechat.net.JoinGroupPacket de.maxhenkel.voicechat.net.ClientServerNetManager de.maxhenkel.voicechat.net.NetManager de.maxhenkel.voicechat.voice.client.ClientGroupManager de.maxhenkel.voicechat.voice.client.ClientManager; do echo "=== $c"; javap -p -cp svc.jar "$c" 2>&1 | head -40; done
+          echo "=== command strings"
+          for f in $(unzip -l svc.jar | awk '{print $4}' | grep "voicechat/command/.*Commands.*class" | sed 's/\.class$//'); do javap -p -c -constants -cp svc.jar "$(echo $f | tr / .)" | grep -E "String |ldc" | head -60; done
