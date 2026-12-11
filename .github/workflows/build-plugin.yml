@@ -1,0 +1,31 @@
+name: Build NenkoCalls plugin
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'server-plugin/**'
+      - '.github/workflows/build-plugin.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - name: Build
+        run: gradle -p server-plugin jar --no-daemon
+      - name: API check (events)
+        run: |
+          J=$(find ~/.gradle -name 'voicechat-api-*.jar' | head -1); echo "$J"
+          javap -cp "$J" de.maxhenkel.voicechat.api.events.MicrophonePacketEvent de.maxhenkel.voicechat.api.events.Event de.maxhenkel.voicechat.api.audiochannel.AudioChannel de.maxhenkel.voicechat.api.VoicechatServerApi | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NenkoCalls
+          path: server-plugin/build/libs/NenkoCalls.jar
