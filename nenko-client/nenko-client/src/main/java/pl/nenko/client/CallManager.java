@@ -739,7 +739,7 @@ public final class CallManager {
                 }
                 read += n;
             }
-            if (read < FRAME_BYTES || muted || state != State.ACTIVE) {
+            if (read < FRAME_BYTES || muted || state != State.ACTIVE || SvcLink.micOff()) {
                 continue;
             }
             long sum = 0;
