@@ -1,0 +1,24 @@
+name: Inspect SVC
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download Simple Voice Chat (Fabric)
+        run: |
+          curl -s 'https://api.modrinth.com/v2/project/simple-voice-chat/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D' -o v.json
+          URL=$(python3 -c "import json;d=json.load(open('v.json'));print(d[0]['files'][0]['url'])")
+          echo "$URL"; curl -sL "$URL" -o svc.jar; ls -la svc.jar
+      - name: List classes
+        run: |
+          unzip -l svc.jar | grep -i "group\|/net/\|api/" | awk '{print $4}' | head -150
+      - name: More
+        run: |
+          for c in de.maxhenkel.voicechat.voice.client.ClientPlayerStateManager de.maxhenkel.voicechat.voice.common.ClientGroup de.maxhenkel.voicechat.net.LeaveGroupPacket 'de.maxhenkel.voicechat.api.Group$Type' de.maxhenkel.voicechat.net.AddGroupPacket de.maxhenkel.voicechat.voice.client.ClientVoicechat de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection de.maxhenkel.voicechat.voice.common.PlayerState; do echo "=== $c"; javap -p -cp svc.jar "$c" 2>&1 | head -45; done
