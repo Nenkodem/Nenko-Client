@@ -32,6 +32,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping REPLAY_CONTROLS_KEY;
     public static KeyMapping CALL_ANSWER_KEY;
     public static KeyMapping CALL_END_KEY;
+    public static KeyMapping FRIENDS_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -65,6 +66,8 @@ public class NenkoClient implements ClientModInitializer {
                 Compat.keyMapping("key.nenkoclient.call_answer", GLFW.GLFW_KEY_V));
         CALL_END_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.call_end", GLFW.GLFW_KEY_B));
+        FRIENDS_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.friends", GLFW.GLFW_KEY_J));
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -96,6 +99,11 @@ public class NenkoClient implements ClientModInitializer {
             }
             while (OPEN_GUI_KEY.consumeClick()) {
                 client.setScreen(new ClickGuiScreen());
+            }
+            while (FRIENDS_KEY.consumeClick()) {
+                if (client.screen == null && client.player != null) {
+                    client.setScreen(new pl.nenko.client.gui.FriendsScreen());
+                }
             }
             while (CALL_ANSWER_KEY.consumeClick()) {
                 pl.nenko.client.CallManager.accept();

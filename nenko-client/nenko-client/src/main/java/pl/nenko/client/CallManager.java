@@ -695,7 +695,7 @@ public final class CallManager {
     private static void micLoop() {
         TargetDataLine line = null;
         try {
-            line = (TargetDataLine) AudioSystem.getLine(new DataLine.Info(TargetDataLine.class, FORMAT));
+            line = ClientSettings.openMic();
             line.open(FORMAT, FRAME_BYTES * 8);
             line.start();
         } catch (Exception e) {

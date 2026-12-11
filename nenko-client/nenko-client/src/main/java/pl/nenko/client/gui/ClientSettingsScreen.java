@@ -23,7 +23,7 @@ import pl.nenko.client.Theme;
  */
 public class ClientSettingsScreen extends Screen {
     private static final int PANEL_W = 364;
-    private static final int PANEL_H = 204;
+    private static final int PANEL_H = 240;
     private static final int ROW_H = 26;
     private static final int BTN_W = 130;
     private static final int BTN_H = 18;
@@ -37,7 +37,10 @@ public class ClientSettingsScreen extends Screen {
             "Italiano", "中文", "हिन्दी", "العربية", "বাংলা", "Português", "Bahasa Indonesia", "日本語", "Türkçe",
             "Українська", "Română"};
 
-    private boolean listening;
+    private static final int MIC_W = 200;
+
+    /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych. */
+    private int listening;
 
     public ClientSettingsScreen() {
         super(Component.literal("Nenko Client"));
@@ -112,20 +115,42 @@ public class ClientSettingsScreen extends Screen {
         // klawisz menu
         drawRowLabel(graphics, "Menu key", 1);
         KeyMapping key = NenkoClient.OPEN_GUI_KEY;
-        String keyLabel = listening ? Lang.tr("ui.presskey") : key.getTranslatedKeyMessage().getString();
+        String keyLabel = listening == 1 ? Lang.tr("ui.presskey") : key.getTranslatedKeyMessage().getString();
         Ui.button(graphics, bx, rowY(1) + 4, BTN_W, BTN_H, keyLabel,
-                listening || Ui.inRect(mouseX, mouseY, bx, rowY(1) + 4, BTN_W, BTN_H));
+                listening == 1 || Ui.inRect(mouseX, mouseY, bx, rowY(1) + 4, BTN_W, BTN_H));
+
+        // klawisz menu znajomych
+        drawRowLabel(graphics, "Friends key", 2);
+        String friendsLabel = listening == 2 ? Lang.tr("ui.presskey")
+                : NenkoClient.FRIENDS_KEY.getTranslatedKeyMessage().getString();
+        Ui.button(graphics, bx, rowY(2) + 4, BTN_W, BTN_H, friendsLabel,
+                listening == 2 || Ui.inRect(mouseX, mouseY, bx, rowY(2) + 4, BTN_W, BTN_H));
 
         // animacja menu
-        drawRowLabel(graphics, "Menu animation", 2);
-        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(2) + 6, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
+        drawRowLabel(graphics, "Menu animation", 3);
+        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(3) + 6, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
+
+        // mikrofon do rozmow
+        drawRowLabel(graphics, "Call microphone", 4);
+        int mx0 = controlRight() - MIC_W;
+        Ui.button(graphics, mx0, rowY(4) + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
+                Ui.inRect(mouseX, mouseY, mx0, rowY(4) + 4, MIC_W, BTN_H));
 
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
     }
 
+    /** Przelacza mikrofon: Auto -> (Simple Voice Chat) -> urzadzenia -> Auto (prawy przycisk w druga strone). */
+    private static void cycleMic(int direction) {
+        java.util.List<String> all = ClientSettings.micChoices();
+        int index = all.indexOf(ClientSettings.micDevice);
+        index = Math.floorMod(index + direction, all.size());
+        ClientSettings.micDevice = all.get(index);
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
     private void bind(InputConstants.Key key) {
-        KeyMapping mapping = NenkoClient.OPEN_GUI_KEY;
+        KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY : NenkoClient.OPEN_GUI_KEY;
         mapping.setKey(key);
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
@@ -133,9 +158,9 @@ public class ClientSettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (listening) {
+        if (listening != 0) {
             bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
-            listening = false;
+            listening = 0;
             return true;
         }
         double mx = event.x();
@@ -153,10 +178,18 @@ public class ClientSettingsScreen extends Screen {
             return true;
         }
         if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(1) + 4, BTN_W, BTN_H)) {
-            listening = true;
+            listening = 1;
             return true;
         }
-        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(2), PANEL_W - 16, ROW_H)) {
+        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(2) + 4, BTN_W, BTN_H)) {
+            listening = 2;
+            return true;
+        }
+        if (Ui.inRect(mx, my, controlRight() - MIC_W, rowY(4) + 4, MIC_W, BTN_H)) {
+            cycleMic(event.button() == 1 ? -1 : 1);
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(3), PANEL_W - 16, ROW_H)) {
             ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
             NenkoConfig.save(NenkoClient.MODULES);
             return true;
@@ -166,13 +199,13 @@ public class ClientSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (listening) {
+        if (listening != 0) {
             int code = event.key();
             // Esc, Delete i Backspace tylko anuluja - klawisz menu nie moze zostac nieprzypisany
             if (code != GLFW.GLFW_KEY_ESCAPE && code != GLFW.GLFW_KEY_DELETE && code != GLFW.GLFW_KEY_BACKSPACE) {
                 bind(InputConstants.Type.KEYSYM.getOrCreate(code));
             }
-            listening = false;
+            listening = 0;
             return true;
         }
         return super.keyPressed(event);
