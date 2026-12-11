@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
@@ -20,6 +21,7 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -50,6 +52,17 @@ public final class CallManager {
     private static volatile boolean muted;
     private static volatile boolean remoteSelfie = true;
     private static volatile boolean peerLocal;
+    // Simple Voice Chat: 0 nic, 1 tworze grupe, 2 czekam na odpowiedz, 3 dolaczam, 4 glos idzie przez SVC
+    private static volatile boolean svcRoute;
+    private static int svcStage;
+    private static long svcDeadline;
+    private static long svcLastTry;
+    private static boolean svcJoinSent;
+    private static boolean svcPrevMuted;
+    private static String svcName;
+    private static String svcPass;
+    private static UUID svcGroup;
+    private static boolean isCaller;
     private static volatile int budgetLevel;
     private static long lastInviteAt;
     private static long lastSync;
@@ -124,6 +137,149 @@ public final class CallManager {
 
     public static void toggleMute() {
         muted = !muted;
+        if (svcRoute) {
+            SvcLink.setMuted(muted);
+        }
+    }
+
+    // ---------- Simple Voice Chat (bez wtyczki: grupa SVC zalozona przez klienta) ----------
+
+    /** Czy glos idzie teraz przez Simple Voice Chat zamiast przez nasz przekaznik. */
+    public static boolean svcRouted() {
+        return svcRoute;
+    }
+
+    private static boolean svcEligible() {
+        if (!ClientSettings.MIC_SVC.equals(ClientSettings.micDevice) || !SvcLink.ready()) {
+            return false;
+        }
+        var conn = Minecraft.getInstance().getConnection();
+        if (conn == null || peerName == null) {
+            return false;
+        }
+        for (PlayerInfo info : conn.getOnlinePlayers()) {
+            if (Compat.playerName(info).equalsIgnoreCase(peerName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void svcReset(boolean leave) {
+        if (leave && (svcStage == 1 || svcStage == 2 || svcStage == 3 || svcStage == 4)) {
+            SvcLink.leave();
+        }
+        if (svcRoute) {
+            SvcLink.setMuted(svcPrevMuted);
+        }
+        svcRoute = false;
+        svcStage = 0;
+        svcJoinSent = false;
+        svcName = null;
+        svcPass = null;
+        svcGroup = null;
+    }
+
+    /** Dzwoniacy zaklada grupe SVC (tylko gdy obaj jestescie na tym samym serwerze z SVC). */
+    private static void svcStart() {
+        if (state != State.ACTIVE || !isCaller || !svcEligible()) {
+            return;
+        }
+        svcName = "nenko-" + Long.toHexString(System.nanoTime() & 0xFFFFFFL);
+        svcPass = Long.toHexString(new java.security.SecureRandom().nextLong() & Long.MAX_VALUE);
+        if (SvcLink.create(svcName, svcPass)) {
+            svcStage = 1;
+            svcDeadline = System.currentTimeMillis() + 4000;
+        }
+    }
+
+    private static void svcTick(long now) {
+        switch (svcStage) {
+            case 1 -> {
+                if (SvcLink.currentGroup() != null) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("n", svcName);
+                    o.addProperty("p", svcPass);
+                    byte[] b = o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    sendMedia(5, b, b.length);
+                    svcGroup = SvcLink.currentGroup();
+                    svcStage = 2;
+                    svcDeadline = now + 8000;
+                } else if (now > svcDeadline) {
+                    svcReset(false);
+                }
+            }
+            case 2 -> {
+                if (now > svcDeadline) {
+                    svcReset(true);
+                }
+            }
+            case 3 -> {
+                if (now - svcLastTry < 250) {
+                    return;
+                }
+                svcLastTry = now;
+                if (!svcJoinSent) {
+                    UUID id = SvcLink.findGroup(svcName);
+                    if (id != null) {
+                        svcGroup = id;
+                        svcJoinSent = SvcLink.join(id, svcPass);
+                    }
+                }
+                if (svcGroup != null && svcGroup.equals(SvcLink.currentGroup())) {
+                    sendMedia(6, new byte[] {1}, 1);
+                    svcRouteOn();
+                } else if (now > svcDeadline) {
+                    sendMedia(6, new byte[] {0}, 1);
+                    svcReset(true);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void svcRouteOn() {
+        svcStage = 4;
+        svcPrevMuted = SvcLink.isMuted();
+        if (muted) {
+            SvcLink.setMuted(true);
+        }
+        svcRoute = true;
+        Toasts.push("Voice now goes through Simple Voice Chat");
+    }
+
+    private static void svcOffer(byte[] all) {
+        String json = new String(all, 1, all.length - 1, java.nio.charset.StandardCharsets.UTF_8);
+        Minecraft.getInstance().execute(() -> {
+            try {
+                JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+                if (state != State.ACTIVE || isCaller || svcStage != 0 || !svcEligible()) {
+                    sendMedia(6, new byte[] {0}, 1);
+                    return;
+                }
+                svcName = o.get("n").getAsString();
+                svcPass = o.get("p").getAsString();
+                svcStage = 3;
+                svcJoinSent = false;
+                svcDeadline = System.currentTimeMillis() + 6000;
+            } catch (Exception e) {
+                sendMedia(6, new byte[] {0}, 1);
+            }
+        });
+    }
+
+    private static void svcAnswer(boolean ok) {
+        Minecraft.getInstance().execute(() -> {
+            if (svcStage != 2) {
+                return;
+            }
+            if (ok) {
+                svcRouteOn();
+            } else {
+                svcReset(true);
+            }
+        });
     }
 
     public static long seconds() {
@@ -216,6 +372,9 @@ public final class CallManager {
             lastRing = now;
             ring();
         }
+        if (state == State.ACTIVE) {
+            svcTick(now);
+        }
         if (state == State.ACTIVE && video) {
             syncViewState(now);
             // F5: zwykly cykl kamery (pierwsza osoba -> tyl -> przod) skracamy do przod <-> pierwsza osoba
@@ -306,7 +465,7 @@ public final class CallManager {
         byte[] pkt = new byte[len + 1];
         pkt[0] = (byte) type;
         System.arraycopy(data, 0, pkt, 1, len);
-        if (type == 1 || type == 3 || type == 4) {
+        if (type == 1 || type == 3 || type == 4 || type == 5 || type == 6) {
             if (OUT.size() < 80) {
                 OUT.offer(pkt);
             }
@@ -387,6 +546,7 @@ public final class CallManager {
                 peerUuid = m.get("from").getAsString();
                 peerName = m.get("name").getAsString();
                 video = m.has("video") && m.get("video").getAsBoolean();
+                isCaller = false;
                 setState(State.INCOMING);
                 lastRing = 0;
                 Toasts.push(peerName + (video ? " is FaceTiming you" : " is calling you"));
@@ -451,6 +611,7 @@ public final class CallManager {
         peerUuid = uuid;
         peerName = name;
         video = withVideo;
+        isCaller = true;
         setState(State.OUTGOING);
         JsonObject o = new JsonObject();
         o.addProperty("t", "invite");
@@ -491,6 +652,8 @@ public final class CallManager {
         peerLocal = false;
         lastSelfieSent = -1;
         lastLocalSent = -1;
+        svcReset(false);
+        Minecraft.getInstance().execute(CallManager::svcStart);
         Minecraft mc = Minecraft.getInstance();
         if (video) {
             savedCamera = mc.options.getCameraType();
@@ -500,6 +663,9 @@ public final class CallManager {
     }
 
     private static void cleanup() {
+        if (svcStage != 0) {
+            Minecraft.getInstance().execute(() -> svcReset(true));
+        }
         stopAudio();
         Minecraft mc = Minecraft.getInstance();
         if (state == State.ACTIVE && video && savedCamera != null) {
@@ -518,7 +684,14 @@ public final class CallManager {
         if (all.length < 2 || state != State.ACTIVE) {
             return;
         }
-        if (all[0] == 1) {
+        if (all[0] == 5) {
+            svcOffer(all);
+        } else if (all[0] == 6) {
+            svcAnswer(all[1] != 0);
+        } else if (all[0] == 1) {
+            if (svcRoute) {
+                return; // glos przychodzi przez Simple Voice Chat
+            }
             audioInAt = System.currentTimeMillis();
             {
                 while (PLAY.size() >= 13) {
@@ -754,7 +927,7 @@ public final class CallManager {
             } else if (hang > 0) {
                 hang--;
             }
-            if (hang > 0) {
+            if (hang > 0 && !svcRoute) {
                 audioOutAt = System.currentTimeMillis();
                 sendMedia(1, enc, enc.length);
             }
