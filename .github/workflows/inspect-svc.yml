@@ -1,0 +1,24 @@
+name: Inspect SVC
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download Simple Voice Chat (Fabric)
+        run: |
+          curl -s 'https://api.modrinth.com/v2/project/simple-voice-chat/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D' -o v.json
+          URL=$(python3 -c "import json;d=json.load(open('v.json'));print(d[0]['files'][0]['url'])")
+          echo "$URL"; curl -sL "$URL" -o svc.jar; ls -la svc.jar
+      - name: List classes
+        run: |
+          unzip -l svc.jar | grep -i "group\|/net/\|api/" | awk '{print $4}' | head -150
+      - name: Group packets
+        run: |
+          for c in $(unzip -l svc.jar | awk '{print $4}' | grep -E "net/(Create|Join|Leave|Joined|Group)|client/ClientGroupManager|group/ClientGroup" | sed 's/\.class$//' | tr / .); do javap -p -cp svc.jar "$c" | head -40; done
