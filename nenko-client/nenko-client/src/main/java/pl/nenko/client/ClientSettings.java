@@ -70,13 +70,17 @@ public final class ClientSettings {
     }
 
     public static String micLabel() {
-        if (micDevice.isEmpty()) {
-            return "Auto (default)";
+        return micLabel(micDevice);
+    }
+
+    public static String micLabel(String choice) {
+        if (choice.isEmpty()) {
+            return "System default microphone";
         }
-        if (MIC_SVC.equals(micDevice)) {
-            return svcInstalled() ? "Simple Voice Chat" : "Auto (default)";
+        if (MIC_SVC.equals(choice)) {
+            return "Simple Voice Chat microphone";
         }
-        return micDevice;
+        return choice;
     }
 
     /** Nazwa mikrofonu ustawiona w Simple Voice Chat (pusta = domyslny), albo null gdy brak moda / pliku. */

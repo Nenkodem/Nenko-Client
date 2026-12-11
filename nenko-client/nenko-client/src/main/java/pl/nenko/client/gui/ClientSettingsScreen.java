@@ -41,6 +41,11 @@ public class ClientSettingsScreen extends Screen {
 
     /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych. */
     private int listening;
+    private boolean micOpen;
+    private java.util.List<String> micList = java.util.List.of();
+
+    private static final int MIC_ITEM_H = 15;
+    private static final int MIC_MAX = 10;
 
     public ClientSettingsScreen() {
         super(Component.literal("Nenko Client"));
@@ -138,15 +143,34 @@ public class ClientSettingsScreen extends Screen {
 
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
+
+        if (micOpen) {
+            int n = Math.min(MIC_MAX, micList.size());
+            int lx = micListX();
+            int ly = micListY(n);
+            int lw = MIC_W;
+            Ui.draw9(graphics, Ui.PANEL, lx, ly, lw, n * MIC_ITEM_H + 4);
+            Ui.draw9(graphics, Ui.PANEL_O, lx, ly, lw, n * MIC_ITEM_H + 4);
+            for (int i = 0; i < n; i++) {
+                String choice = micList.get(i);
+                int iy = ly + 2 + i * MIC_ITEM_H;
+                boolean hover = Ui.inRect(mouseX, mouseY, lx + 2, iy, lw - 4, MIC_ITEM_H);
+                if (hover) {
+                    graphics.fill(lx + 2, iy, lx + lw - 2, iy + MIC_ITEM_H, 0x33FFFFFF);
+                }
+                int color = choice.equals(ClientSettings.micDevice) ? Theme.ACCENT : Theme.TEXT;
+                graphics.drawString(this.font, this.font.plainSubstrByWidth(ClientSettings.micLabel(choice), lw - 14),
+                        lx + 6, iy + 4, color);
+            }
+        }
     }
 
-    /** Przelacza mikrofon: Auto -> (Simple Voice Chat) -> urzadzenia -> Auto (prawy przycisk w druga strone). */
-    private static void cycleMic(int direction) {
-        java.util.List<String> all = ClientSettings.micChoices();
-        int index = all.indexOf(ClientSettings.micDevice);
-        index = Math.floorMod(index + direction, all.size());
-        ClientSettings.micDevice = all.get(index);
-        NenkoConfig.save(NenkoClient.MODULES);
+    private int micListX() {
+        return controlRight() - MIC_W;
+    }
+
+    private int micListY(int n) {
+        return Math.max(2, rowY(4) + 4 - n * MIC_ITEM_H - 6);
     }
 
     private void bind(InputConstants.Key key) {
@@ -167,6 +191,19 @@ public class ClientSettingsScreen extends Screen {
         double my = event.y();
         int bx = controlRight() - BTN_W;
 
+        if (micOpen) {
+            int n = Math.min(MIC_MAX, micList.size());
+            if (event.button() == 0 && Ui.inRect(mx, my, micListX(), micListY(n), MIC_W, n * MIC_ITEM_H + 4)) {
+                int i = (int) ((my - micListY(n) - 2) / MIC_ITEM_H);
+                if (i >= 0 && i < n) {
+                    ClientSettings.micDevice = micList.get(i);
+                    NenkoConfig.save(NenkoClient.MODULES);
+                }
+            }
+            micOpen = false;
+            return true;
+        }
+
         if (event.button() == 0 && Ui.inRect(mx, my, backX(), backY(), BACK_W, BACK_H)) {
             NenkoConfig.save(NenkoClient.MODULES);
             Minecraft.getInstance().setScreen(new ClickGuiScreen());
@@ -185,8 +222,9 @@ public class ClientSettingsScreen extends Screen {
             listening = 2;
             return true;
         }
-        if (Ui.inRect(mx, my, controlRight() - MIC_W, rowY(4) + 4, MIC_W, BTN_H)) {
-            cycleMic(event.button() == 1 ? -1 : 1);
+        if (event.button() == 0 && Ui.inRect(mx, my, controlRight() - MIC_W, rowY(4) + 4, MIC_W, BTN_H)) {
+            micList = ClientSettings.micChoices();
+            micOpen = true;
             return true;
         }
         if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(3), PANEL_W - 16, ROW_H)) {
@@ -199,6 +237,10 @@ public class ClientSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (micOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            micOpen = false;
+            return true;
+        }
         if (listening != 0) {
             int code = event.key();
             // Esc, Delete i Backspace tylko anuluja - klawisz menu nie moze zostac nieprzypisany
