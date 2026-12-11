@@ -30,7 +30,7 @@ public final class LocalView {
     private static long everyMs = 16;
     private static final double MAX_DIST = 48.0;
 
-    private static volatile boolean enabled;
+    private static volatile boolean enabled = true;
     private static volatile boolean failed;
     private static boolean rendering;
     private static long lastRender;
@@ -85,11 +85,12 @@ public final class LocalView {
     }
 
     public static void draw(GuiGraphics g, int x, int y, int w, int h) {
-        g.blit(ID, x, x + w, y, y + h, 0f, 1f, 1f, 0f);
+        g.blit(ID, x, y, x + w, y + h, 0f, 1f, 1f, 0f);
     }
 
     public static void shutdown() {
         lastFrame = 0;
+        failed = false;
         if (target != null) {
             Minecraft mc = Minecraft.getInstance();
             mc.getTextureManager().release(ID);
