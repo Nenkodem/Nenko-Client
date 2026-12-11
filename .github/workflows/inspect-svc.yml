@@ -1,0 +1,19 @@
+name: Inspect SVC
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          curl -s 'https://api.modrinth.com/v2/project/simple-voice-chat/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D' -o v.json
+          URL=$(python3 -c "import json;d=json.load(open('v.json'));print(d[0]['files'][0]['url'])")
+          curl -sL "$URL" -o svc.jar
+          unzip -l svc.jar | awk '{print $4}' | grep -i "voice/common/.*Packet\|NetworkMessage" | head -30
+          for c in de.maxhenkel.voicechat.voice.common.MicPacket de.maxhenkel.voicechat.voice.common.NetworkMessage de.maxhenkel.voicechat.voice.common.SoundPacket; do echo "=== $c"; javap -p -cp svc.jar "$c" 2>&1 | head -30; done
