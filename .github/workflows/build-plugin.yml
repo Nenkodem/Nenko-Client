@@ -7,6 +7,9 @@ on:
       - 'server-plugin/**'
       - '.github/workflows/build-plugin.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,3 +32,11 @@ jobs:
         with:
           name: NenkoCalls
           path: server-plugin/build/libs/NenkoCalls.jar
+      - name: Commit built jar
+        run: |
+          mkdir -p plugin-dist
+          cp server-plugin/build/libs/NenkoCalls.jar plugin-dist/NenkoCalls.jar
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add plugin-dist/NenkoCalls.jar
+          git diff --cached --quiet || (git commit -m "Build NenkoCalls.jar [skip ci]" && git push)
