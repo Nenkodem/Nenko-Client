@@ -48,6 +48,11 @@ public final class CallManager {
     private static volatile String peerName = "";
     private static volatile boolean video;
     private static volatile boolean muted;
+    private static volatile boolean remoteSelfie = true;
+    private static volatile boolean peerLocal;
+    private static long lastSync;
+    private static int lastSelfieSent = -1;
+    private static int lastLocalSent = -1;
     private static volatile long stateSince;
     private static boolean minimized;
 
@@ -148,6 +153,16 @@ public final class CallManager {
         return remoteH;
     }
 
+    /** Czy rozmowca jest w trybie selfie (jego kamera przed twarza). */
+    public static boolean remoteSelfie() {
+        return remoteSelfie;
+    }
+
+    /** Lokalny render obrazu rozmowcy ma sens tylko w aktywnej rozmowie z wideo. */
+    public static boolean localViewWanted() {
+        return state == State.ACTIVE && video;
+    }
+
     public static boolean canCall() {
         return ClientSettings.onlineFeatures && socket != null && state == State.IDLE;
     }
@@ -200,6 +215,7 @@ public final class CallManager {
             ring();
         }
         if (state == State.ACTIVE && video) {
+            syncViewState(now);
             // F5: zwykly cykl kamery (pierwsza osoba -> tyl -> przod) skracamy do przod <-> pierwsza osoba
             if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -208,6 +224,24 @@ public final class CallManager {
     }
 
     private static long lastRing;
+
+    /** Mala wiadomosc stanu do rozmowcy: czy jestem w selfie (3) i czy rysuje go lokalnie, wiec wideo niepotrzebne (4). */
+    private static void syncViewState(long now) {
+        int selfie = selfie() ? 1 : 0;
+        int local = LocalView.hasFrame() ? 1 : 0;
+        boolean periodic = now - lastSync > 2000;
+        if (selfie != lastSelfieSent || periodic) {
+            lastSelfieSent = selfie;
+            sendMedia(3, new byte[] {(byte) selfie}, 1);
+        }
+        if (local != lastLocalSent || periodic) {
+            lastLocalSent = local;
+            sendMedia(4, new byte[] {(byte) local}, 1);
+        }
+        if (periodic) {
+            lastSync = now;
+        }
+    }
 
     private static void closeSocket() {
         WebSocket ws = socket;
@@ -270,7 +304,7 @@ public final class CallManager {
         byte[] pkt = new byte[len + 1];
         pkt[0] = (byte) type;
         System.arraycopy(data, 0, pkt, 1, len);
-        if (type == 1) {
+        if (type == 1 || type == 3 || type == 4) {
             if (OUT.size() < 80) {
                 OUT.offer(pkt);
             }
@@ -429,6 +463,10 @@ public final class CallManager {
         setState(State.ACTIVE);
         minimized = false;
         hasRemote = false;
+        remoteSelfie = true;
+        peerLocal = false;
+        lastSelfieSent = -1;
+        lastLocalSent = -1;
         Minecraft mc = Minecraft.getInstance();
         if (video) {
             savedCamera = mc.options.getCameraType();
@@ -445,6 +483,8 @@ public final class CallManager {
         }
         savedCamera = null;
         hasRemote = false;
+        peerLocal = false;
+        LocalView.shutdown();
         setState(State.IDLE);
     }
 
@@ -468,6 +508,10 @@ public final class CallManager {
                 }
                 PLAY.offer(pcm);
             }
+        } else if (all[0] == 3) {
+            remoteSelfie = all[1] != 0;
+        } else if (all[0] == 4) {
+            peerLocal = all[1] != 0;
         } else if (all[0] == 2 && video) {
             byte[] jpg = java.util.Arrays.copyOfRange(all, 1, all.length);
             WORK.execute(() -> decodeFrame(jpg));
@@ -554,7 +598,7 @@ public final class CallManager {
 
     /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
     public static void captureHook() {
-        if (state != State.ACTIVE || !video || capturing) {
+        if (state != State.ACTIVE || !video || capturing || peerLocal) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -598,17 +642,26 @@ public final class CallManager {
                     out.setRGB(x, y, ((r / 9) << 16) | ((g / 9) << 8) | (b / 9));
                 }
             }
-            javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
-            javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
-            param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(0.8f);
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(bytes)) {
-                writer.setOutput(ios);
-                writer.write(null, new javax.imageio.IIOImage(out, null, null), param);
+            byte[] data = null;
+            for (float quality : new float[] {0.8f, 0.65f, 0.5f, 0.38f, 0.28f}) {
+                javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
+                javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
+                param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+                param.setCompressionQuality(quality);
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(bytes)) {
+                    writer.setOutput(ios);
+                    writer.write(null, new javax.imageio.IIOImage(out, null, null), param);
+                }
+                writer.dispose();
+                data = bytes.toByteArray();
+                if (data.length <= 60_000) {
+                    break;
+                }
             }
-            writer.dispose();
-            byte[] data = bytes.toByteArray();
+            if (data == null || data.length > 64_000) {
+                return; // przekaznik przyjmuje do 64 KB
+            }
             sendMedia(2, data, data.length);
         } catch (Exception ignored) {
             // pomijamy klatke

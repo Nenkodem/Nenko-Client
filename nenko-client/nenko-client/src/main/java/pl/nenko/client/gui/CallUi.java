@@ -6,7 +6,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.CallManager;
 import pl.nenko.client.Compat;
+import pl.nenko.client.LocalView;
 import pl.nenko.client.NenkoClient;
+import pl.nenko.client.Toasts;
 import pl.nenko.client.Theme;
 
 import java.nio.file.Files;
@@ -88,13 +90,13 @@ public final class CallUi {
     }
 
     private static int buttonCount() {
-        return CallManager.state() == CallManager.State.ACTIVE ? 3 : CallManager.state() == CallManager.State.INCOMING ? 2 : 1;
+        return CallManager.state() == CallManager.State.ACTIVE ? (CallManager.isVideo() && LocalView.supported() ? 4 : 3) : CallManager.state() == CallManager.State.INCOMING ? 2 : 1;
     }
 
     private static String buttonIcon(int i) {
         return switch (CallManager.state()) {
             case ACTIVE -> i == 0 ? (CallManager.isMuted() ? "micoff" : "mic") : i == 1
-                    ? (CallManager.isMinimized() ? "down" : "up") : "hangup";
+                    ? (CallManager.isMinimized() ? "down" : "up") : i == buttonCount() - 1 ? "hangup" : "cam";
             case INCOMING -> i == 0 ? "accept" : "hangup";
             default -> "hangup";
         };
@@ -110,8 +112,11 @@ public final class CallUi {
                         return;
                     }
                     CallManager.toggleMinimized();
-                } else {
+                } else if (i == buttonCount() - 1) {
                     CallManager.end();
+                } else {
+                    LocalView.toggle();
+                    Toasts.push(LocalView.enabled() ? "Local view on (same server, experimental)" : "Local view off");
                 }
             }
             case INCOMING -> {
@@ -229,7 +234,9 @@ public final class CallUi {
             g.drawString(mc.font, "Waiting for answer...", x + 8, cy + 2, Theme.MUTED);
         } else if (showVideo()) {
             int vx = x + (w - VIDEO_W) / 2;
-            if (CallManager.hasRemoteFrame()) {
+            if (LocalView.hasFrame()) {
+                LocalView.draw(g, vx, cy, VIDEO_W, VIDEO_H);
+            } else if (CallManager.hasRemoteFrame()) {
                 int tw = CallManager.remoteW();
                 int th = CallManager.remoteH();
                 g.blit(RenderPipelines.GUI_TEXTURED, CallManager.remoteId(), vx, cy, 0f, 0f, VIDEO_W, VIDEO_H, tw, th, tw, th);
