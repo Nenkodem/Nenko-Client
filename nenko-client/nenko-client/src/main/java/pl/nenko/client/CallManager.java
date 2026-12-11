@@ -40,7 +40,7 @@ public final class CallManager {
     private static final int FRAME_BYTES = 640; // 20 ms
     private static final long RING_TIMEOUT_MS = 30_000;
     private static final long VIDEO_EVERY_MS = 83;
-    private static final int VIDEO_W = 384;
+    private static final int VIDEO_W = 640;
     private static final Identifier REMOTE_ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/remote");
 
     private static volatile State state = State.IDLE;
@@ -483,10 +483,51 @@ public final class CallManager {
             int w = img.getWidth();
             int h = img.getHeight();
             int[] px = img.getRGB(0, 0, w, h, null, 0, w);
-            Minecraft.getInstance().execute(() -> uploadFrame(px, w, h));
+            // dopasowanie 1:1 do okienka rozmowy (208x117 w pikselach GUI): bez skalowania "najblizszym" na GPU
+            int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+            int tw = 208 * scale;
+            int th = 117 * scale;
+            if (w > tw && h > th) {
+                px = shrink(px, w, h, tw, th);
+                w = tw;
+                h = th;
+            }
+            int[] fpx = px;
+            int fw = w;
+            int fh = h;
+            Minecraft.getInstance().execute(() -> uploadFrame(fpx, fw, fh));
         } catch (Exception ignored) {
             // uszkodzona klatka
         }
+    }
+
+    /** Zmniejsza obraz usredniajac pokryte piksele zrodla (ostre i bez poszarpania). */
+    private static int[] shrink(int[] src, int sw, int sh, int dw, int dh) {
+        int[] out = new int[dw * dh];
+        double fx = sw / (double) dw;
+        double fy = sh / (double) dh;
+        for (int y = 0; y < dh; y++) {
+            int y0 = (int) (y * fy);
+            int y1 = Math.min(sh, Math.max(y0 + 1, (int) Math.ceil((y + 1) * fy)));
+            for (int x = 0; x < dw; x++) {
+                int x0 = (int) (x * fx);
+                int x1 = Math.min(sw, Math.max(x0 + 1, (int) Math.ceil((x + 1) * fx)));
+                int r = 0;
+                int g = 0;
+                int b = 0;
+                for (int j = y0; j < y1; j++) {
+                    for (int i = x0; i < x1; i++) {
+                        int c = src[j * sw + i];
+                        r += (c >> 16) & 0xFF;
+                        g += (c >> 8) & 0xFF;
+                        b += c & 0xFF;
+                    }
+                }
+                int n = (y1 - y0) * (x1 - x0);
+                out[y * dw + x] = ((r / n) << 16) | ((g / n) << 8) | (b / n);
+            }
+        }
+        return out;
     }
 
     private static void uploadFrame(int[] px, int w, int h) {
@@ -560,7 +601,7 @@ public final class CallManager {
             javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
             javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
             param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(0.6f);
+            param.setCompressionQuality(0.8f);
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(bytes)) {
                 writer.setOutput(ios);

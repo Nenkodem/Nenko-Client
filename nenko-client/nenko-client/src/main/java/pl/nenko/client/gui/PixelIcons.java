@@ -98,82 +98,21 @@ public final class PixelIcons {
                     "XXXXXXXX....",
                     "............"});
 
-    private static final Map<String, String[]> ICONS = new java.util.HashMap<>(BASE);
+    private static final Map<String, String[]> ICONS = BASE;
 
-    private static String[] flip(String[] rows) {
-        String[] out = new String[rows.length];
-        for (int i = 0; i < rows.length; i++) {
-            out[i] = rows[rows.length - 1 - i];
-        }
-        return out;
-    }
+    /** Gladkie ikony z atlasu textures/gui/icons.png (64 px na ikone, 4 w rzedzie). */
+    private static final net.minecraft.resources.Identifier ATLAS = net.minecraft.resources.Identifier.fromNamespaceAndPath(
+            pl.nenko.client.NenkoClient.MOD_ID, "textures/gui/icons.png");
+    private static final java.util.List<String> ATLAS_NAMES = java.util.List.of(
+            "phone", "video", "send", "mic", "slash", "trash", "up", "down", "hangup");
 
-    static {
-        String[] phone = {
-                ".XXX.......",
-                "XXXXX......",
-                "XXXXX......",
-                ".XXXX......",
-                "..XXXX.....",
-                "...XXXX....",
-                "....XXXXX..",
-                ".....XXXXXX",
-                "......XXXXX",
-                ".......XXX."};
-        ICONS.put("phone", phone);
-        ICONS.put("accept", phone);
-        ICONS.put("hangup", flip(phone));
-        ICONS.put("video", new String[]{
-                "XXXXXXXX...X",
-                "XXXXXXXX..XX",
-                "XXXXXXXX.XXX",
-                "XXXXXXXXXXXX",
-                "XXXXXXXX.XXX",
-                "XXXXXXXX..XX",
-                "XXXXXXXX...X"});
-        ICONS.put("send", new String[]{
-                "X..........",
-                "XXX........",
-                "XXXXX......",
-                "XXXXXXX....",
-                "XXXXXXXXX..",
-                "hhhhhhhhhhh",
-                "XXXXXXXXX..",
-                "XXXXXXX....",
-                "XXXXX......",
-                "XXX........",
-                "X.........."});
-        String[] mic = {
-                "..XXX..",
-                "..XXX..",
-                "..XXX..",
-                "..XXX..",
-                "..XXX..",
-                "X.XXX.X",
-                "X.XXX.X",
-                ".XXXXX.",
-                "...X...",
-                "...X...",
-                ".XXXXX."};
-        ICONS.put("mic", mic);
-        String[] off = new String[mic.length];
-        for (int r = 0; r < mic.length; r++) {
-            char[] row = mic[r].toCharArray();
-            int c = Math.round(r * 6f / 10f);
-            row[c] = 'r';
-            if (c + 1 < row.length) {
-                row[c + 1] = 'r';
-            }
-            off[r] = new String(row);
-        }
-        ICONS.put("micoff", off);
-        ICONS.put("down", new String[]{
-                "X.......X",
-                ".X.....X.",
-                "..X...X..",
-                "...X.X...",
-                "....X...."});
-        ICONS.put("up", flip(ICONS.get("down")));
+    private static void atlas(GuiGraphics g, String cell, int x, int y, int size, int tint) {
+        int i = ATLAS_NAMES.indexOf(cell);
+        int s = Math.round(size * 0.78f);
+        int ox = x + (size - s) / 2;
+        int oy = y + (size - s) / 2;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ATLAS, ox, oy, (float) ((i % 4) * 64),
+                (float) ((i / 4) * 64), s, s, 64, 64, 256, 192, tint);
     }
 
     private PixelIcons() {
@@ -187,6 +126,28 @@ public final class PixelIcons {
 
     /** Rysuje ikone wysrodkowana w kwadracie (x, y, size). */
     public static void draw(GuiGraphics g, String name, int x, int y, int size, boolean active) {
+        int white = active ? 0xFFF2F2F2 : 0xFF8A8A8A;
+        switch (name) {
+            case "phone", "video", "send", "mic", "trash", "up", "down" -> {
+                atlas(g, name, x, y, size, white);
+                return;
+            }
+            case "micoff" -> {
+                atlas(g, "mic", x, y, size, active ? 0xFFB8B8B8 : 0xFF707070);
+                atlas(g, "slash", x, y, size, 0xFFE63C3C);
+                return;
+            }
+            case "accept" -> {
+                atlas(g, "phone", x, y, size, active ? 0xFF3DDC84 : 0xFF6A8A78);
+                return;
+            }
+            case "hangup" -> {
+                atlas(g, "hangup", x, y, size, active ? 0xFFE63C3C : 0xFF8A6A6A);
+                return;
+            }
+            default -> {
+            }
+        }
         String[] rows = ICONS.get(name);
         if (rows == null) {
             return;
