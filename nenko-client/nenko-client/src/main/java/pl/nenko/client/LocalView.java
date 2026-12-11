@@ -25,7 +25,9 @@ import pl.nenko.client.mixin.MinecraftTargetMixin;
 public final class LocalView {
     private static final Logger LOG = LoggerFactory.getLogger("NenkoLocalView");
     private static final Identifier ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/local");
-    private static final long EVERY_MS = 66;
+    private static final long MIN_EVERY_MS = 8;
+    private static final long MAX_EVERY_MS = 50;
+    private static long everyMs = 16;
     private static final double MAX_DIST = 48.0;
 
     private static volatile boolean enabled;
@@ -127,7 +129,7 @@ public final class LocalView {
         }
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
-        if (now - lastRender < EVERY_MS || mc.level == null || mc.player == null) {
+        if (now - lastRender < everyMs || mc.level == null || mc.player == null) {
             return;
         }
         AbstractClientPlayer p = find(mc, CallManager.peerName());
@@ -145,6 +147,7 @@ public final class LocalView {
         HitResult prevHit = mc.hitResult;
         Entity prevPick = mc.crosshairPickEntity;
         DeltaTracker dt = mc.getDeltaTracker();
+        long t0 = System.nanoTime();
         rendering = true;
         try {
             ensureTarget(mc, w, h);
@@ -169,6 +172,9 @@ public final class LocalView {
                 LOG.error("Could not restore camera after local view", t);
             }
             rendering = false;
+            // im drozszy drugi render, tym rzadziej go robimy (celujemy w ~60 klatek, ale oszczedzamy FPS)
+            long costMs = (System.nanoTime() - t0) / 1_000_000L;
+            everyMs = Math.max(MIN_EVERY_MS, Math.min(MAX_EVERY_MS, costMs * 3));
         }
     }
 }
