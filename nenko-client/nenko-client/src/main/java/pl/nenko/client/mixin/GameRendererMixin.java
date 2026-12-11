@@ -23,6 +23,7 @@ public abstract class GameRendererMixin {
         if (net.minecraft.client.Minecraft.getInstance().options.hideGui) {
             pl.nenko.client.CallManager.captureHook();
         }
+        pl.nenko.client.CallManager.pollInput();
         pl.nenko.client.LocalView.afterFrame();
     }
 

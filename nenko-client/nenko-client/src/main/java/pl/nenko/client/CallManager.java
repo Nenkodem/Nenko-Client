@@ -50,6 +50,7 @@ public final class CallManager {
     private static volatile boolean muted;
     private static volatile boolean remoteSelfie = true;
     private static volatile boolean peerLocal;
+    private static volatile boolean pttHeld;
     private static volatile int budgetLevel;
     private static long lastInviteAt;
     private static long lastSync;
@@ -120,6 +121,29 @@ public final class CallManager {
 
     public static void toggleMinimized() {
         minimized = !minimized;
+    }
+
+    /** Co klatke: czy trzymasz klawisz push-to-talk (GLFW wolno pytac tylko z glownego watku). */
+    public static void pollInput() {
+        if (!ClientSettings.pushToTalk || state != State.ACTIVE) {
+            pttHeld = false;
+            return;
+        }
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            var key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(NenkoClient.CALL_PTT_KEY);
+            long handle = Compat.windowHandle(mc.getWindow());
+            int code = key.getValue();
+            if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
+                pttHeld = org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle, code) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            } else if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM) {
+                pttHeld = org.lwjgl.glfw.GLFW.glfwGetKey(handle, code) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            } else {
+                pttHeld = false;
+            }
+        } catch (Throwable t) {
+            pttHeld = false;
+        }
     }
 
     public static void toggleMute() {
@@ -749,7 +773,9 @@ public final class CallManager {
                 enc[i / 2] = ulawEncode(s);
             }
             double rms = Math.sqrt(sum / (FRAME_BYTES / 2.0));
-            if (rms > 120) {
+            if (ClientSettings.pushToTalk) {
+                hang = pttHeld ? 6 : 0;
+            } else if (rms > 120) {
                 hang = 6;
             } else if (hang > 0) {
                 hang--;

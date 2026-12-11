@@ -52,6 +52,7 @@ public final class NenkoConfig {
         }
         ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
         ClientSettings.micDevice = props.getProperty("client.mic", "");
+        ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         Map<String, String> values = new HashMap<>();
         for (String key : props.stringPropertyNames()) {
             values.put(key, props.getProperty(key));
@@ -130,6 +131,7 @@ public final class NenkoConfig {
         props.setProperty("client.language", Lang.getOverride() == null ? "auto" : Lang.getOverride().name());
         props.setProperty("client.menuanim", String.valueOf(ClientSettings.menuAnimations));
         props.setProperty("client.mic", ClientSettings.micDevice);
+        props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
         for (Map.Entry<String, String> e : snapshot(manager).entrySet()) {
             props.setProperty(e.getKey(), e.getValue());
         }

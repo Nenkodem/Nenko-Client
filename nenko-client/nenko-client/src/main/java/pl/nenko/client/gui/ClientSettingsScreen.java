@@ -23,8 +23,8 @@ import pl.nenko.client.Theme;
  */
 public class ClientSettingsScreen extends Screen {
     private static final int PANEL_W = 364;
-    private static final int PANEL_H = 240;
-    private static final int ROW_H = 26;
+    private static final int PANEL_H = 250;
+    private static final int ROW_H = 24;
     private static final int BTN_W = 130;
     private static final int BTN_H = 18;
     private static final int SWITCH_W = 36;
@@ -39,7 +39,7 @@ public class ClientSettingsScreen extends Screen {
 
     private static final int MIC_W = 200;
 
-    /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych. */
+    /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych, 3 = klawisz push-to-talk. */
     private int listening;
     private boolean micOpen;
     private java.util.List<String> micList = java.util.List.of();
@@ -141,6 +141,15 @@ public class ClientSettingsScreen extends Screen {
         Ui.button(graphics, mx0, rowY(4) + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
                 Ui.inRect(mouseX, mouseY, mx0, rowY(4) + 4, MIC_W, BTN_H));
 
+        // push-to-talk
+        drawRowLabel(graphics, "Push to talk (calls)", 5);
+        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(5) + 5, SWITCH_W, SWITCH_H, ClientSettings.pushToTalk);
+        drawRowLabel(graphics, "Push-to-talk key", 6);
+        String pttLabel = listening == 3 ? Lang.tr("ui.presskey")
+                : NenkoClient.CALL_PTT_KEY.getTranslatedKeyMessage().getString();
+        Ui.button(graphics, bx, rowY(6) + 3, BTN_W, BTN_H, pttLabel,
+                listening == 3 || Ui.inRect(mouseX, mouseY, bx, rowY(6) + 3, BTN_W, BTN_H));
+
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
 
@@ -174,7 +183,8 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private void bind(InputConstants.Key key) {
-        KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY : NenkoClient.OPEN_GUI_KEY;
+        KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY
+                : listening == 3 ? NenkoClient.CALL_PTT_KEY : NenkoClient.OPEN_GUI_KEY;
         mapping.setKey(key);
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
@@ -225,6 +235,15 @@ public class ClientSettingsScreen extends Screen {
         if (event.button() == 0 && Ui.inRect(mx, my, controlRight() - MIC_W, rowY(4) + 4, MIC_W, BTN_H)) {
             micList = ClientSettings.micChoices();
             micOpen = true;
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(5), PANEL_W - 16, ROW_H)) {
+            ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
+            NenkoConfig.save(NenkoClient.MODULES);
+            return true;
+        }
+        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(6) + 3, BTN_W, BTN_H)) {
+            listening = 3;
             return true;
         }
         if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(3), PANEL_W - 16, ROW_H)) {

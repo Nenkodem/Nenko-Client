@@ -26,6 +26,9 @@ public final class ClientSettings {
     public static final String MIC_SVC = "@svc";
     public static String micDevice = "";
 
+    /** Push-to-talk w rozmowach: mikrofon nadaje tylko gdy trzymasz klawisz (zamiast wykrywania glosu). */
+    public static boolean pushToTalk;
+
     private static final AudioFormat MIC_FORMAT = new AudioFormat(16000f, 16, 1, true, false);
 
     private ClientSettings() {
