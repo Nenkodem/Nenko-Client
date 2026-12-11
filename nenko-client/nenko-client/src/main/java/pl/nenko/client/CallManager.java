@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
@@ -50,6 +51,8 @@ public final class CallManager {
     private static volatile boolean muted;
     private static volatile boolean remoteSelfie = true;
     private static volatile boolean peerLocal;
+    private static volatile boolean svcRoute;
+    private static boolean svcAsked;
     private static volatile int budgetLevel;
     private static long lastInviteAt;
     private static long lastSync;
@@ -124,6 +127,66 @@ public final class CallManager {
 
     public static void toggleMute() {
         muted = !muted;
+        if (svcAsked) {
+            svcCommand(muted ? "mute" : "unmute");
+        }
+    }
+
+    // ---------- Simple Voice Chat (przez wtyczke NenkoCalls na serwerze) ----------
+
+    /** Czy glos idzie teraz przez Simple Voice Chat zamiast przez nasz przekaznik. */
+    public static boolean svcRouted() {
+        return svcRoute;
+    }
+
+    private static boolean svcEligible() {
+        if (!ClientSettings.MIC_SVC.equals(ClientSettings.micDevice) || !ClientSettings.svcInstalled()) {
+            return false;
+        }
+        var conn = Minecraft.getInstance().getConnection();
+        if (conn == null || peerName == null) {
+            return false;
+        }
+        // wtyczka rejestruje komende /nenkocall - widac ja w drzewie komend serwera
+        if (conn.getCommands().getRoot().getChild("nenkocall") == null) {
+            return false;
+        }
+        for (PlayerInfo info : conn.getOnlinePlayers()) {
+            if (Compat.playerName(info).equalsIgnoreCase(peerName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void svcCommand(String sub) {
+        var conn = Minecraft.getInstance().getConnection();
+        if (conn != null) {
+            conn.sendCommand("nenkocall " + sub);
+        }
+    }
+
+    private static void svcStart() {
+        if (state == State.ACTIVE && svcEligible()) {
+            svcAsked = true;
+            svcCommand("start " + peerName);
+            if (muted) {
+                svcCommand("mute");
+            }
+        }
+    }
+
+    /** Ukryte znaczniki od wtyczki ("[nenko:route:on/off]"). Zwraca true, gdy wiadomosc ma zniknac z czatu. */
+    public static boolean chatMarker(String text) {
+        if (text == null || !text.startsWith("[nenko:route:")) {
+            return false;
+        }
+        boolean on = text.startsWith("[nenko:route:on]");
+        if (on != svcRoute && state == State.ACTIVE) {
+            Toasts.push(on ? "Voice now goes through Simple Voice Chat" : "Voice back on the Nenko relay");
+        }
+        svcRoute = on && state == State.ACTIVE;
+        return true;
     }
 
     public static long seconds() {
@@ -491,6 +554,9 @@ public final class CallManager {
         peerLocal = false;
         lastSelfieSent = -1;
         lastLocalSent = -1;
+        svcRoute = false;
+        svcAsked = false;
+        Minecraft.getInstance().execute(CallManager::svcStart);
         Minecraft mc = Minecraft.getInstance();
         if (video) {
             savedCamera = mc.options.getCameraType();
@@ -500,6 +566,11 @@ public final class CallManager {
     }
 
     private static void cleanup() {
+        if (svcAsked) {
+            Minecraft.getInstance().execute(() -> svcCommand("stop"));
+        }
+        svcAsked = false;
+        svcRoute = false;
         stopAudio();
         Minecraft mc = Minecraft.getInstance();
         if (state == State.ACTIVE && video && savedCamera != null) {
@@ -519,6 +590,9 @@ public final class CallManager {
             return;
         }
         if (all[0] == 1) {
+            if (svcRoute) {
+                return; // glos przychodzi przez Simple Voice Chat
+            }
             audioInAt = System.currentTimeMillis();
             {
                 while (PLAY.size() >= 13) {
@@ -754,7 +828,7 @@ public final class CallManager {
             } else if (hang > 0) {
                 hang--;
             }
-            if (hang > 0) {
+            if (hang > 0 && !svcRoute) {
                 audioOutAt = System.currentTimeMillis();
                 sendMedia(1, enc, enc.length);
             }
