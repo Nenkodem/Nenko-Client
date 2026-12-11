@@ -19,9 +19,6 @@ jobs:
       - name: List classes
         run: |
           unzip -l svc.jar | grep -i "group\|/net/\|api/" | awk '{print $4}' | head -150
-      - name: Commands and packets
+      - name: More
         run: |
-          unzip -l svc.jar | awk '{print $4}' | grep "voicechat/command/" 
-          for c in de.maxhenkel.voicechat.net.CreateGroupPacket de.maxhenkel.voicechat.net.JoinGroupPacket de.maxhenkel.voicechat.net.ClientServerNetManager de.maxhenkel.voicechat.net.NetManager de.maxhenkel.voicechat.voice.client.ClientGroupManager de.maxhenkel.voicechat.voice.client.ClientManager; do echo "=== $c"; javap -p -cp svc.jar "$c" 2>&1 | head -40; done
-          echo "=== command strings"
-          for f in $(unzip -l svc.jar | awk '{print $4}' | grep "voicechat/command/.*Commands.*class" | sed 's/\.class$//'); do javap -p -c -constants -cp svc.jar "$(echo $f | tr / .)" | grep -E "String |ldc" | head -60; done
+          for c in de.maxhenkel.voicechat.voice.client.ClientPlayerStateManager de.maxhenkel.voicechat.voice.common.ClientGroup de.maxhenkel.voicechat.net.LeaveGroupPacket 'de.maxhenkel.voicechat.api.Group$Type' de.maxhenkel.voicechat.net.AddGroupPacket de.maxhenkel.voicechat.voice.client.ClientVoicechat de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection de.maxhenkel.voicechat.voice.common.PlayerState; do echo "=== $c"; javap -p -cp svc.jar "$c" 2>&1 | head -45; done
