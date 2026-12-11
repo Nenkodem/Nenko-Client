@@ -37,7 +37,7 @@ public final class CallManager {
     private static final String WS = "wss://nenko-api.nenkodem.workers.dev/call/ws?token=";
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private static final AudioFormat FORMAT = new AudioFormat(16000f, 16, 1, true, false);
-    private static final int FRAME_BYTES = 640; // 20 ms
+    private static final int FRAME_BYTES = 1280; // 40 ms (mniej wiadomosci do przekaznika = mniej zuzytych punktow)
     private static final long RING_TIMEOUT_MS = 30_000;
     private static final long VIDEO_EVERY_MS = 83;
     private static final int VIDEO_W = 640;
@@ -50,6 +50,8 @@ public final class CallManager {
     private static volatile boolean muted;
     private static volatile boolean remoteSelfie = true;
     private static volatile boolean peerLocal;
+    private static volatile int budgetLevel;
+    private static long lastInviteAt;
     private static long lastSync;
     private static int lastSelfieSent = -1;
     private static int lastLocalSent = -1;
@@ -408,6 +410,22 @@ public final class CallManager {
                 Toasts.push("Friend is offline (needs Nenko Client)");
                 cleanup();
             }
+            case "budget" -> {
+                int level = m.has("level") ? m.get("level").getAsInt() : 0;
+                if (level >= 1 && budgetLevel < 1) {
+                    Toasts.push("Video is limited right now (server load). Voice still works.");
+                }
+                budgetLevel = level;
+            }
+            case "limit" -> {
+                Toasts.push("Calls are paused for today (server limit reached). Try again later.");
+                cleanup();
+            }
+            case "cooldown" -> {
+                long ms = m.has("wait") ? m.get("wait").getAsLong() : 10_000;
+                Toasts.push("Wait a moment before calling again (" + (ms / 1000 + 1) + " s)");
+                cleanup();
+            }
             case "ended" -> {
                 if (state != State.IDLE) {
                     Toasts.push("Call ended");
@@ -424,6 +442,12 @@ public final class CallManager {
             Toasts.push("Calls unavailable (Online features off or not connected)");
             return;
         }
+        long wait = 10_000 - (System.currentTimeMillis() - lastInviteAt);
+        if (wait > 0) {
+            Toasts.push("Wait a moment before calling again (" + (wait / 1000 + 1) + " s)");
+            return;
+        }
+        lastInviteAt = System.currentTimeMillis();
         peerUuid = uuid;
         peerName = name;
         video = withVideo;
@@ -497,7 +521,7 @@ public final class CallManager {
         if (all[0] == 1) {
             audioInAt = System.currentTimeMillis();
             {
-                while (PLAY.size() >= 25) {
+                while (PLAY.size() >= 13) {
                     PLAY.poll();
                 }
                 byte[] pcm = new byte[(all.length - 1) * 2];
@@ -598,7 +622,7 @@ public final class CallManager {
 
     /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
     public static void captureHook() {
-        if (state != State.ACTIVE || !video || capturing || peerLocal) {
+        if (state != State.ACTIVE || !video || capturing || peerLocal || budgetLevel >= 1) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -696,7 +720,7 @@ public final class CallManager {
         TargetDataLine line = null;
         try {
             line = ClientSettings.openMic();
-            line.open(FORMAT, FRAME_BYTES * 8);
+            line.open(FORMAT, FRAME_BYTES * 4);
             line.start();
         } catch (Exception e) {
             NenkoClient.LOGGER.warn("Nenko: brak dostepu do mikrofonu", e);
@@ -726,7 +750,7 @@ public final class CallManager {
             }
             double rms = Math.sqrt(sum / (FRAME_BYTES / 2.0));
             if (rms > 120) {
-                hang = 12;
+                hang = 6;
             } else if (hang > 0) {
                 hang--;
             }
@@ -743,7 +767,7 @@ public final class CallManager {
         SourceDataLine line;
         try {
             line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FORMAT));
-            line.open(FORMAT, FRAME_BYTES * 6);
+            line.open(FORMAT, FRAME_BYTES * 3);
             line.start();
         } catch (Exception e) {
             NenkoClient.LOGGER.warn("Nenko: brak wyjscia dzwieku", e);
@@ -753,15 +777,15 @@ public final class CallManager {
         while (audioRunning) {
             try {
                 if (!playing) {
-                    // krotki bufor (3 ramki = 60 ms), zeby siec nie robila przerw w dzwieku
-                    if (PLAY.size() >= 3) {
+                    // krotki bufor (2 ramki = 80 ms), zeby siec nie robila przerw w dzwieku
+                    if (PLAY.size() >= 2) {
                         playing = true;
                     } else {
                         Thread.sleep(5);
                         continue;
                     }
                 }
-                byte[] pcm = PLAY.poll(60, TimeUnit.MILLISECONDS);
+                byte[] pcm = PLAY.poll(100, TimeUnit.MILLISECONDS);
                 if (pcm == null) {
                     playing = false;
                     continue;

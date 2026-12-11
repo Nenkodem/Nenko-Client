@@ -82,10 +82,61 @@ async function authed(req, env) {
  * Tekst (JSON) to sygnalizacja: invite / accept / decline / end. Dane binarne (dzwiek, obraz) hub przekazuje tylko do
  * rozmowcy, z ktorym gracz jest polaczony. Dzwonic mozna tylko do znajomych.
  */
+const CALL_BUDGET = 60000;
+
 export class CallHub {
   constructor(state, env) {
     this.ctx = state;
     this.env = env;
+    this.day = 0;
+    this.msgs = 0;
+    this.invites = 0;
+    this.unsaved = 0;
+    this.level = 0;
+    this.lastInvite = new Map();
+    // budzet dzienny rozmow zapisany, zeby przezyl hibernacje obiektu
+    state.blockConcurrencyWhile(async () => {
+      const b = await state.storage.get('budget');
+      const today = Math.floor(Date.now() / 86400000);
+      this.day = today;
+      if (b && b.day === today) {
+        this.msgs = b.msgs || 0;
+        this.invites = b.invites || 0;
+      }
+      this.level = this.computeLevel();
+    });
+  }
+
+  // Cloudflare (darmowy plan): 100k zadan/dzien na konto, wiadomosci WebSocket licza sie 20:1.
+  // Rozmowom przyznajemy 60k "zadan" z tego (reszta zostaje dla znajomych i czatu).
+  computeLevel() {
+    const used = this.msgs / 20 + this.invites;
+    if (used >= CALL_BUDGET * 0.95) return 2;
+    if (used >= CALL_BUDGET * 0.8) return 1;
+    return 0;
+  }
+
+  persist() {
+    this.unsaved = 0;
+    this.ctx.storage.put('budget', { day: this.day, msgs: this.msgs, invites: this.invites }).catch(() => {});
+  }
+
+  count(extraInvite) {
+    const today = Math.floor(Date.now() / 86400000);
+    if (today !== this.day) {
+      this.day = today;
+      this.msgs = 0;
+      this.invites = 0;
+      this.unsaved = 0;
+    }
+    if (extraInvite) this.invites += 1; else this.msgs += 1;
+    if (++this.unsaved >= 500) this.persist();
+    const lvl = this.computeLevel();
+    if (lvl !== this.level) {
+      this.level = lvl;
+      this.persist();
+      for (const w of this.ctx.getWebSockets()) this.send(w, { t: 'budget', level: lvl });
+    }
   }
 
   async fetch(req) {
@@ -99,6 +150,8 @@ export class CallHub {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1], [uuid]);
     pair[1].serializeAttachment({ uuid, name, peer: null, pending: null });
+    this.count(true);
+    this.send(pair[1], { t: 'budget', level: this.level });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -140,7 +193,10 @@ export class CallHub {
   async webSocketMessage(ws, msg) {
     const me = ws.deserializeAttachment();
     if (!me) return;
+    this.count(false);
     if (typeof msg !== 'string') {
+      // przy 80% budzetu wideo wylaczone (dzwiek i male wiadomosci stanu dalej ida)
+      if (this.level >= 1 && msg.byteLength > 0 && new Uint8Array(msg)[0] === 2) return;
       if (me.peer && msg.byteLength <= 65536) {
         const o = this.find(me.peer);
         if (o) { try { o.send(msg); } catch (e) { /* ignore */ } }
@@ -151,6 +207,12 @@ export class CallHub {
     try { m = JSON.parse(msg); } catch (e) { return; }
     if (m.t === 'invite') {
       const to = String(m.to || '').toLowerCase();
+      if (this.level >= 2) return this.send(ws, { t: 'limit' });
+      const nowT = Date.now();
+      const last = this.lastInvite.get(me.uuid) || 0;
+      if (nowT - last < 10000) return this.send(ws, { t: 'cooldown', wait: 10000 - (nowT - last) });
+      if (this.lastInvite.size > 2000) this.lastInvite.clear();
+      this.lastInvite.set(me.uuid, nowT);
       if (me.peer || me.pending) return this.send(ws, { t: 'busy', to });
       const target = this.find(to);
       if (!target || !(await this.areFriends(me.uuid, to))) return this.send(ws, { t: 'unavailable', to });
@@ -373,9 +435,9 @@ export default {
       const text = String(body.text || '').trim().slice(0, 500);
       if (!text) return json({ error: 'empty' }, 400);
       if (!(await areFriends(other))) return json({ error: 'not_friends' }, 403);
-      const recent = await env.DB.prepare('SELECT COUNT(*) AS c FROM messages WHERE from_uuid = ? AND ts > ?')
-        .bind(me.uuid, now - 10000).first();
-      if (recent.c >= 10) return json({ error: 'slow_down' }, 429);
+      const lastMsg = await env.DB.prepare('SELECT MAX(ts) AS t FROM messages WHERE from_uuid = ? AND ts > ?')
+        .bind(me.uuid, now - 3000).first();
+      if (lastMsg && lastMsg.t) return json({ error: 'slow_down', wait: 3000 - (now - lastMsg.t) }, 429);
       const res = await env.DB.prepare('INSERT INTO messages (from_uuid, to_uuid, text, ts) VALUES (?, ?, ?, ?)')
         .bind(me.uuid, other, text, now).run();
       if (Math.random() < 0.02) {

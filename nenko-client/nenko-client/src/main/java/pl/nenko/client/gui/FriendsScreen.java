@@ -322,11 +322,19 @@ public class FriendsScreen extends Screen {
         });
     }
 
+    private static long lastSentAt;
+
     private void sendMessage() {
         String text = chatBox.getValue().trim();
         if (text.isEmpty() || selected == null) {
             return;
         }
+        long wait = 3000 - (System.currentTimeMillis() - lastSentAt);
+        if (wait > 0) {
+            say("Wait a moment (" + (wait / 1000 + 1) + " s)", 0xFFFF5555);
+            return; // tekst zostaje w polu
+        }
+        lastSentAt = System.currentTimeMillis();
         JsonObject body = new JsonObject();
         body.addProperty("uuid", selected);
         body.addProperty("text", text);
