@@ -16,6 +16,7 @@ jobs:
           - { mc: '1.21.10', java: '21', experimental: true }
           - { mc: '1.21.8', java: '21', experimental: true }
           - { mc: '1.21.5', java: '21', experimental: true }
+          - { mc: '1.21.4', java: '21', experimental: true }
 
     steps:
       - name: Checkout
