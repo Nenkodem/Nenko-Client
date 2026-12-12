@@ -188,18 +188,20 @@ public final class NenkoNet {
         if (friendsBaseline) {
             for (Friend f : data.friends()) {
                 if (f.online() && !prevOnline.contains(f.uuid())) {
-                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.online", "is online"));
+                    Toasts.push(f.uuid(), f.name(), Lang.tr("friends.toast.online", "is online"));
                 }
             }
             for (Friend f : data.friends()) {
                 int before = prevUnread.getOrDefault(f.uuid(), 0);
                 if (f.unread() > before && !f.uuid().equals(chatOpen)) {
-                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.message", "sent you a message"));
+                    String preview = f.lastImage() ? Lang.tr("friends.toast.image", "sent an image")
+                            : (f.last() == null || f.last().isEmpty() ? Lang.tr("friends.toast.message", "sent you a message") : f.last());
+                    Toasts.push(f.uuid(), f.name(), preview);
                 }
             }
             for (Friend f : data.incoming()) {
                 if (!prevIncoming.contains(f.uuid())) {
-                    Toasts.push(f.name() + " " + Lang.tr("friends.toast.request", "sent you a friend request"));
+                    Toasts.push(f.uuid(), f.name(), Lang.tr("friends.toast.request", "sent you a friend request"));
                 }
             }
         }

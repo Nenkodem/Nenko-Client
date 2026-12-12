@@ -104,7 +104,7 @@ public final class PixelIcons {
     private static final net.minecraft.resources.Identifier ATLAS = net.minecraft.resources.Identifier.fromNamespaceAndPath(
             pl.nenko.client.NenkoClient.MOD_ID, "textures/gui/icons.png");
     private static final java.util.List<String> ATLAS_NAMES = java.util.List.of(
-            "phone", "video", "send", "mic", "slash", "trash", "up", "down", "hangup");
+            "phone", "video", "send", "mic", "slash", "trash", "up", "down", "hangup", "speaker");
 
     private static void atlas(GuiGraphics g, String cell, int x, int y, int size, int tint) {
         int i = ATLAS_NAMES.indexOf(cell);
@@ -128,12 +128,22 @@ public final class PixelIcons {
     public static void draw(GuiGraphics g, String name, int x, int y, int size, boolean active) {
         int white = active ? 0xFFF2F2F2 : 0xFF8A8A8A;
         switch (name) {
-            case "phone", "video", "send", "mic", "trash", "up", "down" -> {
+            case "phone", "video", "send", "mic", "trash", "up", "down", "speaker" -> {
                 atlas(g, name, x, y, size, white);
                 return;
             }
             case "micoff" -> {
                 atlas(g, "mic", x, y, size, active ? 0xFFB8B8B8 : 0xFF707070);
+                atlas(g, "slash", x, y, size, 0xFFE63C3C);
+                return;
+            }
+            case "speakeroff" -> {
+                atlas(g, "speaker", x, y, size, active ? 0xFFB8B8B8 : 0xFF707070);
+                atlas(g, "slash", x, y, size, 0xFFE63C3C);
+                return;
+            }
+            case "videooff" -> {
+                atlas(g, "video", x, y, size, active ? 0xFFB8B8B8 : 0xFF707070);
                 atlas(g, "slash", x, y, size, 0xFFE63C3C);
                 return;
             }

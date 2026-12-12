@@ -33,6 +33,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping CALL_ANSWER_KEY;
     public static KeyMapping CALL_END_KEY;
     public static KeyMapping CALL_PTT_KEY;
+    public static KeyMapping CALL_SIZE_KEY;
     public static KeyMapping FRIENDS_KEY;
 
     @Override
@@ -69,6 +70,8 @@ public class NenkoClient implements ClientModInitializer {
                 Compat.keyMapping("key.nenkoclient.call_end", GLFW.GLFW_KEY_B));
         CALL_PTT_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.call_ptt", GLFW.GLFW_KEY_CAPS_LOCK));
+        CALL_SIZE_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.call_size", GLFW.GLFW_KEY_G));
         FRIENDS_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.friends", GLFW.GLFW_KEY_J));
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
@@ -108,12 +111,19 @@ public class NenkoClient implements ClientModInitializer {
                     client.setScreen(new pl.nenko.client.gui.FriendsScreen());
                 }
             }
+            while (CALL_SIZE_KEY.consumeClick()) {
+                pl.nenko.client.CallManager.toggleMinimized();
+            }
             while (CALL_ANSWER_KEY.consumeClick()) {
-                pl.nenko.client.CallManager.accept();
+                if (!pl.nenko.client.CallManager.silent()) {
+                    pl.nenko.client.CallManager.accept();
+                }
             }
             while (CALL_END_KEY.consumeClick()) {
                 if (pl.nenko.client.CallManager.state() == pl.nenko.client.CallManager.State.INCOMING) {
-                    pl.nenko.client.CallManager.decline();
+                    if (!pl.nenko.client.CallManager.silent()) {
+                        pl.nenko.client.CallManager.decline();
+                    }
                 } else {
                     pl.nenko.client.CallManager.end();
                 }

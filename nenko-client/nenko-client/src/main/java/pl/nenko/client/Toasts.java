@@ -16,10 +16,14 @@ public final class Toasts {
 
     private static final class Toast {
         final String text;
+        final String uuid;
+        final String name;
         long shownAt;
 
-        Toast(String text) {
+        Toast(String text, String uuid, String name) {
             this.text = text;
+            this.uuid = uuid;
+            this.name = name;
         }
     }
 
@@ -31,7 +35,16 @@ public final class Toasts {
     public static void push(String text) {
         synchronized (LIST) {
             if (LIST.size() < 5) {
-                LIST.add(new Toast(text));
+                LIST.add(new Toast(text, null, null));
+            }
+        }
+    }
+
+    /** Powiadomienie od gracza: glowa, potem "Nick: wiadomosc" (za dlugie konczy sie na "..."). */
+    public static void push(String uuid, String name, String text) {
+        synchronized (LIST) {
+            if (LIST.size() < 5) {
+                LIST.add(new Toast(text, uuid, name));
             }
         }
     }
@@ -47,8 +60,12 @@ public final class Toasts {
                 if (t.shownAt == 0) {
                     t.shownAt = now;
                 }
-                Component line = Component.literal(t.text);
-                int w = mc.font.width(line) + 18;
+                boolean head = t.uuid != null;
+                String full = head ? t.name + ": " + t.text : t.text;
+                int maxText = Math.min(230, graphics.guiWidth() / 2);
+                String shown = pl.nenko.client.gui.Ui.ellipsize(mc.font, full, maxText);
+                Component line = Component.literal(shown);
+                int w = mc.font.width(line) + 18 + (head ? 20 : 0);
                 long age = now - t.shownAt;
                 // wjazd z prawej na starcie
                 float in = Math.min(1f, age / (float) FADE_MS);
@@ -57,7 +74,12 @@ public final class Toasts {
                 y -= H;
                 Ui.draw9(graphics, Ui.PANEL, x, y, w, H);
                 Ui.draw9(graphics, Ui.PANEL_O, x, y, w, H);
-                graphics.drawString(mc.font, line, x + 9, y + (H - 8) / 2, Theme.TEXT);
+                int tx = x + 9;
+                if (head) {
+                    pl.nenko.client.gui.ChatImages.head(graphics, t.uuid, t.name, x + 6, y + 4, 16);
+                    tx += 20;
+                }
+                graphics.drawString(mc.font, line, tx, y + (H - 8) / 2, Theme.TEXT);
                 y -= 4;
             }
         }

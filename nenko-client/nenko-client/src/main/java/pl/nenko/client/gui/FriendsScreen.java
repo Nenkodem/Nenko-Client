@@ -380,6 +380,7 @@ public class FriendsScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
         drawTabs(graphics, mouseX, mouseY);
+        drawCallBanner(graphics, mouseX, mouseY);
 
         if (!NenkoNet.isConnected()) {
             nickBox.setX(-2000);
@@ -439,6 +440,56 @@ public class FriendsScreen extends Screen {
                 ChatImages.draw(graphics, t, x + (TH_W - tw) / 2, y + (TH_H - th) / 2, tw, th);
             }
         }
+    }
+
+    // --- przychodzace polaczenie (przy "nie przeszkadzac" widac je tylko tutaj) ---
+
+    private boolean callBannerVisible() {
+        return pl.nenko.client.CallManager.state() == pl.nenko.client.CallManager.State.INCOMING;
+    }
+
+    private int bannerW() {
+        return Math.min(280, pw() - 2 * (TAB_W + 8) - 2 * PAD - 20);
+    }
+
+    private int bannerX() {
+        return px() + pw() - PAD - bannerW();
+    }
+
+    private int bannerY() {
+        return py() + 8;
+    }
+
+    private void drawCallBanner(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!callBannerVisible()) {
+            return;
+        }
+        int x = bannerX();
+        int y = bannerY();
+        int w = bannerW();
+        Ui.draw9(graphics, Ui.TILE_O_ON, x, y, w, 26);
+        ChatImages.head(graphics, pl.nenko.client.CallManager.peerUuid(), pl.nenko.client.CallManager.peerName(), x + 5, y + 3, 20);
+        String text = pl.nenko.client.CallManager.peerName() + (pl.nenko.client.CallManager.isVideo() ? " FaceTime" : " calling");
+        graphics.drawString(this.font, Ui.ellipsize(this.font, text, w - 36 - 56), x + 30, y + 9, Theme.TEXT);
+        int ax = x + w - 54;
+        PixelIcons.button(graphics, ax, y + 4, 24, 18, "accept", Ui.inRect(mouseX, mouseY, ax, y + 4, 24, 18), true);
+        PixelIcons.button(graphics, ax + 28, y + 4, 24, 18, "hangup", Ui.inRect(mouseX, mouseY, ax + 28, y + 4, 24, 18), true);
+    }
+
+    private boolean clickCallBanner(double mx, double my) {
+        if (!callBannerVisible()) {
+            return false;
+        }
+        int ax = bannerX() + bannerW() - 54;
+        if (Ui.inRect(mx, my, ax, bannerY() + 4, 24, 18)) {
+            pl.nenko.client.CallManager.accept();
+            return true;
+        }
+        if (Ui.inRect(mx, my, ax + 28, bannerY() + 4, 24, 18)) {
+            pl.nenko.client.CallManager.decline();
+            return true;
+        }
+        return false;
     }
 
     private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -533,11 +584,7 @@ public class FriendsScreen extends Screen {
         boolean canCall = f.online() && pl.nenko.client.CallManager.canCall();
         PixelIcons.button(graphics, vcX(), y + 2, 24, 18, "phone", Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18), canCall);
         PixelIcons.button(graphics, ftX(), y + 2, 24, 18, "video", Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18), canCall);
-        boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
-        PixelIcons.button(graphics, removeX(), y + 2, 24, 18, "trash", Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) || armed, true);
-        if (armed) {
-            graphics.drawString(this.font, Lang.tr("friends.sure", "Sure?"), vcX() - 8 - this.font.width("Sure?"), y + 7, 0xFFE63C3C);
-        }
+        PixelIcons.button(graphics, removeX(), y + 2, 24, 18, "trash", Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18), true);
         String tip = Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18) ? "Voice call"
                 : Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18) ? "FaceTime"
                 : Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) ? "Remove friend" : null;
@@ -675,11 +722,7 @@ public class FriendsScreen extends Screen {
     }
 
     private String fit(String text, int maxW) {
-        String shown = text;
-        while (shown.length() > 1 && this.font.width(shown) > maxW) {
-            shown = shown.substring(0, shown.length() - 1);
-        }
-        return shown;
+        return Ui.ellipsize(this.font, text, maxW);
     }
 
     // ---------- myszka / klawisze ----------
@@ -689,6 +732,9 @@ public class FriendsScreen extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
+            if (clickCallBanner(mx, my)) {
+                return true;
+            }
             if (viewImage != null) {
                 viewImage = null;
                 return true;
@@ -749,15 +795,15 @@ public class FriendsScreen extends Screen {
             return true;
         }
         if (Ui.inRect(mx, my, removeX(), contentTop() + 2, 24, 18)) {
-            boolean armed = removeArmed != 0 && System.currentTimeMillis() - removeArmed < 3000;
-            if (armed) {
-                act("/friends/remove", f.uuid());
-                selected = null;
-                NenkoNet.setChatOpen(null);
-                removeArmed = 0;
-            } else {
-                removeArmed = System.currentTimeMillis();
-            }
+            final String removeUuid = f.uuid();
+            net.minecraft.client.Minecraft.getInstance().setScreen(new ConfirmScreen(this,
+                    Lang.tr("friends.removetitle", "Remove friend?"),
+                    Ui.ellipsize(this.font, f.name(), 200) + " " + Lang.tr("friends.removemsg", "will be removed from your friends."),
+                    Lang.tr("friends.remove", "Remove"), () -> {
+                        act("/friends/remove", removeUuid);
+                        selected = null;
+                        NenkoNet.setChatOpen(null);
+                    }));
             return true;
         }
         int sx = rightX() + rightW() - sendW();

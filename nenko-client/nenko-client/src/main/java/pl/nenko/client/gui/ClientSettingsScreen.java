@@ -23,7 +23,7 @@ import pl.nenko.client.Theme;
  */
 public class ClientSettingsScreen extends Screen {
     private static final int PANEL_W = 364;
-    private static final int PANEL_H = 250;
+    private static final int PANEL_H = 270;
     private static final int ROW_H = 24;
     private static final int BTN_W = 130;
     private static final int BTN_H = 18;
@@ -64,7 +64,52 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private int rowY(int index) {
-        return panelY() + 44 + index * ROW_H;
+        return panelY() + 74 + index * ROW_H;
+    }
+
+    // kategorie: 0 = General, 1 = Voice chat
+    private int tab;
+
+    private static final int LANG = 0;
+    private static final int MENU_KEY = 1;
+    private static final int FRIENDS_KEY_ROW = 2;
+    private static final int ANIM = 3;
+    private static final int MIC = 10;
+    private static final int PTT = 11;
+    private static final int PTT_KEY = 12;
+    private static final int DND = 13;
+    private static final int SIZE_KEY = 14;
+
+    /** Wiersze biezacej kategorii; klawisz push-to-talk pojawia sie tylko gdy push-to-talk jest wlaczony. */
+    private java.util.List<Integer> rows() {
+        java.util.List<Integer> r = new java.util.ArrayList<>();
+        if (tab == 0) {
+            r.add(LANG);
+            r.add(MENU_KEY);
+            r.add(FRIENDS_KEY_ROW);
+            r.add(ANIM);
+        } else {
+            r.add(MIC);
+            r.add(PTT);
+            if (ClientSettings.pushToTalk) {
+                r.add(PTT_KEY);
+            }
+            r.add(DND);
+            r.add(SIZE_KEY);
+        }
+        return r;
+    }
+
+    private int rowOf(int id) {
+        return rows().indexOf(id);
+    }
+
+    private int tabX(int i) {
+        return panelX() + 14 + i * 104;
+    }
+
+    private int tabY() {
+        return panelY() + 44;
     }
 
     private int backX() {
@@ -111,44 +156,62 @@ public class ClientSettingsScreen extends Screen {
         Icons.draw(graphics, "settings", px + 14, py + 12, 22, Theme.ACCENT);
         Ui.text(graphics, "Settings", px + 42, py + 13, 2.0f, Theme.TEXT);
 
-        // jezyk
-        drawRowLabel(graphics, "Language", 0);
+        for (int i = 0; i < 2; i++) {
+            boolean on = tab == i;
+            Ui.button(graphics, tabX(i), tabY(), 100, 20, i == 0 ? "General" : "Voice chat",
+                    on || Ui.inRect(mouseX, mouseY, tabX(i), tabY(), 100, 20));
+        }
         int bx = controlRight() - BTN_W;
-        Ui.button(graphics, bx, rowY(0) + 4, BTN_W, BTN_H, languageLabel(),
-                Ui.inRect(mouseX, mouseY, bx, rowY(0) + 4, BTN_W, BTN_H));
-
-        // klawisz menu
-        drawRowLabel(graphics, "Menu key", 1);
-        KeyMapping key = NenkoClient.OPEN_GUI_KEY;
-        String keyLabel = listening == 1 ? Lang.tr("ui.presskey") : key.getTranslatedKeyMessage().getString();
-        Ui.button(graphics, bx, rowY(1) + 4, BTN_W, BTN_H, keyLabel,
-                listening == 1 || Ui.inRect(mouseX, mouseY, bx, rowY(1) + 4, BTN_W, BTN_H));
-
-        // klawisz menu znajomych
-        drawRowLabel(graphics, "Friends key", 2);
-        String friendsLabel = listening == 2 ? Lang.tr("ui.presskey")
-                : NenkoClient.FRIENDS_KEY.getTranslatedKeyMessage().getString();
-        Ui.button(graphics, bx, rowY(2) + 4, BTN_W, BTN_H, friendsLabel,
-                listening == 2 || Ui.inRect(mouseX, mouseY, bx, rowY(2) + 4, BTN_W, BTN_H));
-
-        // animacja menu
-        drawRowLabel(graphics, "Menu animation", 3);
-        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(3) + 6, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
-
-        // mikrofon do rozmow
-        drawRowLabel(graphics, "Call microphone", 4);
-        int mx0 = controlRight() - MIC_W;
-        Ui.button(graphics, mx0, rowY(4) + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
-                Ui.inRect(mouseX, mouseY, mx0, rowY(4) + 4, MIC_W, BTN_H));
-
-        // push-to-talk
-        drawRowLabel(graphics, "Push to talk (calls)", 5);
-        Ui.toggle(graphics, controlRight() - SWITCH_W, rowY(5) + 5, SWITCH_W, SWITCH_H, ClientSettings.pushToTalk);
-        drawRowLabel(graphics, "Push-to-talk key", 6);
-        String pttLabel = listening == 3 ? Lang.tr("ui.presskey")
-                : NenkoClient.CALL_PTT_KEY.getTranslatedKeyMessage().getString();
-        Ui.button(graphics, bx, rowY(6) + 3, BTN_W, BTN_H, pttLabel,
-                listening == 3 || Ui.inRect(mouseX, mouseY, bx, rowY(6) + 3, BTN_W, BTN_H));
+        for (int id : rows()) {
+            int r = rowOf(id);
+            int ry = rowY(r);
+            switch (id) {
+                case LANG -> {
+                    drawRowLabel(graphics, "Language", r);
+                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, languageLabel(), Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
+                }
+                case MENU_KEY -> {
+                    drawRowLabel(graphics, "Menu key", r);
+                    String l = listening == 1 ? Lang.tr("ui.presskey") : NenkoClient.OPEN_GUI_KEY.getTranslatedKeyMessage().getString();
+                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 1 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
+                }
+                case FRIENDS_KEY_ROW -> {
+                    drawRowLabel(graphics, "Friends key", r);
+                    String l = listening == 2 ? Lang.tr("ui.presskey") : NenkoClient.FRIENDS_KEY.getTranslatedKeyMessage().getString();
+                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 2 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
+                }
+                case ANIM -> {
+                    drawRowLabel(graphics, "Menu animation", r);
+                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
+                }
+                case MIC -> {
+                    drawRowLabel(graphics, "Call microphone", r);
+                    int mx0 = controlRight() - MIC_W;
+                    Ui.button(graphics, mx0, ry + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
+                            Ui.inRect(mouseX, mouseY, mx0, ry + 4, MIC_W, BTN_H));
+                }
+                case PTT -> {
+                    drawRowLabel(graphics, "Push to talk", r);
+                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.pushToTalk);
+                }
+                case PTT_KEY -> {
+                    drawRowLabel(graphics, "Push-to-talk key", r);
+                    String l = listening == 3 ? Lang.tr("ui.presskey") : NenkoClient.CALL_PTT_KEY.getTranslatedKeyMessage().getString();
+                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 3 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
+                }
+                case DND -> {
+                    drawRowLabel(graphics, "Do not disturb (calls)", r);
+                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.dnd);
+                }
+                case SIZE_KEY -> {
+                    drawRowLabel(graphics, "Call window size key", r);
+                    String l = listening == 4 ? Lang.tr("ui.presskey") : NenkoClient.CALL_SIZE_KEY.getTranslatedKeyMessage().getString();
+                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 4 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
+                }
+                default -> {
+                }
+            }
+        }
 
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
@@ -179,12 +242,13 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private int micListY(int n) {
-        return Math.max(2, rowY(4) + 4 - n * MIC_ITEM_H - 6);
+        return Math.max(2, rowY(Math.max(0, rowOf(MIC))) + 4 - n * MIC_ITEM_H - 6);
     }
 
     private void bind(InputConstants.Key key) {
         KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY
-                : listening == 3 ? NenkoClient.CALL_PTT_KEY : NenkoClient.OPEN_GUI_KEY;
+                : listening == 3 ? NenkoClient.CALL_PTT_KEY
+                : listening == 4 ? NenkoClient.CALL_SIZE_KEY : NenkoClient.OPEN_GUI_KEY;
         mapping.setKey(key);
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
@@ -219,37 +283,79 @@ public class ClientSettingsScreen extends Screen {
             Minecraft.getInstance().setScreen(new ClickGuiScreen());
             return true;
         }
-        // jezyk: lewy przycisk = dalej, prawy = wstecz
-        if (Ui.inRect(mx, my, bx, rowY(0) + 4, BTN_W, BTN_H)) {
-            cycleLanguage(event.button() == 1 ? -1 : 1);
-            return true;
+        for (int i = 0; i < 2; i++) {
+            if (event.button() == 0 && Ui.inRect(mx, my, tabX(i), tabY(), 100, 20)) {
+                tab = i;
+                return true;
+            }
         }
-        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(1) + 4, BTN_W, BTN_H)) {
-            listening = 1;
-            return true;
-        }
-        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(2) + 4, BTN_W, BTN_H)) {
-            listening = 2;
-            return true;
-        }
-        if (event.button() == 0 && Ui.inRect(mx, my, controlRight() - MIC_W, rowY(4) + 4, MIC_W, BTN_H)) {
-            micList = ClientSettings.micChoices();
-            micOpen = true;
-            return true;
-        }
-        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(5), PANEL_W - 16, ROW_H)) {
-            ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
-            NenkoConfig.save(NenkoClient.MODULES);
-            return true;
-        }
-        if (event.button() == 0 && Ui.inRect(mx, my, bx, rowY(6) + 3, BTN_W, BTN_H)) {
-            listening = 3;
-            return true;
-        }
-        if (event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, rowY(3), PANEL_W - 16, ROW_H)) {
-            ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
-            NenkoConfig.save(NenkoClient.MODULES);
-            return true;
+        for (int id : rows()) {
+            int r = rowOf(id);
+            int ry = rowY(r);
+            boolean onButton = Ui.inRect(mx, my, bx, ry + 4, BTN_W, BTN_H);
+            boolean onRow = event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, ry, PANEL_W - 16, ROW_H);
+            switch (id) {
+                case LANG -> {
+                    if (onButton) {
+                        cycleLanguage(event.button() == 1 ? -1 : 1);
+                        return true;
+                    }
+                }
+                case MENU_KEY -> {
+                    if (event.button() == 0 && onButton) {
+                        listening = 1;
+                        return true;
+                    }
+                }
+                case FRIENDS_KEY_ROW -> {
+                    if (event.button() == 0 && onButton) {
+                        listening = 2;
+                        return true;
+                    }
+                }
+                case PTT_KEY -> {
+                    if (event.button() == 0 && onButton) {
+                        listening = 3;
+                        return true;
+                    }
+                }
+                case SIZE_KEY -> {
+                    if (event.button() == 0 && onButton) {
+                        listening = 4;
+                        return true;
+                    }
+                }
+                case MIC -> {
+                    if (event.button() == 0 && Ui.inRect(mx, my, controlRight() - MIC_W, ry + 4, MIC_W, BTN_H)) {
+                        micList = ClientSettings.micChoices();
+                        micOpen = true;
+                        return true;
+                    }
+                }
+                case PTT -> {
+                    if (onRow) {
+                        ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        return true;
+                    }
+                }
+                case DND -> {
+                    if (onRow) {
+                        ClientSettings.dnd = !ClientSettings.dnd;
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        return true;
+                    }
+                }
+                case ANIM -> {
+                    if (onRow) {
+                        ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
+                        NenkoConfig.save(NenkoClient.MODULES);
+                        return true;
+                    }
+                }
+                default -> {
+                }
+            }
         }
         return super.mouseClicked(event, doubleClick);
     }

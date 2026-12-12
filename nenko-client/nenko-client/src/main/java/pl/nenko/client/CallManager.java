@@ -51,6 +51,23 @@ public final class CallManager {
     private static volatile boolean remoteSelfie = true;
     private static volatile boolean peerLocal;
     private static volatile boolean pttHeld;
+    private static volatile boolean deafened;
+    private static volatile boolean cameraOff;
+    private static volatile boolean silent;
+    private static volatile int peerFlags;
+    private static boolean mutedBeforeDeafen;
+    private static int lastFlagsSent = -1;
+    private static boolean lastSvcMuted;
+    private static boolean lastSvcDisabled;
+    private static boolean lastOurMuted;
+    private static boolean lastOurDeaf;
+    private static long lastActive;
+    private static double lastX;
+    private static double lastY;
+    private static double lastZ;
+    private static float lastYaw;
+    private static float lastPitch;
+    private static final long IDLE_FREEZE_MS = 60_000;
     private static volatile int budgetLevel;
     private static long lastInviteAt;
     private static long lastSync;
@@ -148,6 +165,55 @@ public final class CallManager {
 
     public static void toggleMute() {
         muted = !muted;
+        if (!muted && deafened) {
+            deafened = false;
+        }
+    }
+
+    /** Wyciszenie calej rozmowy (nie slychac rozmowcy, Twoj mikrofon tez nie nadaje), jak "deafen" w SVC/Discordzie. */
+    public static void toggleDeafen() {
+        if (!deafened) {
+            mutedBeforeDeafen = muted;
+            deafened = true;
+            muted = true;
+        } else {
+            deafened = false;
+            muted = mutedBeforeDeafen;
+            PLAY.clear();
+        }
+    }
+
+    public static void toggleCamera() {
+        cameraOff = !cameraOff;
+    }
+
+    public static boolean isDeafened() {
+        return deafened;
+    }
+
+    public static boolean isCameraOff() {
+        return cameraOff;
+    }
+
+    /** Przychodzace polaczenie przy "nie przeszkadzac": bez okienka i dzwieku, widoczne tylko w menu znajomych. */
+    public static boolean silent() {
+        return silent && state == State.INCOMING;
+    }
+
+    public static String peerUuid() {
+        return peerUuid;
+    }
+
+    public static boolean peerCameraOff() {
+        return (peerFlags & 1) != 0;
+    }
+
+    public static boolean peerMuted() {
+        return (peerFlags & 2) != 0;
+    }
+
+    public static boolean peerDeafened() {
+        return (peerFlags & 4) != 0;
     }
 
     public static long seconds() {
@@ -186,7 +252,7 @@ public final class CallManager {
 
     /** Lokalny render obrazu rozmowcy ma sens tylko w aktywnej rozmowie z wideo. */
     public static boolean localViewWanted() {
-        return state == State.ACTIVE && video;
+        return state == State.ACTIVE && video && !peerCameraOff();
     }
 
     public static boolean canCall() {
@@ -236,9 +302,14 @@ public final class CallManager {
             }
             Toasts.push("Call timed out");
         }
-        if (state == State.INCOMING && now - lastRing > 2500) {
+        if (state == State.INCOMING && !silent && now - lastRing > 2500) {
             lastRing = now;
             ring();
+        }
+        if (state == State.ACTIVE) {
+            syncSvc();
+            syncFlags();
+            trackActivity(mc, now);
         }
         if (state == State.ACTIVE && video) {
             syncViewState(now);
@@ -250,6 +321,64 @@ public final class CallManager {
     }
 
     private static long lastRing;
+
+    /** Dwustronna synchronizacja wyciszenia mikrofonu i calej rozmowy z Simple Voice Chat (gdy jest wybrany jako mikrofon). */
+    private static void syncSvc() {
+        if (!SvcLink.linked()) {
+            return;
+        }
+        boolean sm = SvcLink.muted();
+        boolean sd = SvcLink.disabled();
+        if (sm != lastSvcMuted) {
+            muted = sm;
+            if (!sm) {
+                deafened = false;
+            }
+        } else if (muted != lastOurMuted) {
+            SvcLink.setMuted(muted);
+            sm = muted;
+        }
+        if (sd != lastSvcDisabled) {
+            deafened = sd;
+        } else if (deafened != lastOurDeaf) {
+            SvcLink.setDisabled(deafened);
+            sd = deafened;
+        }
+        lastSvcMuted = sm;
+        lastSvcDisabled = sd;
+        lastOurMuted = muted;
+        lastOurDeaf = deafened;
+    }
+
+    /** Wysyla rozmowcy stan (kamera / mikrofon / wyciszenie) tylko gdy sie zmieni. */
+    private static void syncFlags() {
+        int flags = (cameraOff ? 1 : 0) | (muted ? 2 : 0) | (deafened ? 4 : 0);
+        if (flags != lastFlagsSent) {
+            lastFlagsSent = flags;
+            sendMedia(5, new byte[] {(byte) flags}, 1);
+        }
+    }
+
+    /** Gdy gracz nie rusza sie ani nie obraca przez minute, przestajemy wysylac obraz (rozmowca widzi ostatnia klatke). */
+    private static void trackActivity(Minecraft mc, long now) {
+        if (mc.player == null) {
+            return;
+        }
+        double x = mc.player.getX();
+        double y = mc.player.getY();
+        double z = mc.player.getZ();
+        float yaw = mc.player.getYRot();
+        float pitch = mc.player.getXRot();
+        if (Math.abs(x - lastX) > 0.02 || Math.abs(y - lastY) > 0.02 || Math.abs(z - lastZ) > 0.02
+                || Math.abs(yaw - lastYaw) > 0.5f || Math.abs(pitch - lastPitch) > 0.5f) {
+            lastActive = now;
+        }
+        lastX = x;
+        lastY = y;
+        lastZ = z;
+        lastYaw = yaw;
+        lastPitch = pitch;
+    }
 
     /** Mala wiadomosc stanu do rozmowcy: czy jestem w selfie (3) i czy rysuje go lokalnie, wiec wideo niepotrzebne (4). */
     private static void syncViewState(long now) {
@@ -330,7 +459,7 @@ public final class CallManager {
         byte[] pkt = new byte[len + 1];
         pkt[0] = (byte) type;
         System.arraycopy(data, 0, pkt, 1, len);
-        if (type == 1 || type == 3 || type == 4) {
+        if (type == 1 || type == 3 || type == 4 || type == 5) {
             if (OUT.size() < 80) {
                 OUT.offer(pkt);
             }
@@ -411,9 +540,12 @@ public final class CallManager {
                 peerUuid = m.get("from").getAsString();
                 peerName = m.get("name").getAsString();
                 video = m.has("video") && m.get("video").getAsBoolean();
+                silent = ClientSettings.dnd;
                 setState(State.INCOMING);
                 lastRing = 0;
-                Toasts.push(peerName + (video ? " is FaceTiming you" : " is calling you"));
+                if (!silent) {
+                    Toasts.push(peerUuid, peerName, video ? "is FaceTiming you" : "is calling you");
+                }
             }
             case "accepted" -> {
                 if (state == State.OUTGOING) {
@@ -508,8 +640,23 @@ public final class CallManager {
     }
 
     private static void startActive() {
+        silent = false;
         setState(State.ACTIVE);
         minimized = false;
+        cameraOff = false;
+        deafened = false;
+        muted = false;
+        peerFlags = 0;
+        lastFlagsSent = -1;
+        lastActive = System.currentTimeMillis();
+        if (SvcLink.linked()) {
+            muted = SvcLink.muted();
+            deafened = SvcLink.disabled();
+            lastSvcMuted = muted;
+            lastSvcDisabled = deafened;
+            lastOurMuted = muted;
+            lastOurDeaf = deafened;
+        }
         hasRemote = false;
         remoteSelfie = true;
         peerLocal = false;
@@ -533,6 +680,7 @@ public final class CallManager {
         hasRemote = false;
         peerLocal = false;
         LocalView.shutdown();
+        silent = false;
         setState(State.IDLE);
     }
 
@@ -544,7 +692,7 @@ public final class CallManager {
         }
         if (all[0] == 1) {
             audioInAt = System.currentTimeMillis();
-            {
+            if (!deafened) {
                 while (PLAY.size() >= 13) {
                     PLAY.poll();
                 }
@@ -556,6 +704,8 @@ public final class CallManager {
                 }
                 PLAY.offer(pcm);
             }
+        } else if (all[0] == 5) {
+            peerFlags = all[1];
         } else if (all[0] == 3) {
             remoteSelfie = all[1] != 0;
         } else if (all[0] == 4) {
@@ -577,8 +727,8 @@ public final class CallManager {
             int[] px = img.getRGB(0, 0, w, h, null, 0, w);
             // dopasowanie 1:1 do okienka rozmowy (208x117 w pikselach GUI): bez skalowania "najblizszym" na GPU
             int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-            int tw = 208 * scale;
-            int th = 117 * scale;
+            int tw = pl.nenko.client.gui.CallUi.videoW() * scale;
+            int th = pl.nenko.client.gui.CallUi.videoH() * scale;
             if (w > tw && h > th) {
                 px = shrink(px, w, h, tw, th);
                 w = tw;
@@ -646,7 +796,8 @@ public final class CallManager {
 
     /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
     public static void captureHook() {
-        if (state != State.ACTIVE || !video || capturing || peerLocal || budgetLevel >= 1) {
+        if (state != State.ACTIVE || !video || capturing || peerLocal || budgetLevel >= 1 || cameraOff
+                || System.currentTimeMillis() - lastActive > IDLE_FREEZE_MS) {
             return;
         }
         long now = System.currentTimeMillis();

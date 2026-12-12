@@ -28,6 +28,8 @@ public final class ClientSettings {
 
     /** Push-to-talk w rozmowach: mikrofon nadaje tylko gdy trzymasz klawisz (zamiast wykrywania glosu). */
     public static boolean pushToTalk;
+    /** Nie przeszkadzac: przychodzace polaczenia nie pokazuja okienka ani dzwieku (widac je tylko w menu znajomych). */
+    public static boolean dnd;
 
     private static final AudioFormat MIC_FORMAT = new AudioFormat(16000f, 16, 1, true, false);
 

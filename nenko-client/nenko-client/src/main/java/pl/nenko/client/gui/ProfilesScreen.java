@@ -187,10 +187,9 @@ public class ProfilesScreen extends Screen {
                 Ui.button(graphics, activateX(), boxY(), BTN_W, 18, Lang.tr("profile.activate", "Activate"), hovAct);
             }
             boolean canDelete = Profiles.list().size() > 1;
-            boolean armed = deleteArmed != 0 && System.currentTimeMillis() - deleteArmed < 3000;
             if (canDelete) {
                 Ui.button(graphics, deleteX(), boxY(), BTN_W, 18,
-                        armed ? Lang.tr("profile.sure", "Sure?") : Lang.tr("profile.delete", "Delete"),
+                        Lang.tr("profile.delete", "Delete"),
                         Ui.inRect(mouseX, mouseY, deleteX(), boxY(), BTN_W, 18));
             } else {
                 Ui.draw9(graphics, Ui.BTN, deleteX(), boxY(), BTN_W, 18);
@@ -300,13 +299,15 @@ public class ProfilesScreen extends Screen {
                     return true;
                 }
                 if (Profiles.list().size() > 1 && Ui.inRect(mx, my, deleteX(), boxY(), BTN_W, 18)) {
-                    boolean armed = deleteArmed != 0 && System.currentTimeMillis() - deleteArmed < 3000;
-                    if (armed) {
-                        Profiles.delete(sel);
-                        select(Profiles.active());
-                    } else {
-                        deleteArmed = System.currentTimeMillis();
-                    }
+                    final String delName = sel.name;
+                    final var delSel = sel;
+                    net.minecraft.client.Minecraft.getInstance().setScreen(new ConfirmScreen(this,
+                            Lang.tr("profile.deletetitle", "Delete profile?"),
+                            Ui.ellipsize(this.font, delName, 200) + " " + Lang.tr("profile.deletemsg", "will be deleted."),
+                            Lang.tr("profile.delete", "Delete"), () -> {
+                                Profiles.delete(delSel);
+                                select(Profiles.active());
+                            }));
                     return true;
                 }
                 // przelaczniki funkcji

@@ -7,29 +7,38 @@ import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.CallManager;
 import pl.nenko.client.Compat;
 import pl.nenko.client.LocalView;
-import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Theme;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Okienko rozmowy na gorze ekranu: dzwoni / przychodzace (Accept, Decline), w trakcie (nick, czas, wyciszenie,
- * minimalizacja, zakonczenie) i podglad obrazu z FaceTime. Okienko mozna chwycic za gorny pasek i przesunac, gdy kursor
- * jest wolny (czat, ekwipunek, menu). Dziala przez odpytywanie myszki, wiec nie zalezy od wersji Minecrafta.
+ * Okno rozmowy. Rozmowa zaczyna sie w duzym oknie (FaceTime: obraz rozmowcy, glosowa: duza karta z glowa),
+ * klikniecie malego okna powiększa je, a przycisk (albo klawisz) zmniejsza. Male okno mozna przesuwac.
+ * Ikony pojawiaja sie po najechaniu kursorem; wyciszenie mikrofonu / rozmowy widac zawsze. Mowiacy rozmowca ma
+ * zielony pierscien. Obsluga myszki przez GLFW, wiec nie zalezy od wersji Minecrafta.
  */
 public final class CallUi {
-    private static final int BAR = 16;
-    private static final int BTN_H = 18;
-    private static final int VIDEO_W = 208;
-    private static final int VIDEO_H = 117;
+    private static final int BG = 0xFF101714;
+    private static final int GREEN = 0xFF3DDC84;
+    private static final int SMALL_VW = 208;
+    private static final int SMALL_VH = 117;
+    private static final int CARD_W = 100;
+    private static final int CARD_H = 86;
+
+    private enum Mode { CARD, SMALL_VIDEO, BIG_VIDEO, BIG_VOICE }
 
     private static int posX = Integer.MIN_VALUE;
     private static int posY = 6;
     private static boolean loaded;
     private static boolean dragging;
+    private static boolean dragMoved;
     private static int dragDX;
     private static int dragDY;
+    private static double downX;
+    private static double downY;
     private static boolean mouseWas;
 
     private CallUi() {
@@ -58,95 +67,160 @@ public final class CallUi {
         }
     }
 
-    private static int width() {
-        return CallManager.state() == CallManager.State.ACTIVE && CallManager.isVideo() && !CallManager.isMinimized()
-                ? VIDEO_W : 190;
+    // ---------- uklad ----------
+
+    private static boolean visible() {
+        CallManager.State s = CallManager.state();
+        return s != CallManager.State.IDLE && !CallManager.silent();
     }
 
-    private static boolean showVideo() {
-        return CallManager.state() == CallManager.State.ACTIVE && CallManager.isVideo() && !CallManager.isMinimized();
+    private static boolean wantBig(Minecraft mc) {
+        return !CallManager.isMinimized() && !(mc.screen instanceof FriendsScreen);
     }
 
-    private static int height() {
-        int h = BAR + 6 + BTN_H + 6;
-        if (CallManager.state() == CallManager.State.ACTIVE) {
-            h += 0;
+    private static Mode mode(Minecraft mc) {
+        if (CallManager.state() != CallManager.State.ACTIVE) {
+            return Mode.CARD;
+        }
+        boolean big = wantBig(mc);
+        if (CallManager.isVideo()) {
+            return big ? Mode.BIG_VIDEO : Mode.SMALL_VIDEO;
+        }
+        return big ? Mode.BIG_VOICE : Mode.CARD;
+    }
+
+    private static int bigVideoW(int gw, int gh) {
+        return Math.max(160, Math.min((int) (gw * 0.75), (int) (gh * 0.75 * 16 / 9)));
+    }
+
+    /** Szerokosc obrazu rozmowcy w pikselach GUI (do skalowania odbieranych klatek). */
+    public static int videoW() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mode(mc) == Mode.BIG_VIDEO) {
+            return bigVideoW(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        }
+        return SMALL_VW;
+    }
+
+    public static int videoH() {
+        return videoW() * 9 / 16;
+    }
+
+    private static int[] rect(Minecraft mc, int gw, int gh) {
+        if (!loaded) {
+            load();
+        }
+        Mode m = mode(mc);
+        int w;
+        int h;
+        switch (m) {
+            case BIG_VIDEO -> {
+                w = bigVideoW(gw, gh);
+                h = w * 9 / 16;
+            }
+            case BIG_VOICE -> {
+                w = Math.min(300, gw - 20);
+                h = 170;
+            }
+            case SMALL_VIDEO -> {
+                w = SMALL_VW;
+                h = SMALL_VH;
+            }
+            default -> {
+                w = CARD_W;
+                h = CARD_H;
+            }
+        }
+        int x;
+        int y;
+        if (m == Mode.BIG_VIDEO || m == Mode.BIG_VOICE) {
+            x = (gw - w) / 2;
+            y = (gh - h) / 2;
         } else {
-            h += 12;
+            x = posX == Integer.MIN_VALUE ? (gw - w) / 2 : Math.max(0, Math.min(gw - w, posX));
+            y = Math.max(0, Math.min(gh - h, posY));
         }
-        return showVideo() ? h + VIDEO_H : h;
+        return new int[] {x, y, w, h};
     }
 
-    private static int x(int guiW) {
-        if (posX == Integer.MIN_VALUE) {
-            return (guiW - width()) / 2;
+    // ---------- przyciski ----------
+
+    private static List<String> buttons() {
+        List<String> b = new ArrayList<>();
+        switch (CallManager.state()) {
+            case ACTIVE -> {
+                b.add("mic");
+                b.add("deaf");
+                if (CallManager.isVideo()) {
+                    b.add("cam");
+                }
+                b.add("size");
+                b.add("hang");
+            }
+            case INCOMING -> {
+                b.add("accept");
+                b.add("hang");
+            }
+            default -> b.add("hang");
         }
-        return Math.max(0, Math.min(guiW - width(), posX));
+        return b;
     }
 
-    private static int y(int guiH) {
-        return Math.max(0, Math.min(guiH - height(), posY));
-    }
-
-    private static int buttonCount() {
-        return CallManager.state() == CallManager.State.ACTIVE ? 3 : CallManager.state() == CallManager.State.INCOMING ? 2 : 1;
-    }
-
-    private static String buttonIcon(int i) {
-        return switch (CallManager.state()) {
-            case ACTIVE -> i == 0 ? (CallManager.isMuted() ? "micoff" : "mic") : i == 1
-                    ? (CallManager.isMinimized() ? "down" : "up") : "hangup";
-            case INCOMING -> i == 0 ? "accept" : "hangup";
+    private static String iconOf(String id, Minecraft mc) {
+        return switch (id) {
+            case "mic" -> CallManager.isMuted() ? "micoff" : "mic";
+            case "deaf" -> CallManager.isDeafened() ? "speakeroff" : "speaker";
+            case "cam" -> CallManager.isCameraOff() ? "videooff" : "video";
+            case "size" -> wantBig(mc) ? "down" : "up";
+            case "accept" -> "accept";
             default -> "hangup";
         };
     }
 
-    private static void press(int i) {
-        switch (CallManager.state()) {
-            case ACTIVE -> {
-                if (i == 0) {
-                    CallManager.toggleMute();
-                } else if (i == 1) {
-                    if (!CallManager.isVideo()) {
-                        return;
-                    }
-                    CallManager.toggleMinimized();
-                } else {
-                    CallManager.end();
-                }
-            }
-            case INCOMING -> {
-                if (i == 0) {
-                    CallManager.accept();
-                } else {
-                    CallManager.decline();
-                }
-            }
+    private static int btnW(Mode m) {
+        return switch (m) {
+            case CARD -> 16;
+            case SMALL_VIDEO -> 20;
+            default -> 28;
+        };
+    }
+
+    private static int btnH(Mode m) {
+        return switch (m) {
+            case CARD -> 14;
+            case SMALL_VIDEO -> 16;
+            default -> 20;
+        };
+    }
+
+    private static int btnGap(Mode m) {
+        return m == Mode.CARD ? 2 : m == Mode.SMALL_VIDEO ? 4 : 6;
+    }
+
+    private static int btnX(Mode m, int[] r, int n, int i) {
+        int total = n * btnW(m) + (n - 1) * btnGap(m);
+        return r[0] + (r[2] - total) / 2 + i * (btnW(m) + btnGap(m));
+    }
+
+    private static int btnY(Mode m, int[] r) {
+        return r[1] + r[3] - btnH(m) - (m == Mode.CARD ? 4 : m == Mode.SMALL_VIDEO ? 4 : 10);
+    }
+
+    private static void press(String id) {
+        switch (id) {
+            case "mic" -> CallManager.toggleMute();
+            case "deaf" -> CallManager.toggleDeafen();
+            case "cam" -> CallManager.toggleCamera();
+            case "size" -> CallManager.toggleMinimized();
+            case "accept" -> CallManager.accept();
             default -> CallManager.end();
         }
     }
 
-    private static int buttonX(int x, int i) {
-        int n = buttonCount();
-        int bw = (width() - 16 - (n - 1) * 4) / n;
-        return x + 8 + i * (bw + 4);
-    }
+    // ---------- myszka ----------
 
-    private static int buttonW() {
-        int n = buttonCount();
-        return (width() - 16 - (n - 1) * 4) / n;
-    }
-
-    private static int buttonY(int y) {
-        return y + height() - BTN_H - 6;
-    }
-
-    /** Obsluga myszki, gdy jest wolny kursor (otwarty jakis ekran): przeciaganie za pasek i klikanie przyciskow. */
     public static void tick(Minecraft mc) {
-        if (!loaded) {
-            load();
-        }
-        if (CallManager.state() == CallManager.State.IDLE || mc.screen == null) {
+        if (!visible() || mc.screen == null) {
             dragging = false;
             mouseWas = false;
             return;
@@ -157,104 +231,209 @@ public final class CallUi {
         int gh = mc.getWindow().getGuiScaledHeight();
         double mx = mc.mouseHandler.xpos() * gw / (double) mc.getWindow().getScreenWidth();
         double my = mc.mouseHandler.ypos() * gh / (double) mc.getWindow().getScreenHeight();
-        int x = x(gw);
-        int y = y(gh);
-        if (down && !mouseWas) {
-            if (Ui.inRect(mx, my, x, y, width(), BAR)) {
-                dragging = true;
-                dragDX = (int) mx - x;
-                dragDY = (int) my - y;
-            } else {
-                for (int i = 0; i < buttonCount(); i++) {
-                    if (Ui.inRect(mx, my, buttonX(x, i), buttonY(y), buttonW(), BTN_H)) {
-                        press(i);
-                        break;
-                    }
+        Mode m = mode(mc);
+        int[] r = rect(mc, gw, gh);
+        if (down && !mouseWas && Ui.inRect(mx, my, r[0], r[1], r[2], r[3])) {
+            List<String> b = buttons();
+            boolean hit = false;
+            for (int i = 0; i < b.size(); i++) {
+                if (Ui.inRect(mx, my, btnX(m, r, b.size(), i), btnY(m, r), btnW(m), btnH(m))) {
+                    press(b.get(i));
+                    hit = true;
+                    break;
                 }
+            }
+            if (!hit && m != Mode.BIG_VIDEO && m != Mode.BIG_VOICE) {
+                dragging = true;
+                dragMoved = false;
+                downX = mx;
+                downY = my;
+                dragDX = (int) mx - r[0];
+                dragDY = (int) my - r[1];
             }
         }
         if (dragging && down) {
-            posX = (int) mx - dragDX;
-            posY = (int) my - dragDY;
+            if (Math.abs(mx - downX) + Math.abs(my - downY) > 3) {
+                dragMoved = true;
+            }
+            if (dragMoved) {
+                posX = (int) mx - dragDX;
+                posY = (int) my - dragDY;
+            }
         }
         if (dragging && !down) {
             dragging = false;
-            posX = x(gw);
-            posY = y(gh);
-            save();
+            if (dragMoved) {
+                int[] n = rect(mc, gw, gh);
+                posX = n[0];
+                posY = n[1];
+                save();
+            } else if (CallManager.state() == CallManager.State.ACTIVE) {
+                CallManager.toggleMinimized();
+            }
         }
         mouseWas = down;
     }
 
-    public static void render(GuiGraphics g) {
-        CallManager.State state = CallManager.state();
-        if (state == CallManager.State.IDLE) {
-            return;
+    // ---------- rysowanie ----------
+
+    private static void rrect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        for (int i = 0; i < r; i++) {
+            int inset = inset(r, i);
+            g.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            g.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
         }
-        if (!loaded) {
-            load();
+        g.fill(x, y + r, x + w, y + h - r, color);
+    }
+
+    /** Domalowuje tlem naroza kwadratu, zeby kwadrat (np. glowa) mial zaokraglone rogi. */
+    private static void mask(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        for (int i = 0; i < r; i++) {
+            int inset = inset(r, i);
+            if (inset > 0) {
+                g.fill(x, y + i, x + inset, y + i + 1, color);
+                g.fill(x + w - inset, y + i, x + w, y + i + 1, color);
+                g.fill(x, y + h - 1 - i, x + inset, y + h - i, color);
+                g.fill(x + w - inset, y + h - 1 - i, x + w, y + h - i, color);
+            }
+        }
+    }
+
+    private static int inset(int r, int i) {
+        double d = r - i - 0.5;
+        return r - (int) Math.round(Math.sqrt(Math.max(0, r * r - d * d)));
+    }
+
+    /** Glowa gracza z zaokraglonymi rogami; gdy mowi - zielony pierscien (i delikatna poswiata). */
+    private static void avatar(GuiGraphics g, int x, int y, int size, boolean speaking) {
+        int r = Math.max(3, size / 6);
+        if (speaking) {
+            rrect(g, x - 5, y - 5, size + 10, size + 10, r + 5, 0x443DDC84);
+            rrect(g, x - 3, y - 3, size + 6, size + 6, r + 3, GREEN);
+            rrect(g, x - 1, y - 1, size + 2, size + 2, r + 1, BG);
+        }
+        ChatImages.head(g, CallManager.peerUuid(), CallManager.peerName(), x, y, size);
+        mask(g, x, y, size, size, r, speaking ? BG : BG);
+    }
+
+    private static String clock() {
+        long s = CallManager.seconds();
+        return String.format("%d:%02d", s / 60, s % 60);
+    }
+
+    private static void centered(GuiGraphics g, Minecraft mc, String text, int cx, int y, int color) {
+        g.drawString(mc.font, text, cx - mc.font.width(text) / 2, y, color);
+    }
+
+    private static void indicators(GuiGraphics g, boolean mine, int x, int y, int size) {
+        boolean m = mine ? CallManager.isMuted() : CallManager.peerMuted();
+        boolean d = mine ? CallManager.isDeafened() : CallManager.peerDeafened();
+        int ix = x;
+        if (d) {
+            PixelIcons.draw(g, "speakeroff", ix, y, size, true);
+            ix += size + 1;
+        }
+        if (m && !d) {
+            PixelIcons.draw(g, "micoff", ix, y, size, true);
+        }
+    }
+
+    public static void render(GuiGraphics g) {
+        if (!visible()) {
+            return;
         }
         Minecraft mc = Minecraft.getInstance();
         int gw = g.guiWidth();
         int gh = g.guiHeight();
-        int x = x(gw);
-        int y = y(gh);
-        int w = width();
-        int h = height();
-        Compat.nextStratum(g);
-        Ui.draw9(g, Ui.PANEL, x, y, w, h);
-        Ui.draw9(g, Ui.PANEL_O, x, y, w, h);
-
-        String title = CallManager.peerName();
-        String sub = switch (state) {
-            case INCOMING -> CallManager.isVideo() ? "FaceTime..." : "Voice call...";
-            case OUTGOING -> "Calling...";
-            default -> String.format("%d:%02d", CallManager.seconds() / 60, CallManager.seconds() % 60);
-        };
-        g.drawString(mc.font, title, x + 8, y + 4, Theme.TEXT);
-        g.drawString(mc.font, sub, x + w - 8 - mc.font.width(sub), y + 4, Theme.ACCENT);
-        g.fill(x + 6, y + BAR, x + w - 6, y + BAR + 1, 0x33FFFFFF);
-        if (state == CallManager.State.ACTIVE) {
-            // kropki: lewa = Twoj mikrofon nadaje, prawa = slychac druga osobe
-            int dx = x + w - 8 - mc.font.width(sub) - 22;
-            g.fill(dx, y + 6, dx + 5, y + 11, CallManager.isMuted() ? 0xFFE63C3C : CallManager.sendingVoice() ? 0xFF3DDC84 : 0xFF55605A);
-            g.fill(dx + 9, y + 6, dx + 14, y + 11, CallManager.receivingVoice() ? 0xFF3DDC84 : 0xFF55605A);
-        }
-
-        int cy = y + BAR + 4;
-        if (state == CallManager.State.INCOMING) {
-            String a = NenkoClient.CALL_ANSWER_KEY.getTranslatedKeyMessage().getString();
-            String d = NenkoClient.CALL_END_KEY.getTranslatedKeyMessage().getString();
-            g.drawString(mc.font, "[" + a + "] accept   [" + d + "] decline", x + 8, cy + 2, Theme.MUTED);
-        } else if (state == CallManager.State.OUTGOING) {
-            g.drawString(mc.font, "Waiting for answer...", x + 8, cy + 2, Theme.MUTED);
-        } else if (showVideo()) {
-            int vx = x + (w - VIDEO_W) / 2;
-            if (LocalView.hasFrame()) {
-                LocalView.draw(g, vx, cy, VIDEO_W, VIDEO_H);
-            } else if (CallManager.hasRemoteFrame()) {
-                int tw = CallManager.remoteW();
-                int th = CallManager.remoteH();
-                g.blit(RenderPipelines.GUI_TEXTURED, CallManager.remoteId(), vx, cy, 0f, 0f, VIDEO_W, VIDEO_H, tw, th, tw, th);
-            } else {
-                g.fill(vx, cy, vx + VIDEO_W, cy + VIDEO_H, 0xFF0B0F0D);
-                g.drawString(mc.font, "Waiting for video...", vx + 50, cy + VIDEO_H / 2 - 4, Theme.MUTED);
-            }
-        }
-
+        Mode m = mode(mc);
+        int[] r = rect(mc, gw, gh);
+        int x = r[0];
+        int y = r[1];
+        int w = r[2];
+        int h = r[3];
+        CallManager.State state = CallManager.state();
+        boolean active = state == CallManager.State.ACTIVE;
         double mx = -1;
         double my = -1;
         if (mc.screen != null) {
             mx = mc.mouseHandler.xpos() * gw / (double) mc.getWindow().getScreenWidth();
             my = mc.mouseHandler.ypos() * gh / (double) mc.getWindow().getScreenHeight();
         }
-        for (int i = 0; i < buttonCount(); i++) {
-            boolean enabled = !(state == CallManager.State.ACTIVE && i == 1 && !CallManager.isVideo());
-            if (!enabled) {
-                continue;
+        boolean hovered = Ui.inRect(mx, my, x, y, w, h);
+        boolean speaking = active && CallManager.receivingVoice() && !CallManager.peerMuted();
+        boolean showButtons = !active || hovered;
+        Compat.nextStratum(g);
+
+        boolean videoWindow = m == Mode.BIG_VIDEO || m == Mode.SMALL_VIDEO;
+        if (videoWindow) {
+            drawVideo(g, mc, x, y, w, h, speaking);
+            if (hovered) {
+                g.fill(x, y + h - btnH(m) - 14, x + w, y + h, 0x99000000);
+                g.drawString(mc.font, Ui.ellipsize(mc.font, CallManager.peerName(), w - 60), x + 6, y + 5, Theme.TEXT);
+                String c = clock();
+                g.drawString(mc.font, c, x + w - 6 - mc.font.width(c), y + 5, Theme.ACCENT);
             }
-            PixelIcons.button(g, buttonX(x, i), buttonY(y), buttonW(), BTN_H, buttonIcon(i),
-                    Ui.inRect(mx, my, buttonX(x, i), buttonY(y), buttonW(), BTN_H), true);
+        } else {
+            rrect(g, x, y, w, h, 5, 0x55FFFFFF);
+            rrect(g, x + 1, y + 1, w - 2, h - 2, 4, BG);
+            boolean big = m == Mode.BIG_VOICE;
+            int size = big ? 72 : 40;
+            int ay = y + (big ? 18 : 9);
+            avatar(g, x + (w - size) / 2, ay, size, speaking);
+            String name = Ui.ellipsize(mc.font, CallManager.peerName(), w - 10);
+            int ny = ay + size + (big ? 10 : 6);
+            centered(g, mc, name, x + w / 2, ny, Theme.TEXT);
+            if (!showButtons || big) {
+                String sub = switch (state) {
+                    case INCOMING -> CallManager.isVideo() ? "FaceTime..." : "Voice call...";
+                    case OUTGOING -> "Calling...";
+                    default -> clock();
+                };
+                if (!(big && showButtons)) {
+                    centered(g, mc, sub, x + w / 2, ny + 12, Theme.MUTED);
+                } else {
+                    centered(g, mc, clock(), x + w / 2, ny + 12, Theme.MUTED);
+                }
+            }
+            indicators(g, false, x + w - 14, y + 4, 10);
         }
+        if (active) {
+            indicators(g, true, x + 4, y + h - 14, 10);
+        }
+
+        if (showButtons) {
+            List<String> b = buttons();
+            for (int i = 0; i < b.size(); i++) {
+                int bx = btnX(m, r, b.size(), i);
+                int by = btnY(m, r);
+                PixelIcons.button(g, bx, by, btnW(m), btnH(m), iconOf(b.get(i), mc),
+                        Ui.inRect(mx, my, bx, by, btnW(m), btnH(m)), true);
+            }
+        }
+    }
+
+    private static void drawVideo(GuiGraphics g, Minecraft mc, int x, int y, int w, int h, boolean speaking) {
+        g.fill(x, y, x + w, y + h, 0xFF0B0F0D);
+        if (CallManager.peerCameraOff()) {
+            int size = h > 150 ? 72 : 40;
+            avatar(g, x + (w - size) / 2, y + (h - size) / 2 - 6, size, false);
+            centered(g, mc, Ui.ellipsize(mc.font, CallManager.peerName(), w - 10), x + w / 2,
+                    y + (h - size) / 2 + size, Theme.TEXT);
+        } else if (LocalView.hasFrame()) {
+            LocalView.draw(g, x, y, w, h);
+        } else if (CallManager.hasRemoteFrame()) {
+            int tw = CallManager.remoteW();
+            int th = CallManager.remoteH();
+            g.blit(RenderPipelines.GUI_TEXTURED, CallManager.remoteId(), x, y, 0f, 0f, w, h, tw, th, tw, th);
+        } else {
+            centered(g, mc, "Waiting for video...", x + w / 2, y + h / 2 - 4, Theme.MUTED);
+        }
+        if (speaking) {
+            g.fill(x, y, x + w, y + 2, GREEN);
+            g.fill(x, y + h - 2, x + w, y + h, GREEN);
+            g.fill(x, y + 2, x + 2, y + h - 2, GREEN);
+            g.fill(x + w - 2, y + 2, x + w, y + h - 2, GREEN);
+        }
+        indicators(g, false, x + w - 16, y + 4, 12);
     }
 }

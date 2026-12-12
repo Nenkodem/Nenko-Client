@@ -162,4 +162,16 @@ public final class Ui {
         int knobX = on ? x + w - knob - 2 : x + 2;
         draw9(graphics, KNOB, knobX, y + 2, knob, knob);
     }
+
+    /** Skraca tekst do podanej szerokosci i dopisuje "..." gdy sie nie miesci. */
+    public static String ellipsize(net.minecraft.client.gui.Font font, String text, int maxW) {
+        if (font.width(text) <= maxW) {
+            return text;
+        }
+        String shown = text;
+        while (shown.length() > 1 && font.width(shown + "...") > maxW) {
+            shown = shown.substring(0, shown.length() - 1);
+        }
+        return shown + "...";
+    }
 }

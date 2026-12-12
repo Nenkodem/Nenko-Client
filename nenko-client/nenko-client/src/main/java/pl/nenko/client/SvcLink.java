@@ -49,4 +49,70 @@ public final class SvcLink {
         }
         return cached;
     }
+
+    private static boolean active() {
+        return ClientSettings.MIC_SVC.equals(ClientSettings.micDevice) && ClientSettings.svcInstalled();
+    }
+
+    private static Object states() throws Exception {
+        Class<?> manager = Class.forName(CLIENT_MANAGER);
+        return manager.getMethod("getPlayerStateManager").invoke(null);
+    }
+
+    /** Czy SVC jest wybrany jako mikrofon i da sie nim sterowac. */
+    public static boolean linked() {
+        if (!active()) {
+            return false;
+        }
+        try {
+            return states() != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Wyciszony mikrofon w SVC (false, gdy SVC niedostepny). */
+    public static boolean muted() {
+        return flag("isMuted");
+    }
+
+    /** "Wylaczony" SVC (czyli u nas: wyciszona rozmowa). */
+    public static boolean disabled() {
+        return flag("isDisabled");
+    }
+
+    public static void setMuted(boolean v) {
+        set("setMuted", v);
+    }
+
+    public static void setDisabled(boolean v) {
+        set("setDisabled", v);
+    }
+
+    private static boolean flag(String getter) {
+        if (!active()) {
+            return false;
+        }
+        try {
+            Object s = states();
+            return s != null && Boolean.TRUE.equals(s.getClass().getMethod(getter).invoke(s));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void set(String setter, boolean v) {
+        if (!active()) {
+            return;
+        }
+        try {
+            Object s = states();
+            if (s != null) {
+                s.getClass().getMethod(setter, boolean.class).invoke(s, v);
+            }
+        } catch (Throwable ignored) {
+            // inna wersja SVC - bez synchronizacji
+        }
+        checkedAt = 0;
+    }
 }
