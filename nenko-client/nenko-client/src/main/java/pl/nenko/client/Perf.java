@@ -79,6 +79,9 @@ public final class Perf {
 
     /** Czy encji nie trzeba rysowac (bardzo daleko, a drobna). */
     public static boolean skipEntity(Entity entity, double cx, double cy, double cz) {
+        if (!ClientSettings.distanceLimits) {
+            return false;
+        }
         double dx = entity.getX() - cx;
         double dy = entity.getY() - cy;
         double dz = entity.getZ() - cz;
@@ -94,6 +97,9 @@ public final class Perf {
 
     /** Czy encji bloku (skrzynia, znak, lozko...) nie trzeba rysowac, bo jest daleko. */
     public static boolean skipBlockEntity(BlockEntity be) {
+        if (!ClientSettings.distanceLimits) {
+            return false;
+        }
         Entity cam = camera();
         if (cam == null || !(be instanceof ChestBlockEntity || be instanceof EnderChestBlockEntity
                 || be instanceof ShulkerBoxBlockEntity || be instanceof SignBlockEntity || be instanceof BedBlockEntity

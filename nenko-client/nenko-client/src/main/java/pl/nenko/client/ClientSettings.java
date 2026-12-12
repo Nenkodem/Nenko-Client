@@ -32,6 +32,8 @@ public final class ClientSettings {
     public static boolean dnd;
 
     /** Dynamiczne FPS: gdy okno jest nieaktywne albo zminimalizowane, gra ogranicza FPS do podanych wartosci. */
+    /** Limity odleglosci: nie rysuje bardzo dalekich itemow, ramek, skrzynek, tabliczek itp. (domyslnie wylaczone). */
+    public static boolean distanceLimits;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

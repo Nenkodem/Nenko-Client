@@ -54,6 +54,7 @@ public final class NenkoConfig {
         ClientSettings.micDevice = props.getProperty("client.mic", "");
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
+        ClientSettings.distanceLimits = Boolean.parseBoolean(props.getProperty("client.distlimits", "false"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
@@ -137,6 +138,7 @@ public final class NenkoConfig {
         props.setProperty("client.mic", ClientSettings.micDevice);
         props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
+        props.setProperty("client.distlimits", String.valueOf(ClientSettings.distanceLimits));
         props.setProperty("client.dynfps", String.valueOf(ClientSettings.dynamicFps));
         props.setProperty("client.dynfps.inactive", String.valueOf(ClientSettings.dynFpsInactive));
         props.setProperty("client.dynfps.min", String.valueOf(ClientSettings.dynFpsMinimized));

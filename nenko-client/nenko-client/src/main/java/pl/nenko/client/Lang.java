@@ -61,6 +61,7 @@ public final class Lang {
             Map.entry("Lock tooltip with a key", "Blokada podglądu klawiszem"),
             Map.entry("Lock key", "Klawisz blokady"),
             Map.entry("Toggle mode (instead of holding)", "Tryb przełączania (zamiast przytrzymania)"),
+            Map.entry("Distance limits", "Limity odległości"),
             Map.entry("Performance", "Wydajność"),
             Map.entry("Dynamic FPS", "Dynamiczne FPS"),
             Map.entry("FPS when window is inactive", "FPS gdy okno jest nieaktywne"),
