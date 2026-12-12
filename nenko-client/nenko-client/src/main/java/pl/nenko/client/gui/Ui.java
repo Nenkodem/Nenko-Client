@@ -155,6 +155,18 @@ public final class Ui {
         graphics.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2, y + (h - 8) / 2, Theme.TEXT);
     }
 
+    /** Przycisk niszczacy (usuwanie): po najechaniu podswietla sie na czerwono. */
+    public static void dangerButton(GuiGraphics graphics, int x, int y, int w, int h, String label, boolean hovered) {
+        if (!hovered) {
+            button(graphics, x, y, w, h, label, false);
+            return;
+        }
+        draw9Tinted(graphics, HUD_TINT, x, y, w, h, 0xFFC83232);
+        draw9Tinted(graphics, BTN_O_HOVER, x, y, w, h, 0xFFFF6A6A);
+        Minecraft mc = Minecraft.getInstance();
+        graphics.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+    }
+
     /** Przelacznik (pigulka z okraglym suwakiem); w = 40 i h = 14 to rozmiar, dla ktorego jest narysowany. */
     public static void toggle(GuiGraphics graphics, int x, int y, int w, int h, boolean on) {
         draw9(graphics, on ? TRACK_ON : TRACK_OFF, x, y, w, h);

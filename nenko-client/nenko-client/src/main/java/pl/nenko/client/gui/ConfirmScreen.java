@@ -55,7 +55,7 @@ public class ConfirmScreen extends Screen {
         graphics.drawString(this.font, message, x() + 16, y() + 36, Theme.MUTED);
         int bw = (W - 32 - 8) / 2;
         int by = y() + H - 32;
-        Ui.button(graphics, x() + 16, by, bw, 20, confirmLabel, Ui.inRect(mouseX, mouseY, x() + 16, by, bw, 20));
+        Ui.dangerButton(graphics, x() + 16, by, bw, 20, confirmLabel, Ui.inRect(mouseX, mouseY, x() + 16, by, bw, 20));
         Ui.button(graphics, x() + 16 + bw + 8, by, bw, 20, Lang.t("Cancel"),
                 Ui.inRect(mouseX, mouseY, x() + 16 + bw + 8, by, bw, 20));
     }
