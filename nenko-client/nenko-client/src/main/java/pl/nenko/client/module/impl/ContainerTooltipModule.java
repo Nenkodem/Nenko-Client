@@ -77,7 +77,7 @@ public class ContainerTooltipModule extends Module {
             return;
         }
         lines.removeIf(line -> line.getContents() instanceof TranslatableContents tc
-                && tc.getKey().startsWith("container.shulkerBox."));
+                && (tc.getKey().startsWith("item.container.") || tc.getKey().startsWith("container.shulkerBox.")));
         if (!always.get()) {
             lines.add(Component.literal(Lang.t("Hold Shift to preview")).withStyle(ChatFormatting.GRAY));
         }
@@ -136,8 +136,8 @@ public class ContainerTooltipModule extends Module {
     }
 
     private static int tint(ItemStack stack) {
-        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box && box.getColor() != null) {
-            return box.getColor().getFireworkColor();
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box) {
+            return box.getColor() != null ? box.getColor().getFireworkColor() : 0x956A9E; // niefarbowany = fioletowy
         }
         return -1; // inne kontenery: zwykla szarosc
     }
@@ -210,19 +210,18 @@ public class ContainerTooltipModule extends Module {
         int rgb = tint(stack);
 
         // wyglad jak vanillowe GUI: szare tlo z fazowaniem, ciemne wglebione sloty; kolor shulkera barwi tlo
-        int base = rgb < 0 ? 0xC6C6C6 : mix(0xC6C6C6, rgb, 0.55f);
-        int light = 0xFF000000 | mix(base, 0xFFFFFF, 0.75f);
-        int dark = 0xFF000000 | mix(base, 0x000000, 0.55f);
+        int base = rgb < 0 ? 0xC6C6C6 : mix(rgb, 0xFFFFFF, 0.12f);
+        int light = 0xFF000000 | mix(base, 0xFFFFFF, 0.55f);
+        int dark = 0xFF000000 | mix(base, 0x000000, 0.45f);
         int face = 0xFF000000 | base;
-        int slotFace = 0xFF000000 | mix(base, 0x000000, 0.28f);
+        int slotFace = 0xFF000000 | mix(base, 0x000000, 0.30f);
         Compat.overlayBegin(g);
-        g.fill(x, y + 1, x + pw, y + ph - 1, 0xFF000000);
-        g.fill(x + 1, y, x + pw - 1, y + ph, 0xFF000000);
-        g.fill(x + 1, y + 1, x + pw - 1, y + ph - 1, face);
-        g.fill(x + 1, y + 1, x + pw - 2, y + 2, light);
-        g.fill(x + 1, y + 1, x + 2, y + ph - 2, light);
-        g.fill(x + 2, y + ph - 2, x + pw - 1, y + ph - 1, dark);
-        g.fill(x + pw - 2, y + 2, x + pw - 1, y + ph - 1, dark);
+        rrect(g, x, y, pw, ph, 5, 0xFF000000);
+        rrect(g, x + 1, y + 1, pw - 2, ph - 2, 4, face);
+        g.fill(x + 5, y + 1, x + pw - 5, y + 2, light);
+        g.fill(x + 1, y + 5, x + 2, y + ph - 5, light);
+        g.fill(x + 5, y + ph - 2, x + pw - 5, y + ph - 1, dark);
+        g.fill(x + pw - 2, y + 5, x + pw - 1, y + ph - 5, dark);
         g.drawString(font, stack.getHoverName(), x + PAD, y + PAD - 1, 0xFF404040, false);
         int gx = x + PAD;
         int gy = y + PAD + TITLE_H;
@@ -231,9 +230,9 @@ public class ContainerTooltipModule extends Module {
         for (int i = 0; i < total; i++) {
             int cx = gx + (i % cols) * CELL;
             int cy = gy + (i / cols) * CELL;
-            g.fill(cx, cy, cx + CELL, cy + CELL, light);
-            g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, dark);
-            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, slotFace);
+            rrect(g, cx, cy, CELL, CELL, 3, light);
+            rrect(g, cx, cy, CELL - 1, CELL - 1, 3, dark);
+            rrect(g, cx + 1, cy + 1, CELL - 2, CELL - 2, 2, slotFace);
             if (locked && mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL) {
                 hoverCell = i;
             }
@@ -252,13 +251,24 @@ public class ContainerTooltipModule extends Module {
         if (hoverCell >= 0) {
             int cx = gx + (hoverCell % cols) * CELL;
             int cy = gy + (hoverCell / cols) * CELL;
-            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x80FFFFFF);
+            rrect(g, cx + 1, cy + 1, CELL - 2, CELL - 2, 2, 0x80FFFFFF);
         }
         Compat.overlayEnd(g);
         if (hoverCell >= 0 && hoverCell < cells.size() && !cells.get(hoverCell).isEmpty()) {
             Compat.itemTooltip(g, font, cells.get(hoverCell), mx, my);
         }
         return true;
+    }
+
+    /** Wypelniony prostokat z zaokraglonymi rogami (promien r w pikselach). */
+    private static void rrect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+            g.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, color);
+        }
+        g.fill(x, y + r, x + w, y + h - r, color);
     }
 
     private static int mix(int a, int b, float t) {
