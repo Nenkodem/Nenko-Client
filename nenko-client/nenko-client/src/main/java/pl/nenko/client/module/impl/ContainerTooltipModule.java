@@ -68,6 +68,7 @@ public class ContainerTooltipModule extends Module {
         key.setVisibleWhen(lock::get);
         toggleMode.setVisibleWhen(lock::get);
         instance = this;
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> enderCache = null);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
 
@@ -125,9 +126,40 @@ public class ContainerTooltipModule extends Module {
         return new int[] {9, rows};
     }
 
-    private static ItemContainerContents contents(ItemStack stack) {
+    /** Ostatnio widziana zawartosc enderchesta (klient jej nie zna, dopoki go nie otworzysz). */
+    private static List<ItemStack> enderCache;
+
+    private static boolean isEnderChest(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof EnderChestBlock;
+    }
+
+    private static List<ItemStack> contents(ItemStack stack) {
+        if (isEnderChest(stack)) {
+            return enderCache;
+        }
         ItemContainerContents c = stack.get(DataComponents.CONTAINER);
-        return c == null || c.nonEmptyStream().findAny().isEmpty() ? null : c;
+        if (c == null || c.nonEmptyStream().findAny().isEmpty()) {
+            return null;
+        }
+        List<ItemStack> list = new ArrayList<>();
+        c.stream().forEach(list::add);
+        return list;
+    }
+
+    @Override
+    public void onTick() {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
+                && screen.getMenu().getRowCount() == 3
+                && screen.getTitle().getString().equals(net.minecraft.world.level.block.Blocks.ENDER_CHEST.getName().getString())) {
+            List<ItemStack> list = new ArrayList<>();
+            boolean any = false;
+            for (int i = 0; i < 27; i++) {
+                ItemStack item = screen.getMenu().getSlot(i).getItem().copy();
+                any |= !item.isEmpty();
+                list.add(item);
+            }
+            enderCache = any ? list : null;
+        }
     }
 
     private static int tint(ItemStack stack) {
@@ -292,10 +324,12 @@ public class ContainerTooltipModule extends Module {
 
     /** 27 komorek: albo dokladnie jak w shulkerze, albo zsumowane takie same itemy (4x64 -> 256). */
     private List<ItemStack> cellsOf(ItemStack stack) {
-        ItemContainerContents contents = contents(stack);
         List<ItemStack> raw = new ArrayList<>();
+        List<ItemStack> contents = contents(stack);
         if (contents != null) {
-            contents.stream().forEach(raw::add);
+            for (ItemStack item : contents) {
+                raw.add(item.copy());
+            }
         }
         if (layout.get() != 1) {
             return raw;
