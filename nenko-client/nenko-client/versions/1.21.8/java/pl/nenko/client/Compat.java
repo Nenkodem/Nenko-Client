@@ -122,6 +122,7 @@ public final class Compat {
 
     /** Rysowanie nad zawartoscia ekranu (od 1.21.6 kolejnosc wynika z kolejnosci rysowania). */
     public static void overlayBegin(net.minecraft.client.gui.GuiGraphics g) {
+        g.nextStratum(); // nowa warstwa: napisy i przedmioty spod spodu nie przebijaja przez panel
     }
 
     public static void overlayEnd(net.minecraft.client.gui.GuiGraphics g) {
