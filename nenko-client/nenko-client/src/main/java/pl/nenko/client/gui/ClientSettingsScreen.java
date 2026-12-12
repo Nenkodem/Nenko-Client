@@ -42,6 +42,7 @@ public class ClientSettingsScreen extends Screen {
     /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych, 3 = klawisz push-to-talk. */
     private int listening;
     private boolean micOpen;
+    private boolean langOpen;
     private java.util.List<String> micList = java.util.List.of();
 
     private static final int MIC_ITEM_H = 15;
@@ -209,6 +210,23 @@ public class ClientSettingsScreen extends Screen {
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
 
+        if (langOpen) {
+            int lx = controlRight() - BTN_W;
+            int ly = rowY(0) + 4 + BTN_H + 2;
+            int n = Lang.ENABLED.size() + 1;
+            Ui.draw9(graphics, Ui.PANEL, lx, ly, BTN_W, n * MIC_ITEM_H + 4);
+            Ui.draw9(graphics, Ui.PANEL_O, lx, ly, BTN_W, n * MIC_ITEM_H + 4);
+            for (int i = 0; i < n; i++) {
+                int iy = ly + 2 + i * MIC_ITEM_H;
+                if (Ui.inRect(mouseX, mouseY, lx + 2, iy, BTN_W - 4, MIC_ITEM_H)) {
+                    graphics.fill(lx + 2, iy, lx + BTN_W - 2, iy + MIC_ITEM_H, 0x33FFFFFF);
+                }
+                Lang.Language lg = i == 0 ? null : Lang.ENABLED.get(i - 1);
+                String label = lg == null ? "Auto (" + NAMES[Lang.fromMinecraftCode(Minecraft.getInstance().getLanguageManager().getSelected()).ordinal()] + ")"
+                        : NAMES[lg.ordinal()];
+                graphics.drawString(this.font, label, lx + 6, iy + 4, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
+            }
+        }
         if (micOpen) {
             int n = Math.min(MIC_MAX, micList.size());
             int lx = micListX();
@@ -257,6 +275,20 @@ public class ClientSettingsScreen extends Screen {
         double my = event.y();
         int bx = controlRight() - BTN_W;
 
+        if (langOpen) {
+            int ly = rowY(0) + 4 + BTN_H + 2;
+            int n = Lang.ENABLED.size() + 1;
+            if (event.button() == 0 && Ui.inRect(mx, my, bx, ly, BTN_W, n * MIC_ITEM_H + 4)) {
+                int i = (int) ((my - ly - 2) / MIC_ITEM_H);
+                if (i >= 0 && i < n) {
+                    Lang.setOverride(i == 0 ? null : Lang.ENABLED.get(i - 1));
+                    NenkoConfig.save(NenkoClient.MODULES);
+                }
+            }
+            langOpen = false;
+            return true;
+        }
+
         if (micOpen) {
             int n = Math.min(MIC_MAX, micList.size());
             if (event.button() == 0 && Ui.inRect(mx, my, micListX(), micListY(n), MIC_W, n * MIC_ITEM_H + 4)) {
@@ -289,7 +321,7 @@ public class ClientSettingsScreen extends Screen {
             switch (id) {
                 case LANG -> {
                     if (onButton) {
-                        cycleLanguage(event.button() == 1 ? -1 : 1);
+                        langOpen = true;
                         return true;
                     }
                 }
@@ -348,6 +380,10 @@ public class ClientSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (langOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            langOpen = false;
+            return true;
+        }
         if (micOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {
             micOpen = false;
             return true;
