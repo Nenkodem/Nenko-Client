@@ -22,7 +22,11 @@
     "PauseScreenMixin",
     "TitleScreenMixin",
     "ReplayHandMixin",
-    "ReplayArmMixin"
+    "ReplayArmMixin",
+    "ParticleCullMixin",
+    "EntityCullMixin",
+    "BlockEntityCullMixin",
+    "BlockEntityCullLegacyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

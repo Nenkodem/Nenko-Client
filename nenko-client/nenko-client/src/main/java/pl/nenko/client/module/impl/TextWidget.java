@@ -14,6 +14,8 @@ public class TextWidget extends HudWidget {
     private static final int MIN_WIDTH = 40;
 
     private final Supplier<String> text;
+    private String cached = "";
+    private long cachedAt;
 
     public TextWidget(String id, String name, boolean enabledByDefault,
                       int x, int y, Supplier<String> text) {
@@ -24,12 +26,22 @@ public class TextWidget extends HudWidget {
 
     @Override
     public int getWidth() {
-        return Math.max(MIN_WIDTH, PADDING * 2 + mc.font.width(text.get()));
+        return Math.max(MIN_WIDTH, PADDING * 2 + mc.font.width(value()));
     }
 
     @Override
     public int getHeight() {
         return HEIGHT;
+    }
+
+    /** Tekst odswiezany co 200 ms (zamiast formatowania napisu w kazdej klatce). */
+    private String value() {
+        long now = System.currentTimeMillis();
+        if (now - cachedAt > 200) {
+            cachedAt = now;
+            cached = text.get();
+        }
+        return cached;
     }
 
     /** Kolor ikony i paska z boku (podklasy moga go zmieniac, np. TNT timer). */
@@ -47,7 +59,7 @@ public class TextWidget extends HudWidget {
         if (isBackgroundShown()) {
             Ui.draw9Tinted(graphics, Ui.HUD_TINT, 0, 0, getWidth(), HEIGHT, getBackgroundColor());
         }
-        String value = text.get();
+        String value = value();
         // sam tekst (np. "144 FPS"), wysrodkowany w okienku
         graphics.drawString(mc.font, value, (getWidth() - mc.font.width(value)) / 2, (HEIGHT - 8) / 2, getTextColor());
     }
