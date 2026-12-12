@@ -39,6 +39,7 @@ public class ShotEditorScreen extends Screen {
     private static final int B_SAVE = 7;
     private static final int B_SEND = 8;
     private static final int B_CLOSE = 9;
+    private static final int B_COPY = 10;
     private static final int B_COLOR = 100;
 
     private record Btn(int id, int x, int y, int w, String label) {
@@ -253,6 +254,47 @@ public class ShotEditorScreen extends Screen {
         }
     }
 
+    /** Kopiuje obraz do schowka systemowego (bez AWT: PowerShell / osascript / wl-copy / xclip). */
+    private void copy() {
+        Path p = prepareFile();
+        if (p == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        String path = p.toAbsolutePath().toString();
+        Thread thread = new Thread(() -> {
+            boolean ok = false;
+            try {
+                String os = System.getProperty("os.name", "").toLowerCase();
+                ProcessBuilder pb;
+                if (os.contains("win")) {
+                    pb = new ProcessBuilder("powershell", "-NoProfile", "-STA", "-Command",
+                            "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; "
+                                    + "$i=[System.Drawing.Image]::FromFile('" + path.replace("'", "''") + "'); "
+                                    + "[System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()");
+                } else if (os.contains("mac")) {
+                    pb = new ProcessBuilder("osascript", "-e",
+                            "set the clipboard to (read (POSIX file \"" + path.replace("\"", "") + "\") as \u00abclass PNGf\u00bb)");
+                } else {
+                    pb = new ProcessBuilder("sh", "-c",
+                            "if command -v wl-copy >/dev/null; then wl-copy --type image/png < \"$1\"; "
+                                    + "else xclip -selection clipboard -t image/png -i \"$1\"; fi", "sh", path);
+                }
+                pb.redirectErrorStream(true);
+                Process proc = pb.start();
+                proc.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
+                ok = proc.waitFor(15, java.util.concurrent.TimeUnit.SECONDS) && proc.exitValue() == 0;
+            } catch (Exception e) {
+                ok = false;
+            }
+            boolean result = ok;
+            mc.execute(() -> say(result ? Lang.t("Copied to clipboard") : Lang.t("Copy failed on this system"),
+                    result ? Theme.ACCENT : 0xFFFF5555));
+        }, "nenko-clipboard");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     private List<NenkoNet.Friend> friends() {
         List<NenkoNet.Friend> list = new ArrayList<>(NenkoNet.friends().friends());
         list.sort((a, b) -> a.online() == b.online() ? a.name().compareToIgnoreCase(b.name()) : a.online() ? -1 : 1);
@@ -305,8 +347,8 @@ public class ShotEditorScreen extends Screen {
         x += 14 + 18;
         bar.add(new Btn(B_BIGGER, x, y, 14, "+"));
         x += 14 + 8;
-        int[] ids = {B_UNDO, B_CLEAR, B_SAVE, B_SEND, B_CLOSE};
-        String[] labels = {Lang.t("Undo"), Lang.t("Clear"), Lang.t("Save"), Lang.t("Send"), Lang.t("Close")};
+        int[] ids = {B_UNDO, B_CLEAR, B_SAVE, B_COPY, B_SEND, B_CLOSE};
+        String[] labels = {Lang.t("Undo"), Lang.t("Clear"), Lang.t("Save"), Lang.t("Copy"), Lang.t("Send"), Lang.t("Close")};
         for (int i = 0; i < ids.length; i++) {
             int w = this.font.width(labels[i]) + 12;
             if (x + w > right) {
@@ -498,6 +540,7 @@ public class ShotEditorScreen extends Screen {
                 redrawAll();
             }
             case B_SAVE -> save();
+            case B_COPY -> copy();
             case B_SEND -> {
                 sendOpen = !sendOpen;
                 if (sendOpen) {
