@@ -5,6 +5,7 @@
   - **Lock key** (hold or toggle mode) keeps the grid open so you can hover items inside to see their normal tooltips and enchantments.
   - **Layout**: original slots or merged totals (4 stacks of 64 → 256).
 - **Held food preview** now also pulses the hearts you will regenerate.
+- **Screenshot Manager** module – instead of the chat line after F2, a thumbnail pops up in the bottom-right corner. Click it (in any menu) or press the editor key (K by default) to open the editor: brush, eraser, colours, size, undo, save, and send the screenshot to multiple friends at once.
 - **Dynamic FPS** (Settings → Performance) – optional lower FPS limit when the window is inactive or minimized; both values are editable.
 - **Settings redesign** – one larger page split into categories (General, Voice chat, Performance) in two columns with compact controls.
 - Confirmation dialogs: the confirm button highlights red on hover.
