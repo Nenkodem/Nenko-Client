@@ -34,7 +34,6 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping CALL_END_KEY;
     public static KeyMapping CALL_PTT_KEY;
     public static KeyMapping FRIENDS_KEY;
-    public static KeyMapping SCREENSHOT_KEY;
     public static KeyMapping CONTAINER_LOCK_KEY;
 
     @Override
@@ -46,8 +45,6 @@ public class NenkoClient implements ClientModInitializer {
 
         CONTAINER_LOCK_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.container_lock", GLFW.GLFW_KEY_LEFT_ALT));
-        SCREENSHOT_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.screenshot", GLFW.GLFW_KEY_K));
         OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.open_gui", GLFW.GLFW_KEY_RIGHT_SHIFT));
         ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
@@ -107,11 +104,6 @@ public class NenkoClient implements ClientModInitializer {
             while (REPLAY_CONTROLS_KEY.consumeClick()) {
                 if (pl.nenko.client.ReplayPlayer.isPlaying() && client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.ReplayControlsScreen());
-                }
-            }
-            while (SCREENSHOT_KEY.consumeClick()) {
-                if (client.screen == null && client.player != null) {
-                    pl.nenko.client.ScreenshotManager.openEditor(client);
                 }
             }
             while (OPEN_GUI_KEY.consumeClick()) {

@@ -8,7 +8,6 @@ import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.gui.ChatImages;
 import pl.nenko.client.gui.ShotEditorScreen;
 import pl.nenko.client.gui.Ui;
-import pl.nenko.client.module.impl.ScreenshotModule;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -29,7 +28,7 @@ public final class ScreenshotManager {
 
     /** Wywolywane z mixina czatu: zwraca true, gdy wpis o zapisanym zrzucie ma zniknac z czatu. */
     public static boolean interceptMessage(Component message) {
-        if (!ScreenshotModule.active()
+        if (!ClientSettings.screenshotManager
                 || !(message.getContents() instanceof TranslatableContents tc) || !tc.getKey().equals("screenshot.success")) {
             return false;
         }
@@ -43,20 +42,12 @@ public final class ScreenshotManager {
     }
 
     private static boolean visible() {
-        return ScreenshotModule.active() && last != null
-                && System.currentTimeMillis() - shownAt < ScreenshotModule.seconds() * 1000L;
+        return ClientSettings.screenshotManager && last != null
+                && System.currentTimeMillis() - shownAt < 8 * 1000L;
     }
 
-    /** Klawisz edytora: otwiera ostatni zrzut (z okienka albo z folderu). */
-    public static void openEditor(Minecraft mc) {
-        if (!ScreenshotModule.active()) {
-            return;
-        }
+    private static void openEditor(Minecraft mc) {
         Path file = last;
-        if (file == null) {
-            List<Path> latest = ChatImages.latestScreenshots(1);
-            file = latest.isEmpty() ? null : latest.get(0);
-        }
         if (file != null) {
             last = null;
             mc.setScreen(new ShotEditorScreen(file));
@@ -80,9 +71,8 @@ public final class ScreenshotManager {
             int h = Math.round(tex.h() * k);
             ChatImages.draw(g, tex, x + 6 + (THUMB_W - w) / 2, y + 6 + (THUMB_H - h) / 2, w, h);
         }
-        String key = NenkoClient.SCREENSHOT_KEY.getTranslatedKeyMessage().getString();
         Ui.text(g, Lang.t("Screenshot saved"), x + 8, y + 100, 0.85f, Theme.TEXT);
-        Ui.text(g, "[" + key + "] " + Lang.t("edit"), x + 8, y + 109, 0.8f, Theme.MUTED);
+        Ui.text(g, Lang.t("Click in a menu to edit"), x + 8, y + 109, 0.8f, Theme.MUTED);
         int cx = x + W - 14;
         int cy = y + 100;
         boolean overClose = mx >= cx && mx < cx + 10 && my >= cy && my < cy + 10;

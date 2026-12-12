@@ -34,6 +34,8 @@ public final class ClientSettings {
     /** Dynamiczne FPS: gdy okno jest nieaktywne albo zminimalizowane, gra ogranicza FPS do podanych wartosci. */
     /** Limity odleglosci: nie rysuje bardzo dalekich itemow, ramek, skrzynek, tabliczek itp. (domyslnie wylaczone). */
     public static boolean distanceLimits;
+    /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
+    public static boolean screenshotManager;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

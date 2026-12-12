@@ -53,7 +53,6 @@ public class ModuleManager {
         add(new ChatModule());
         add(new WaypointModule());
         add(new pl.nenko.client.module.impl.ReplayModule());
-        add(new pl.nenko.client.module.impl.ScreenshotModule());
     }
 
     private void add(Module module) {
