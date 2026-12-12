@@ -539,7 +539,7 @@ public class ModuleSettingsScreen extends Screen {
         Ui.outline(graphics, sx - 1, y0 + 27, SLIDER_W + 2, 26, Theme.TEXT);
 
         // jasnosc: od czerni do pelnego koloru
-        graphics.drawString(this.font, "Brightness", sx, valY() - 11, Theme.MUTED);
+        graphics.drawString(this.font, Lang.t("Brightness"), sx, valY() - 11, Theme.MUTED);
         int full = hsv(hue, sat, 1f);
         for (int i = 0; i < SLIDER_W; i++) {
             float t = i / (float) (SLIDER_W - 1);
@@ -549,7 +549,7 @@ public class ModuleSettingsScreen extends Screen {
         drawSliderKnob(graphics, sx + Math.round(val * (SLIDER_W - 1)), valY());
 
         // przezroczystosc
-        graphics.drawString(this.font, "Opacity", sx, alphaY() - 11, Theme.MUTED);
+        graphics.drawString(this.font, Lang.t("Opacity"), sx, alphaY() - 11, Theme.MUTED);
         drawChecker(graphics, sx, alphaY(), SLIDER_W, SLIDER_H);
         int solid = hsv(hue, sat, val);
         for (int i = 0; i < SLIDER_W; i++) {
@@ -581,7 +581,7 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private void drawReset(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
-        Ui.button(graphics, x, y, RESET_W, RESET_H, "Reset", Ui.inRect(mouseX, mouseY, x, y, RESET_W, RESET_H));
+        Ui.button(graphics, x, y, RESET_W, RESET_H, Lang.t("Reset"), Ui.inRect(mouseX, mouseY, x, y, RESET_W, RESET_H));
     }
 
     /** Zatwierdza wpisana liczbe (pusty tekst zostawia dotychczasowa wartosc) i zapisuje config. */

@@ -1,5 +1,6 @@
 package pl.nenko.client.module.impl;
 
+import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.Toasts;
 import pl.nenko.client.module.BoolSetting;
@@ -62,7 +63,7 @@ public class ReplayModule extends Module {
     @Override
     public void onEnable() {
         if (mc.level != null && !ReplayRecorder.isAvailable()) {
-            Toasts.push("Replay starts recording on your next server join");
+            Toasts.push(Lang.t("Replay starts recording on your next server join"));
         }
     }
 

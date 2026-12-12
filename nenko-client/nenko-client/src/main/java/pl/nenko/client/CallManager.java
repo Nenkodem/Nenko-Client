@@ -300,7 +300,7 @@ public final class CallManager {
             } else {
                 end();
             }
-            Toasts.push("Call timed out");
+            Toasts.push(Lang.t("Call timed out"));
         }
         if (state == State.INCOMING && !silent && now - lastRing > 2500) {
             lastRing = now;
@@ -516,7 +516,7 @@ public final class CallManager {
         if (socket == ws || socket == null) {
             socket = null;
             if (state != State.IDLE) {
-                Toasts.push("Call connection lost");
+                Toasts.push(Lang.t("Call connection lost"));
             }
             cleanup();
         }
@@ -544,7 +544,7 @@ public final class CallManager {
                 setState(State.INCOMING);
                 lastRing = 0;
                 if (!silent) {
-                    Toasts.push(peerUuid, peerName, video ? "is FaceTiming you" : "is calling you");
+                    Toasts.push(peerUuid, peerName, video ? Lang.t("is FaceTiming you") : Lang.t("is calling you"));
                 }
             }
             case "accepted" -> {
@@ -554,37 +554,37 @@ public final class CallManager {
             }
             case "declined" -> {
                 if (state == State.OUTGOING) {
-                    Toasts.push(peerName + " declined the call");
+                    Toasts.push(peerUuid, peerName, Lang.t("declined the call"));
                     cleanup();
                 }
             }
             case "busy" -> {
-                Toasts.push("Busy");
+                Toasts.push(Lang.t("Busy"));
                 cleanup();
             }
             case "unavailable" -> {
-                Toasts.push("Friend is offline (needs Nenko Client)");
+                Toasts.push(Lang.t("Friend is offline (needs Nenko Client)"));
                 cleanup();
             }
             case "budget" -> {
                 int level = m.has("level") ? m.get("level").getAsInt() : 0;
                 if (level >= 1 && budgetLevel < 1) {
-                    Toasts.push("Video is limited right now (server load). Voice still works.");
+                    Toasts.push(Lang.t("Video is limited right now (server load). Voice still works."));
                 }
                 budgetLevel = level;
             }
             case "limit" -> {
-                Toasts.push("Calls are paused for today (server limit reached). Try again later.");
+                Toasts.push(Lang.t("Calls are paused for today (server limit reached). Try again later."));
                 cleanup();
             }
             case "cooldown" -> {
                 long ms = m.has("wait") ? m.get("wait").getAsLong() : 10_000;
-                Toasts.push("Wait a moment before calling again (" + (ms / 1000 + 1) + " s)");
+                Toasts.push(Lang.t("Wait a moment before calling again") + " (" + (ms / 1000 + 1) + " s)");
                 cleanup();
             }
             case "ended" -> {
                 if (state != State.IDLE) {
-                    Toasts.push("Call ended");
+                    Toasts.push(Lang.t("Call ended"));
                 }
                 cleanup();
             }
@@ -595,12 +595,12 @@ public final class CallManager {
 
     public static void invite(String uuid, String name, boolean withVideo) {
         if (!canCall()) {
-            Toasts.push("Calls unavailable (Online features off or not connected)");
+            Toasts.push(Lang.t("Calls unavailable (Online features off or not connected)"));
             return;
         }
         long wait = 10_000 - (System.currentTimeMillis() - lastInviteAt);
         if (wait > 0) {
-            Toasts.push("Wait a moment before calling again (" + (wait / 1000 + 1) + " s)");
+            Toasts.push(Lang.t("Wait a moment before calling again") + " (" + (wait / 1000 + 1) + " s)");
             return;
         }
         lastInviteAt = System.currentTimeMillis();
@@ -899,7 +899,7 @@ public final class CallManager {
             line.start();
         } catch (Exception e) {
             NenkoClient.LOGGER.warn("Nenko: brak dostepu do mikrofonu", e);
-            Minecraft.getInstance().execute(() -> Toasts.push("Microphone not available"));
+            Minecraft.getInstance().execute(() -> Toasts.push(Lang.t("Microphone not available")));
             return;
         }
         byte[] pcm = new byte[FRAME_BYTES];

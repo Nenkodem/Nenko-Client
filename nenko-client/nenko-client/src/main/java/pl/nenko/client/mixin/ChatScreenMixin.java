@@ -1,5 +1,6 @@
 package pl.nenko.client.mixin;
 
+import pl.nenko.client.Lang;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -45,7 +46,7 @@ public abstract class ChatScreenMixin extends Screen {
             return;
         }
         nenko$search = new EditBox(this.font, 4, 4, 170, 16, Component.literal("Search"));
-        nenko$search.setHint(Component.literal("Search chat..."));
+        nenko$search.setHint(Component.literal(Lang.t("Search chat...")));
         nenko$search.setMaxLength(40);
         nenko$search.setValue(ChatModule.query);
         nenko$search.setResponder(value -> ChatModule.query = value);

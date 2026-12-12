@@ -210,7 +210,7 @@ public final class ReplayPlayer {
             return;
         }
         if (mc.level != null) {
-            Toasts.push("Leave the world to watch a replay");
+            Toasts.push(Lang.t("Leave the world to watch a replay"));
             return;
         }
         loading = true;
@@ -260,7 +260,7 @@ public final class ReplayPlayer {
                 NenkoClient.LOGGER.warn("Replay: nie mozna wczytac nagrania", e);
                 mc.execute(() -> {
                     loading = false;
-                    Toasts.push("Replay: cannot read this file");
+                    Toasts.push(Lang.t("Replay: cannot read this file"));
                     mc.setScreen(new TitleScreen());
                 });
             }
@@ -318,7 +318,7 @@ public final class ReplayPlayer {
         } catch (Throwable t) {
             NenkoClient.LOGGER.error("Replay: nie udalo sie wystartowac", t);
             cleanup();
-            Toasts.push("Replay: failed to start");
+            Toasts.push(Lang.t("Replay: failed to start"));
             mc.setScreen(new TitleScreen());
         } finally {
             loading = false;
@@ -460,7 +460,7 @@ public final class ReplayPlayer {
         } catch (Throwable t) {
             NenkoClient.LOGGER.error("Replay: blad odtwarzania", t);
             cleanup();
-            Toasts.push("Replay stopped: error");
+            Toasts.push(Lang.t("Replay stopped: error"));
         }
     }
 

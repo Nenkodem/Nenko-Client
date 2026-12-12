@@ -87,7 +87,7 @@ public class ClickGuiScreen extends Screen {
         int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
         search = new EditBox(this.font, searchRight() - w, panelY() + 11, w, 18,
                 Component.literal("Search"));
-        search.setHint(Component.literal("Search..."));
+        search.setHint(Component.literal(Lang.t("Search...")));
         search.setMaxLength(24);
         search.setValue(query);
         search.setResponder(value -> query = value);

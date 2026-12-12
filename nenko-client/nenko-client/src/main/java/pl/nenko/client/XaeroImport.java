@@ -79,8 +79,8 @@ public final class XaeroImport {
             total += list.size();
             added += module.importWaypoints(list, worldKey(world));
         }
-        Toasts.push(worlds.isEmpty() ? "No Xaero's Minimap waypoints found"
-                : "Imported " + added + " of " + total + " waypoints from " + used + " worlds");
+        Toasts.push(worlds.isEmpty() ? Lang.t("No Xaero's Minimap waypoints found")
+                : (Lang.current() == Lang.Language.PL ? "Zaimportowano " + added + " z " + total + " punktów z " + used + " światów" : "Imported " + added + " of " + total + " waypoints from " + used + " worlds"));
     }
 
     /** Wszystkie waypointy z folderu swiata Xaero (wszystkie wymiary i zestawy). */

@@ -1,5 +1,6 @@
 package pl.nenko.client.gui;
 
+import pl.nenko.client.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -106,7 +107,7 @@ public class ReplayControlsScreen extends Screen {
             String hint = "[" + key + "] controls";
             g.drawString(mc.font, hint, x + w / 2 - 50 - 8 - mc.font.width(hint), y + 10, Theme.MUTED);
         } else {
-            g.drawString(mc.font, "Esc - close", x + w / 2 + 52, y + 10, Theme.MUTED);
+            g.drawString(mc.font, Lang.t("Esc - close"), x + w / 2 + 52, y + 10, Theme.MUTED);
         }
     }
 

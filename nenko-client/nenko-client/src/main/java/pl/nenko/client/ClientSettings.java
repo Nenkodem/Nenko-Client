@@ -80,10 +80,10 @@ public final class ClientSettings {
 
     public static String micLabel(String choice) {
         if (choice.isEmpty()) {
-            return "System default microphone";
+            return Lang.t("System default microphone");
         }
         if (MIC_SVC.equals(choice)) {
-            return "Simple Voice Chat microphone";
+            return Lang.t("Simple Voice Chat microphone");
         }
         return choice;
     }

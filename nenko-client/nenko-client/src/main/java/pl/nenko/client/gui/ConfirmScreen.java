@@ -1,5 +1,6 @@
 package pl.nenko.client.gui;
 
+import pl.nenko.client.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -55,7 +56,7 @@ public class ConfirmScreen extends Screen {
         int bw = (W - 32 - 8) / 2;
         int by = y() + H - 32;
         Ui.button(graphics, x() + 16, by, bw, 20, confirmLabel, Ui.inRect(mouseX, mouseY, x() + 16, by, bw, 20));
-        Ui.button(graphics, x() + 16 + bw + 8, by, bw, 20, "Cancel",
+        Ui.button(graphics, x() + 16 + bw + 8, by, bw, 20, Lang.t("Cancel"),
                 Ui.inRect(mouseX, mouseY, x() + 16 + bw + 8, by, bw, 20));
     }
 

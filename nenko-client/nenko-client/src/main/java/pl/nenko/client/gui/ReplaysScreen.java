@@ -198,7 +198,7 @@ public class ReplaysScreen extends Screen {
                     }
                     if (Ui.inRect(mx, my, x + w - 46, y + 5, 40, 20)) {
                         Path target = clips.get(i).path();
-                        Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Delete recording?",
+                        Minecraft.getInstance().setScreen(new ConfirmScreen(this, Lang.t("Delete recording?"),
                                 "\"" + clips.get(i).name() + "\" will be permanently deleted.", "Delete", () -> {
                                     try {
                                         Files.deleteIfExists(target);

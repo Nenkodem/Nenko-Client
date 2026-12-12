@@ -78,7 +78,7 @@ public class SaveReplayScreen extends Screen {
                 return true;
             }
             if (Ui.inRect(event.x(), event.y(), x() + 16 + bw + 8, by, bw, 20)) {
-                Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Delete recording?",
+                Minecraft.getInstance().setScreen(new ConfirmScreen(this, Lang.t("Delete recording?"),
                         "The recording will be permanently deleted.", "Delete", () -> finish(false)));
                 return true;
             }

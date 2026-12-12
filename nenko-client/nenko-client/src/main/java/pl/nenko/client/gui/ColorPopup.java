@@ -175,7 +175,7 @@ public class ColorPopup {
         graphics.fill(sx, y0 + 28, sx + SLIDER_W, y0 + 52, 0xFF000000 | hsv(hue, sat, val));
         Ui.outline(graphics, sx - 1, y0 + 27, SLIDER_W + 2, 26, Theme.TEXT);
 
-        graphics.drawString(font, "Brightness", sx, valY() - 11, Theme.MUTED);
+        graphics.drawString(font, Lang.t("Brightness"), sx, valY() - 11, Theme.MUTED);
         int full = hsv(hue, sat, 1f);
         for (int i = 0; i < SLIDER_W; i++) {
             float t = i / (float) (SLIDER_W - 1);

@@ -2,5 +2,14 @@
   "key.nenkoclient.open_gui": "Otwórz menu Nenko Client",
   "key.nenkoclient.zoom": "Zoom",
   "key.nenkoclient.freelook": "Wolna kamera",
+  "key.nenkoclient.waypoints": "Menu punktów",
+  "key.nenkoclient.waypoint_add": "Dodaj punkt tutaj",
+  "key.nenkoclient.replay_save": "Zapisz klip powtórki",
+  "key.nenkoclient.replay_controls": "Sterowanie powtórką (podczas oglądania)",
+  "key.nenkoclient.friends": "Otwórz menu znajomych",
+  "key.nenkoclient.call_ptt": "Naciśnij, aby mówić (rozmowa)",
+  "key.nenkoclient.call_answer": "Odbierz rozmowę",
+  "key.nenkoclient.call_end": "Zakończ / odrzuć rozmowę",
+  "key.nenkoclient.replay_mark": "Start/stop nagrywania powtórki",
   "key.category.nenkoclient.main": "Nenko Client"
 }

@@ -469,7 +469,7 @@ public class FriendsScreen extends Screen {
         int w = bannerW();
         Ui.draw9(graphics, Ui.TILE_O_ON, x, y, w, 26);
         ChatImages.head(graphics, pl.nenko.client.CallManager.peerUuid(), pl.nenko.client.CallManager.peerName(), x + 5, y + 3, 20);
-        String text = pl.nenko.client.CallManager.peerName() + (pl.nenko.client.CallManager.isVideo() ? " FaceTime" : " calling");
+        String text = pl.nenko.client.CallManager.peerName() + " " + (pl.nenko.client.CallManager.isVideo() ? Lang.t("is FaceTiming you") : Lang.t("is calling you"));
         graphics.drawString(this.font, Ui.ellipsize(this.font, text, w - 36 - 56), x + 30, y + 9, Theme.TEXT);
         int ax = x + w - 54;
         PixelIcons.button(graphics, ax, y + 4, 24, 18, "accept", Ui.inRect(mouseX, mouseY, ax, y + 4, 24, 18), true);
@@ -585,9 +585,9 @@ public class FriendsScreen extends Screen {
         PixelIcons.button(graphics, vcX(), y + 2, 24, 18, "phone", Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18), canCall);
         PixelIcons.button(graphics, ftX(), y + 2, 24, 18, "video", Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18), canCall);
         PixelIcons.button(graphics, removeX(), y + 2, 24, 18, "trash", Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18), true);
-        String tip = Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18) ? "Voice call"
-                : Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18) ? "FaceTime"
-                : Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) ? "Remove friend" : null;
+        String tip = Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18) ? Lang.t("Voice call")
+                : Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18) ? Lang.t("FaceTime")
+                : Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) ? Lang.t("Remove friend") : null;
         if (tip != null) {
             int tw = this.font.width(tip) + 8;
             int tx = Math.min(mouseX + 8, this.width - tw - 2);
@@ -788,7 +788,7 @@ public class FriendsScreen extends Screen {
         if (Ui.inRect(mx, my, vcX(), contentTop() + 2, 24, 18) || Ui.inRect(mx, my, ftX(), contentTop() + 2, 24, 18)) {
             boolean video = Ui.inRect(mx, my, ftX(), contentTop() + 2, 24, 18);
             if (!f.online()) {
-                pl.nenko.client.Toasts.push(f.name() + " is offline");
+                pl.nenko.client.Toasts.push(f.uuid(), f.name(), Lang.t("is offline"));
             } else {
                 pl.nenko.client.CallManager.invite(f.uuid(), f.name(), video);
             }

@@ -1,5 +1,6 @@
 package pl.nenko.client.mixin;
 
+import pl.nenko.client.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -59,7 +60,7 @@ public abstract class PauseScreenMixin extends Screen {
         } else {
             boolean paused = ReplayRecorder.isPaused();
             this.addRenderableWidget(ReplayPauseUi.make(x, y, paused ? "resume" : "pause",
-                    paused ? "Resume recording" : "Pause recording", () -> {
+                    paused ? Lang.t("Resume recording") : Lang.t("Pause recording"), () -> {
                         ReplayRecorder.togglePause();
                         this.rebuildWidgets();
                     }, true));

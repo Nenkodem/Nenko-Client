@@ -1,5 +1,6 @@
 package pl.nenko.client.gui;
 
+import pl.nenko.client.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -385,7 +386,7 @@ public final class CallUi {
             centered(g, mc, name, x + w / 2, ny, Theme.TEXT);
             if (!showButtons || big) {
                 String sub = switch (state) {
-                    case INCOMING -> CallManager.isVideo() ? "FaceTime..." : "Voice call...";
+                    case INCOMING -> CallManager.isVideo() ? Lang.t("FaceTime...") : Lang.t("Voice call...");
                     case OUTGOING -> "Calling...";
                     default -> clock();
                 };
@@ -426,7 +427,7 @@ public final class CallUi {
             int th = CallManager.remoteH();
             g.blit(RenderPipelines.GUI_TEXTURED, CallManager.remoteId(), x, y, 0f, 0f, w, h, tw, th, tw, th);
         } else {
-            centered(g, mc, "Waiting for video...", x + w / 2, y + h / 2 - 4, Theme.MUTED);
+            centered(g, mc, Lang.t("Waiting for video..."), x + w / 2, y + h / 2 - 4, Theme.MUTED);
         }
         if (speaking) {
             g.fill(x, y, x + w, y + 2, GREEN);

@@ -125,8 +125,8 @@ public class ClientSettingsScreen extends Screen {
 
     /** Przelacza jezyk: Auto -> English -> Polski -> ... -> Auto (w lewo odwrotnie). */
     private static void cycleLanguage(int direction) {
-        Lang.Language[] all = Lang.Language.values();
-        int index = Lang.getOverride() == null ? -1 : Lang.getOverride().ordinal();
+        Lang.Language[] all = Lang.ENABLED.toArray(new Lang.Language[0]);
+        int index = Lang.getOverride() == null ? -1 : Lang.ENABLED.indexOf(Lang.getOverride());
         index += direction;
         if (index >= all.length) {
             index = -1;
@@ -152,11 +152,11 @@ public class ClientSettingsScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL_O, px, py, PANEL_W, PANEL_H);
 
         Icons.draw(graphics, "settings", px + 14, py + 12, 22, Theme.ACCENT);
-        Ui.text(graphics, "Settings", px + 42, py + 13, 2.0f, Theme.TEXT);
+        Ui.text(graphics, Lang.t("Settings"), px + 42, py + 13, 2.0f, Theme.TEXT);
 
         for (int i = 0; i < 2; i++) {
             boolean on = tab == i;
-            Ui.button(graphics, tabX(i), tabY(), 100, 20, i == 0 ? "General" : "Voice chat",
+            Ui.button(graphics, tabX(i), tabY(), 100, 20, i == 0 ? Lang.t("General") : Lang.t("Voice chat"),
                     on || Ui.inRect(mouseX, mouseY, tabX(i), tabY(), 100, 20));
         }
         int bx = controlRight() - BTN_W;
@@ -165,40 +165,40 @@ public class ClientSettingsScreen extends Screen {
             int ry = rowY(r);
             switch (id) {
                 case LANG -> {
-                    drawRowLabel(graphics, "Language", r);
+                    drawRowLabel(graphics, Lang.t("Language"), r);
                     Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, languageLabel(), Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
                 }
                 case MENU_KEY -> {
-                    drawRowLabel(graphics, "Menu key", r);
+                    drawRowLabel(graphics, Lang.t("Menu key"), r);
                     String l = listening == 1 ? Lang.tr("ui.presskey") : NenkoClient.OPEN_GUI_KEY.getTranslatedKeyMessage().getString();
                     Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 1 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
                 }
                 case FRIENDS_KEY_ROW -> {
-                    drawRowLabel(graphics, "Friends key", r);
+                    drawRowLabel(graphics, Lang.t("Friends key"), r);
                     String l = listening == 2 ? Lang.tr("ui.presskey") : NenkoClient.FRIENDS_KEY.getTranslatedKeyMessage().getString();
                     Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 2 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
                 }
                 case ANIM -> {
-                    drawRowLabel(graphics, "Menu animation", r);
+                    drawRowLabel(graphics, Lang.t("Menu animation"), r);
                     Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
                 }
                 case MIC -> {
-                    drawRowLabel(graphics, "Call microphone", r);
+                    drawRowLabel(graphics, Lang.t("Call microphone"), r);
                     int mx0 = controlRight() - MIC_W;
                     Ui.button(graphics, mx0, ry + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
                             Ui.inRect(mouseX, mouseY, mx0, ry + 4, MIC_W, BTN_H));
                 }
                 case PTT -> {
-                    drawRowLabel(graphics, "Push to talk", r);
+                    drawRowLabel(graphics, Lang.t("Push to talk"), r);
                     Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.pushToTalk);
                 }
                 case PTT_KEY -> {
-                    drawRowLabel(graphics, "Push-to-talk key", r);
+                    drawRowLabel(graphics, Lang.t("Push-to-talk key"), r);
                     String l = listening == 3 ? Lang.tr("ui.presskey") : NenkoClient.CALL_PTT_KEY.getTranslatedKeyMessage().getString();
                     Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 3 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
                 }
                 case DND -> {
-                    drawRowLabel(graphics, "Do not disturb (calls)", r);
+                    drawRowLabel(graphics, Lang.t("Do not disturb (calls)"), r);
                     Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.dnd);
                 }
                 default -> {

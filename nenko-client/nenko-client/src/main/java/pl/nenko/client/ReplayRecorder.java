@@ -96,7 +96,7 @@ public final class ReplayRecorder {
                 resetRecording();
                 mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
                 if (mark != null) {
-                    Toasts.push("Replay recording started");
+                    Toasts.push(Lang.t("Replay recording started"));
                 }
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie mozna zaczac nagrywania", e);
@@ -230,7 +230,7 @@ public final class ReplayRecorder {
             paused = false;
             PAUSES.clear();
         }
-        Toasts.push("Replay recording started");
+        Toasts.push(Lang.t("Replay recording started"));
     }
 
     /** Wstrzymuje / wznawia nagrywanie (przerwa nie wchodzi do klipu). */
@@ -248,7 +248,7 @@ public final class ReplayRecorder {
                 pauseStart = nowMs();
             }
         }
-        Toasts.push(isPaused() ? "Replay recording paused" : "Replay recording resumed");
+        Toasts.push(isPaused() ? Lang.t("Replay recording paused") : Lang.t("Replay recording resumed"));
     }
 
     /** Konczy nagranie; pyta o zapis albo zapisuje/usuwa wg ustawienia. */
@@ -266,7 +266,7 @@ public final class ReplayRecorder {
                 done = new Pending(target, mark, now, address, defaultName(), takePauses(now));
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie udalo sie skopiowac sesji", e);
-                Toasts.push("Replay: saving failed");
+                Toasts.push(Lang.t("Replay: saving failed"));
             }
             resetRecording();
         }
@@ -283,13 +283,13 @@ public final class ReplayRecorder {
             }
             resetRecording();
         }
-        Toasts.push("Replay recording deleted");
+        Toasts.push(Lang.t("Replay recording deleted"));
     }
 
     /** Klawisz: start, a przy kolejnym nacisnieciu koniec nagrania. */
     public static void toggleRecording() {
         if (!isAvailable()) {
-            Toasts.push("Replay: not recording (join a server with the module on)");
+            Toasts.push(Lang.t("Replay: not recording (join a server with the module on)"));
         } else if (isMarked()) {
             finishRecording();
         } else {
@@ -332,7 +332,7 @@ public final class ReplayRecorder {
         int color = 0xFFFF5555;
         if (isMarked()) {
             long sec = recordedMs() / 1000;
-            text = (isPaused() ? "PAUSED " : "REC ") + String.format("%d:%02d", sec / 60, sec % 60);
+            text = (isPaused() ? Lang.t("PAUSED ") : "REC ") + String.format("%d:%02d", sec / 60, sec % 60);
             color = isPaused() ? 0xFFFFC832 : 0xFFFF5555;
         }
         float progress = saveProgress;
@@ -435,10 +435,10 @@ public final class ReplayRecorder {
                         saveProgress = Math.min(1f, (float) done / total);
                     }
                 }
-                Minecraft.getInstance().execute(() -> Toasts.push("Clip saved: " + fileName));
+                Minecraft.getInstance().execute(() -> Toasts.push(Lang.t("Clip saved: ") + fileName));
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: zapis klipu nie powiodl sie", e);
-                Minecraft.getInstance().execute(() -> Toasts.push("Replay: saving failed"));
+                Minecraft.getInstance().execute(() -> Toasts.push(Lang.t("Replay: saving failed")));
             } finally {
                 saveProgress = -1f;
                 deleteQuietly(p.file());
@@ -482,7 +482,7 @@ public final class ReplayRecorder {
         final String addr;
         synchronized (LOCK) {
             if (active == null || out == null) {
-                Toasts.push("Replay: not recording (join a server with the module on)");
+                Toasts.push(Lang.t("Replay: not recording (join a server with the module on)"));
                 return;
             }
             try {
@@ -491,7 +491,7 @@ public final class ReplayRecorder {
                 Files.copy(sessionFile, snapshot, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie udalo sie skopiowac sesji", e);
-                Toasts.push("Replay: saving failed");
+                Toasts.push(Lang.t("Replay: saving failed"));
                 return;
             }
             durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
