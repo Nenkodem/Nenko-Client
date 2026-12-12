@@ -62,7 +62,7 @@ public class SaturationModule extends Module {
         super("saturation", "Saturation", true);
         barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
         heldPreview = addSetting(new BoolSetting("held", "Held food preview", true));
-        tooltip = addSetting(new BoolSetting("tooltip", "Tooltip: hunger + saturation", true));
+        tooltip = addSetting(new BoolSetting("tooltip", "Tooltip", true));
         instance = this;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
@@ -250,7 +250,11 @@ public class SaturationModule extends Module {
         float newSaturation = Math.min((float) newLevel, saturation + food.saturation());
         boolean hungerGain = newLevel > level;
         boolean saturationGain = newSaturation > saturation;
-        if (!hungerGain && !saturationGain) {
+        float health = mc.player.getHealth();
+        float maxHealth = mc.player.getMaxHealth();
+        float healed = Math.min(maxHealth - health,
+                Math.max(0f, estimateHealing(newLevel, newSaturation) - estimateHealing(level, saturation)));
+        if (!hungerGain && !saturationGain && healed <= 0f) {
             return; // nic by sie nie zmienilo
         }
 
@@ -268,9 +272,63 @@ public class SaturationModule extends Module {
                 graphics.blit(RenderPipelines.GUI_TEXTURED, FOOD_FULL, x, top, 0f, 0f, ICON, ICON, ICON, ICON, tint);
             }
         }
+        // serca, ktore odzyskasz dzieki jedzeniu (regeneracja z sytosci), pulsuja tak samo
+        if (healed > 0f) {
+            drawHearts(graphics, health, healed, maxHealth, (alpha << 24) | 0xFFFFFF);
+        }
         // saturacja po zjedzeniu: polprzezroczysta zlota obwodka (aktualna, pelna, rysuje sie potem na wierzchu)
         if (saturationGain) {
             drawOutline(graphics, newSaturation, (alpha << 24) | 0xFFE680);
+        }
+    }
+
+    /** Szacuje, ile zdrowia odzyska gracz z samej regeneracji przy danym glodzie i saturacji (jak vanillowy FoodData). */
+    private static float estimateHealing(int food, float saturation) {
+        float health = 0f;
+        float exhaustion = 0f;
+        for (int guard = 0; guard < 400; guard++) {
+            if (saturation > 0f && food >= 20) {
+                float used = Math.min(saturation, 6f);
+                exhaustion += used;
+                health += used / 6f;
+            } else if (food >= 18) {
+                exhaustion += 6f;
+                health += 1f;
+            } else {
+                break;
+            }
+            while (exhaustion >= 4f) {
+                exhaustion -= 4f;
+                if (saturation > 0f) {
+                    saturation = Math.max(saturation - 1f, 0f);
+                } else {
+                    food = Math.max(food - 1, 0);
+                }
+            }
+        }
+        return health;
+    }
+
+    private static final Identifier HEART_FULL = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/full.png");
+    private static final Identifier HEART_HALF = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/half.png");
+
+    /** Pulsujace serca w miejscu zdrowia, ktore zostanie odzyskane (polowki serc = 1 punkt). */
+    private static void drawHearts(GuiGraphics graphics, float health, float healed, float maxHealth, int tint) {
+        int rows = (int) Math.ceil(maxHealth / 20f);
+        int rowStep = Math.max(10 - (rows - 2), 3);
+        int left = graphics.guiWidth() / 2 - 91;
+        int top = graphics.guiHeight() - 39;
+        int units = (int) Math.floor(health);
+        int target = Math.min((int) Math.ceil(maxHealth), (int) Math.floor(health + healed + 0.5f));
+        int u = units;
+        while (u < target) {
+            int index = u / 2;
+            int x = left + (index % 10) * ICON_STEP;
+            int y = top - (index / 10) * rowStep;
+            boolean full = u % 2 == 0 && target - u >= 2;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, full || u % 2 == 1 ? HEART_FULL : HEART_HALF,
+                    x, y, 0f, 0f, ICON, ICON, ICON, ICON, tint);
+            u += full ? 2 : (u % 2 == 1 ? 1 : 1);
         }
     }
 }

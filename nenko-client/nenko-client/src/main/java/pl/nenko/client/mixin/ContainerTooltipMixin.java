@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import pl.nenko.client.module.impl.ShulkerTooltipModule;
+import pl.nenko.client.module.impl.ContainerTooltipModule;
 
 /** Podmienia podpowiedz shulkera w ekwipunku na siatke 9x3 (Shulker Tooltip). */
 @Mixin(AbstractContainerScreen.class)
@@ -18,7 +18,7 @@ public abstract class ContainerTooltipMixin {
 
     @Inject(method = "renderTooltip", at = @At("HEAD"), cancellable = true, require = 0)
     private void nenko$shulker(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
-        if (ShulkerTooltipModule.render((AbstractContainerScreen<?>) (Object) this, hoveredSlot, graphics, mouseX, mouseY)) {
+        if (ContainerTooltipModule.render((AbstractContainerScreen<?>) (Object) this, hoveredSlot, graphics, mouseX, mouseY)) {
             ci.cancel();
         }
     }

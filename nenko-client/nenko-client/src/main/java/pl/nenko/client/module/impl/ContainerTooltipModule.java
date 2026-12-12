@@ -1,6 +1,7 @@
 package pl.nenko.client.module.impl;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -9,9 +10,17 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.Compat;
@@ -30,12 +39,12 @@ import java.util.List;
  * Pokazuje sie po Shiftcie (albo zawsze). Klawisz blokady "przypina" podglad, wiec mozna zjechac kursorem
  * na itemy ze shulkera i zobaczyc ich zwykle podpowiedzi (np. enchanty). Dziala w trybie przytrzymania albo przelaczania.
  */
-public class ShulkerTooltipModule extends Module {
+public class ContainerTooltipModule extends Module {
     private static final int CELL = 18;
-    private static final int PAD = 4;
+    private static final int PAD = 7;
     private static final int TITLE_H = 12;
 
-    private static ShulkerTooltipModule instance;
+    private static ContainerTooltipModule instance;
 
     private final BoolSetting always;
     private final BoolSetting lock;
@@ -48,21 +57,34 @@ public class ShulkerTooltipModule extends Module {
     private Screen lockedScreen;
     private boolean keyPrev;
 
-    public ShulkerTooltipModule() {
-        super("shulker", "Shulker Tooltip", false);
+    public ContainerTooltipModule() {
+        super("containers", "Container Tooltip", false);
         always = addSetting(new BoolSetting("sb_always", "Show without Shift", false));
-        layout = addSetting(new ChoiceSetting("sb_layout", "Item layout",
-                new int[] {0, 1}, new String[] {"As in shulker", "Merged totals"}, 0));
-        lock = addSetting(new BoolSetting("sb_lock", "Lock tooltip with a key", true));
-        KeySetting key = addSetting(new KeySetting("sb_key", "Lock key", () -> NenkoClient.SHULKER_LOCK_KEY));
-        toggleMode = addSetting(new BoolSetting("sb_toggle", "Toggle mode (instead of holding)", false));
+        layout = addSetting(new ChoiceSetting("sb_layout", "Layout",
+                new int[] {0, 1}, new String[] {"Original", "Merged"}, 0));
+        lock = addSetting(new BoolSetting("sb_lock", "Lock with a key", true));
+        KeySetting key = addSetting(new KeySetting("sb_key", "Lock key", () -> NenkoClient.CONTAINER_LOCK_KEY));
+        toggleMode = addSetting(new BoolSetting("sb_toggle", "Toggle mode", false));
         key.setVisibleWhen(lock::get);
         toggleMode.setVisibleWhen(lock::get);
         instance = this;
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
+    }
+
+    /** Zamiast listy "Diament x4..." dajemy tylko podpowiedz, jak otworzyc podglad. */
+    private void onTooltip(ItemStack stack, List<Component> lines) {
+        if (!isEnabled() || contents(stack) == null) {
+            return;
+        }
+        lines.removeIf(line -> line.getContents() instanceof TranslatableContents tc
+                && tc.getKey().startsWith("container.shulkerBox."));
+        if (!always.get()) {
+            lines.add(Component.literal(Lang.t("Hold Shift to preview")).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private static boolean keyDown() {
-        var mapping = NenkoClient.SHULKER_LOCK_KEY;
+        var mapping = NenkoClient.CONTAINER_LOCK_KEY;
         InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(mapping);
         if (key.getValue() == GLFW.GLFW_KEY_UNKNOWN) {
             return false;
@@ -81,8 +103,26 @@ public class ShulkerTooltipModule extends Module {
     }
 
     private static boolean isShulker(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock
-                && contents(stack) != null;
+        return !stack.isEmpty() && contents(stack) != null;
+    }
+
+    /** {kolumny, rzedy}: shulker/skrzynia/beczka 9x3, lej 5x1, dozownik 3x3, inne - wg liczby przedmiotow. */
+    private static int[] gridOf(ItemStack stack, int items) {
+        if (stack.getItem() instanceof BlockItem item) {
+            var block = item.getBlock();
+            if (block instanceof ShulkerBoxBlock || block instanceof ChestBlock || block instanceof BarrelBlock
+                    || block instanceof EnderChestBlock) {
+                return new int[] {9, 3};
+            }
+            if (block instanceof HopperBlock) {
+                return new int[] {5, 1};
+            }
+            if (block instanceof DispenserBlock) {
+                return new int[] {3, 3};
+            }
+        }
+        int rows = Math.max(1, Math.min(6, (items + 8) / 9));
+        return new int[] {9, rows};
     }
 
     private static ItemContainerContents contents(ItemStack stack) {
@@ -94,12 +134,12 @@ public class ShulkerTooltipModule extends Module {
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box && box.getColor() != null) {
             return box.getColor().getFireworkColor();
         }
-        return 0x9A6EA8;
+        return -1; // inne kontenery: zwykla szarosc
     }
 
     /** Wywolywane zamiast vanillowego renderTooltip kontenera. Zwraca true, gdy podglad sam narysowal podpowiedz. */
     public static boolean render(AbstractContainerScreen<?> screen, Slot hovered, GuiGraphics g, int mx, int my) {
-        ShulkerTooltipModule self = instance;
+        ContainerTooltipModule self = instance;
         return self != null && self.isEnabled() && self.draw(screen, hovered, g, mx, my);
     }
 
@@ -146,8 +186,11 @@ public class ShulkerTooltipModule extends Module {
         }
 
         List<ItemStack> cells = cellsOf(stack);
-        int pw = 9 * CELL + PAD * 2;
-        int ph = 3 * CELL + PAD * 2 + TITLE_H;
+        int[] grid = gridOf(stack, cells.size());
+        int cols = grid[0];
+        int rows = grid[1];
+        int pw = cols * CELL + PAD * 2;
+        int ph = rows * CELL + PAD * 2 + TITLE_H;
         int x;
         int y;
         if (locked) {
@@ -160,45 +203,64 @@ public class ShulkerTooltipModule extends Module {
         }
         Font font = mc.font;
         int rgb = tint(stack);
-        int border = 0xFF000000 | rgb;
-        int bg = 0xF0100010;
 
+        // wyglad jak vanillowe GUI: szare tlo z fazowaniem, ciemne wglebione sloty; kolor shulkera barwi tlo
+        int base = rgb < 0 ? 0xC6C6C6 : mix(0xC6C6C6, rgb, 0.55f);
+        int light = 0xFF000000 | mix(base, 0xFFFFFF, 0.75f);
+        int dark = 0xFF000000 | mix(base, 0x000000, 0.55f);
+        int face = 0xFF000000 | base;
+        int slotFace = 0xFF000000 | mix(base, 0x000000, 0.28f);
         Compat.overlayBegin(g);
-        g.fill(x - 1, y - 1, x + pw + 1, y + ph + 1, border);
-        g.fill(x, y, x + pw, y + ph, bg);
-        g.drawString(font, stack.getHoverName(), x + PAD, y + PAD - 1, 0xFFFFFFFF);
+        g.fill(x, y + 1, x + pw, y + ph - 1, 0xFF000000);
+        g.fill(x + 1, y, x + pw - 1, y + ph, 0xFF000000);
+        g.fill(x + 1, y + 1, x + pw - 1, y + ph - 1, face);
+        g.fill(x + 1, y + 1, x + pw - 2, y + 2, light);
+        g.fill(x + 1, y + 1, x + 2, y + ph - 2, light);
+        g.fill(x + 2, y + ph - 2, x + pw - 1, y + ph - 1, dark);
+        g.fill(x + pw - 2, y + 2, x + pw - 1, y + ph - 1, dark);
+        g.drawString(font, stack.getHoverName(), x + PAD, y + PAD - 1, 0xFF404040, false);
         int gx = x + PAD;
         int gy = y + PAD + TITLE_H;
         int hoverCell = -1;
-        for (int i = 0; i < 27; i++) {
-            int cx = gx + (i % 9) * CELL;
-            int cy = gy + (i / 9) * CELL;
-            g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, 0x66000000 | rgb & 0x00FFFFFF);
-            if (locked && mx >= cx && mx < cx + CELL - 1 && my >= cy && my < cy + CELL - 1) {
+        int total = cols * rows;
+        for (int i = 0; i < total; i++) {
+            int cx = gx + (i % cols) * CELL;
+            int cy = gy + (i / cols) * CELL;
+            g.fill(cx, cy, cx + CELL, cy + CELL, light);
+            g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, dark);
+            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, slotFace);
+            if (locked && mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL) {
                 hoverCell = i;
             }
         }
         boolean merged = layout.get() == 1;
-        for (int i = 0; i < 27 && i < cells.size(); i++) {
+        for (int i = 0; i < total && i < cells.size(); i++) {
             ItemStack cell = cells.get(i);
             if (cell.isEmpty()) {
                 continue;
             }
-            int cx = gx + (i % 9) * CELL;
-            int cy = gy + (i / 9) * CELL;
+            int cx = gx + (i % cols) * CELL;
+            int cy = gy + (i / cols) * CELL;
             g.renderItem(cell, cx + 1, cy + 1);
             g.renderItemDecorations(font, cell, cx + 1, cy + 1, merged ? count(cell) : null);
         }
         if (hoverCell >= 0) {
-            int cx = gx + (hoverCell % 9) * CELL;
-            int cy = gy + (hoverCell / 9) * CELL;
-            g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, 0x80FFFFFF);
+            int cx = gx + (hoverCell % cols) * CELL;
+            int cy = gy + (hoverCell / cols) * CELL;
+            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x80FFFFFF);
         }
         Compat.overlayEnd(g);
         if (hoverCell >= 0 && hoverCell < cells.size() && !cells.get(hoverCell).isEmpty()) {
             Compat.itemTooltip(g, font, cells.get(hoverCell), mx, my);
         }
         return true;
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 0xFF) * (1 - t) + ((b >> 16) & 0xFF) * t);
+        int gr = (int) (((a >> 8) & 0xFF) * (1 - t) + ((b >> 8) & 0xFF) * t);
+        int bl = (int) ((a & 0xFF) * (1 - t) + (b & 0xFF) * t);
+        return (r << 16) | (gr << 8) | bl;
     }
 
     private static String count(ItemStack stack) {
@@ -210,7 +272,8 @@ public class ShulkerTooltipModule extends Module {
     }
 
     private void place(AbstractContainerScreen<?> screen, int mx, int my, ItemStack stack) {
-        int[] p = position(screen, mx, my, 9 * CELL + PAD * 2, 3 * CELL + PAD * 2 + TITLE_H);
+        int[] grid = gridOf(stack, cellsOf(stack).size());
+        int[] p = position(screen, mx, my, grid[0] * CELL + PAD * 2, grid[1] * CELL + PAD * 2 + TITLE_H);
         lockX = p[0];
         lockY = p[1];
     }

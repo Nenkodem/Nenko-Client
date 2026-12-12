@@ -46,7 +46,7 @@ public class ModuleManager {
         add(new FullbrightModule());
         add(new BorderlessModule());
         add(new SaturationModule());
-        add(new pl.nenko.client.module.impl.ShulkerTooltipModule());
+        add(new pl.nenko.client.module.impl.ContainerTooltipModule());
         add(new NametagModule());
         add(new pl.nenko.client.module.impl.CrosshairModule());
         add(new TntTimerModule());
