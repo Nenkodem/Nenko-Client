@@ -1,11 +1,16 @@
-# Nenko Client 1.4.2
+# Nenko Client 1.5.0
 
-## Languages
-- Only **English** and **Polish** are enabled for now (the other translations are kept for later)
-- Everything that was hardcoded in English now has a Polish translation (calls, notifications, settings, Friends menu, replay, waypoints, key names)
-- The language picker in settings is now a dropdown list (Auto / English / Polski)
+## New
+- **Shulker Tooltip** module – hover a shulker box in any inventory and hold Shift (or enable "Show without Shift") to see its contents as a 9×3 grid tinted with the box colour.
+  - **Lock key** (hold or toggle mode) keeps the grid open so you can hover items inside to see their normal tooltips and enchantments.
+  - **Item layout**: exactly as in the shulker, or merged totals (4 stacks of 64 → 256).
+- **Dynamic FPS** (Settings → Performance) – optional lower FPS limit when the window is inactive or minimized; both values are editable.
+- **Settings redesign** – one larger page split into categories (General, Voice chat, Performance) in two columns with compact controls.
+- Confirmation dialogs: the confirm button highlights red on hover.
 
-## Compatibility
-- Added support for Minecraft **1.21.4** (experimental)
+## Performance (always on)
+- Particle culling: particles behind walls, behind the camera and inside solid blocks are skipped, plus your own potion particles in first person.
+- Distance limits for far-away block entities, dropped items, item frames and armor stands.
+- Cached text in HUD widgets to cut per-frame work.
 
-**Requires Fabric API** (Required dependency).
+**Requires Fabric API** (Required dependency)
