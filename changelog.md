@@ -1,9 +1,10 @@
 # Nenko Client 1.5.0
 
 ## New
-- **Shulker Tooltip** module – hover a shulker box in any inventory and hold Shift (or enable "Show without Shift") to see its contents as a 9×3 grid tinted with the box colour.
+- **Container Tooltip** module – hover a shulker box (or any container item that stores items) to see its contents as a vanilla-style grid, tinted with the box colour. Replaces the "Item x64" text list with a "Hold Shift to preview" hint.
   - **Lock key** (hold or toggle mode) keeps the grid open so you can hover items inside to see their normal tooltips and enchantments.
-  - **Item layout**: exactly as in the shulker, or merged totals (4 stacks of 64 → 256).
+  - **Layout**: original slots or merged totals (4 stacks of 64 → 256).
+- **Held food preview** now also pulses the hearts you will regenerate.
 - **Dynamic FPS** (Settings → Performance) – optional lower FPS limit when the window is inactive or minimized; both values are editable.
 - **Settings redesign** – one larger page split into categories (General, Voice chat, Performance) in two columns with compact controls.
 - Confirmation dialogs: the confirm button highlights red on hover.
