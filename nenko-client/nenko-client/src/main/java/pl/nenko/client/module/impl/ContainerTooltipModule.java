@@ -135,7 +135,8 @@ public class ContainerTooltipModule extends Module {
 
     private static List<ItemStack> contents(ItemStack stack) {
         if (isEnderChest(stack)) {
-            return enderCache;
+            List<ItemStack> live = liveEnder();
+            return live != null ? live : enderCache;
         }
         ItemContainerContents c = stack.get(DataComponents.CONTAINER);
         if (c == null || c.nonEmptyStream().findAny().isEmpty()) {
@@ -144,6 +145,27 @@ public class ContainerTooltipModule extends Module {
         List<ItemStack> list = new ArrayList<>();
         c.stream().forEach(list::add);
         return list;
+    }
+
+    /** W jednym graczu serwer jest u nas, wiec enderchest czytamy na zywo (na serwerach zdalnych klient go nie dostaje). */
+    private static List<ItemStack> liveEnder() {
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) {
+            return null;
+        }
+        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+        if (player == null) {
+            return null;
+        }
+        var inv = player.getEnderChestInventory();
+        List<ItemStack> list = new ArrayList<>();
+        boolean any = false;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack item = inv.getItem(i);
+            any |= !item.isEmpty();
+            list.add(item);
+        }
+        return any ? list : null;
     }
 
     @Override
