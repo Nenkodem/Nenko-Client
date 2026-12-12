@@ -135,11 +135,49 @@ public class ContainerTooltipModule extends Module {
         return list;
     }
 
+    private static final java.util.Map<String, Integer> TINTS = new java.util.HashMap<>();
+
+    /** Kolor shulkera = srednia z prawdziwej tekstury wieka (wiec dokladnie taki, jaki ma blok). */
     private static int tint(ItemStack stack) {
-        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box) {
-            return box.getColor() != null ? box.getColor().getFireworkColor() : 0x956A9E; // niefarbowany = fioletowy
+        if (!(stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box)) {
+            return -1; // inne kontenery: zwykla szarosc
         }
-        return -1; // inne kontenery: zwykla szarosc
+        String name = box.getColor() == null ? "shulker" : "shulker_" + box.getColor().getName();
+        Integer cached = TINTS.get(name);
+        if (cached != null) {
+            return cached;
+        }
+        int color = box.getColor() != null ? box.getColor().getFireworkColor() : 0x956A9E;
+        try {
+            var res = mc.getResourceManager().getResource(
+                    net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/shulker/" + name + ".png"));
+            if (res.isPresent()) {
+                try (var in = res.get().open(); var img = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                    long r = 0;
+                    long g = 0;
+                    long b = 0;
+                    int n = 0;
+                    for (int y = 0; y < Math.min(28, img.getHeight()); y++) {
+                        for (int x = 0; x < img.getWidth(); x++) {
+                            int px = img.getPixel(x, y);
+                            if ((px >>> 24) > 200) {
+                                r += (px >> 16) & 0xFF;
+                                g += (px >> 8) & 0xFF;
+                                b += px & 0xFF;
+                                n++;
+                            }
+                        }
+                    }
+                    if (n > 0) {
+                        color = ((int) (r / n) << 16) | ((int) (g / n) << 8) | (int) (b / n);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // zostaje kolor farby
+        }
+        TINTS.put(name, color);
+        return color;
     }
 
     /** Wywolywane zamiast vanillowego renderTooltip kontenera. Zwraca true, gdy podglad sam narysowal podpowiedz. */
@@ -210,7 +248,7 @@ public class ContainerTooltipModule extends Module {
         int rgb = tint(stack);
 
         // wyglad jak vanillowe GUI: szare tlo z fazowaniem, ciemne wglebione sloty; kolor shulkera barwi tlo
-        int base = rgb < 0 ? 0xC6C6C6 : mix(rgb, 0xFFFFFF, 0.12f);
+        int base = rgb < 0 ? 0xC6C6C6 : rgb;
         int light = 0xFF000000 | mix(base, 0xFFFFFF, 0.55f);
         int dark = 0xFF000000 | mix(base, 0x000000, 0.45f);
         int face = 0xFF000000 | base;
