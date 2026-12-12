@@ -78,7 +78,6 @@ public class ClientSettingsScreen extends Screen {
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
     private static final int DND = 13;
-    private static final int SIZE_KEY = 14;
 
     /** Wiersze biezacej kategorii; klawisz push-to-talk pojawia sie tylko gdy push-to-talk jest wlaczony. */
     private java.util.List<Integer> rows() {
@@ -95,7 +94,6 @@ public class ClientSettingsScreen extends Screen {
                 r.add(PTT_KEY);
             }
             r.add(DND);
-            r.add(SIZE_KEY);
         }
         return r;
     }
@@ -203,11 +201,6 @@ public class ClientSettingsScreen extends Screen {
                     drawRowLabel(graphics, "Do not disturb (calls)", r);
                     Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.dnd);
                 }
-                case SIZE_KEY -> {
-                    drawRowLabel(graphics, "Call window size key", r);
-                    String l = listening == 4 ? Lang.tr("ui.presskey") : NenkoClient.CALL_SIZE_KEY.getTranslatedKeyMessage().getString();
-                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 4 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
-                }
                 default -> {
                 }
             }
@@ -247,8 +240,7 @@ public class ClientSettingsScreen extends Screen {
 
     private void bind(InputConstants.Key key) {
         KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY
-                : listening == 3 ? NenkoClient.CALL_PTT_KEY
-                : listening == 4 ? NenkoClient.CALL_SIZE_KEY : NenkoClient.OPEN_GUI_KEY;
+                : listening == 3 ? NenkoClient.CALL_PTT_KEY : NenkoClient.OPEN_GUI_KEY;
         mapping.setKey(key);
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
@@ -316,12 +308,6 @@ public class ClientSettingsScreen extends Screen {
                 case PTT_KEY -> {
                     if (event.button() == 0 && onButton) {
                         listening = 3;
-                        return true;
-                    }
-                }
-                case SIZE_KEY -> {
-                    if (event.button() == 0 && onButton) {
-                        listening = 4;
                         return true;
                     }
                 }
