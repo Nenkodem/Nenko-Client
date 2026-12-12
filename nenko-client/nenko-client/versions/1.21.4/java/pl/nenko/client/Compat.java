@@ -127,4 +127,18 @@ public final class Compat {
     public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
         out.accept(net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget()));
     }
+
+    /** Do 1.21.5 elementy maja glebokosc Z, wiec nakladka musi byc wyzej niz przedmioty ekranu. */
+    public static void overlayBegin(net.minecraft.client.gui.GuiGraphics g) {
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 400f);
+    }
+
+    public static void overlayEnd(net.minecraft.client.gui.GuiGraphics g) {
+        g.pose().popPose();
+    }
+
+    public static void itemTooltip(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {
+        g.renderTooltip(font, stack, x, y);
+    }
 }

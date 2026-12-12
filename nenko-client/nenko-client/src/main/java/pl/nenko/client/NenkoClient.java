@@ -34,6 +34,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping CALL_END_KEY;
     public static KeyMapping CALL_PTT_KEY;
     public static KeyMapping FRIENDS_KEY;
+    public static KeyMapping SHULKER_LOCK_KEY;
 
     @Override
     public void onInitializeClient() {
@@ -42,6 +43,8 @@ public class NenkoClient implements ClientModInitializer {
         NenkoConfig.load(MODULES);
         Profiles.load();
 
+        SHULKER_LOCK_KEY = KeyBindingHelper.registerKeyBinding(
+                Compat.keyMapping("key.nenkoclient.shulker_lock", GLFW.GLFW_KEY_LEFT_ALT));
         OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.open_gui", GLFW.GLFW_KEY_RIGHT_SHIFT));
         ZOOM_KEY = KeyBindingHelper.registerKeyBinding(

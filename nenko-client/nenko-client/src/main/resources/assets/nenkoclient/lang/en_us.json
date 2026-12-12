@@ -1,6 +1,7 @@
 {
   "key.nenkoclient.open_gui": "Open Nenko Client menu",
   "key.nenkoclient.zoom": "Zoom",
+  "key.nenkoclient.shulker_lock": "Lock Shulker tooltip",
   "key.nenkoclient.freelook": "Freelook",
   "key.nenkoclient.waypoints": "Waypoints menu",
   "key.nenkoclient.waypoint_add": "Add waypoint here",

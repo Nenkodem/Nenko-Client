@@ -1,6 +1,7 @@
 {
   "key.nenkoclient.open_gui": "Otwórz menu Nenko Client",
   "key.nenkoclient.zoom": "Zoom",
+  "key.nenkoclient.shulker_lock": "Zablokuj podgląd shulkera",
   "key.nenkoclient.freelook": "Wolna kamera",
   "key.nenkoclient.waypoints": "Menu punktów",
   "key.nenkoclient.waypoint_add": "Dodaj punkt tutaj",

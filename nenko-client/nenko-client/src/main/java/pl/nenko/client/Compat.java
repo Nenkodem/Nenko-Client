@@ -138,4 +138,15 @@ public final class Compat {
     public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
         net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget(), out);
     }
+
+    /** Rysowanie nad zawartoscia ekranu (od 1.21.6 kolejnosc wynika z kolejnosci rysowania). */
+    public static void overlayBegin(net.minecraft.client.gui.GuiGraphics g) {
+    }
+
+    public static void overlayEnd(net.minecraft.client.gui.GuiGraphics g) {
+    }
+
+    public static void itemTooltip(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {
+        g.setTooltipForNextFrame(font, stack, x, y);
+    }
 }
