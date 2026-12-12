@@ -54,6 +54,9 @@ public final class NenkoConfig {
         ClientSettings.micDevice = props.getProperty("client.mic", "");
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
+        ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
+        ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
+        ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
         Map<String, String> values = new HashMap<>();
         for (String key : props.stringPropertyNames()) {
             values.put(key, props.getProperty(key));
@@ -134,6 +137,9 @@ public final class NenkoConfig {
         props.setProperty("client.mic", ClientSettings.micDevice);
         props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
+        props.setProperty("client.dynfps", String.valueOf(ClientSettings.dynamicFps));
+        props.setProperty("client.dynfps.inactive", String.valueOf(ClientSettings.dynFpsInactive));
+        props.setProperty("client.dynfps.min", String.valueOf(ClientSettings.dynFpsMinimized));
         for (Map.Entry<String, String> e : snapshot(manager).entrySet()) {
             props.setProperty(e.getKey(), e.getValue());
         }
@@ -143,5 +149,13 @@ public final class NenkoConfig {
             NenkoClient.LOGGER.warn("Nie udalo sie zapisac ustawien", e);
         }
         Profiles.onSaved();
+    }
+
+    private static int clampFps(String value, int fallback) {
+        try {
+            return Math.max(1, Math.min(240, Integer.parseInt(value.trim())));
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 }

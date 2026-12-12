@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -17,59 +18,29 @@ import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
 
 /**
- * Ogolne ustawienia klienta (zebatka w menu): jezyk (automatycznie wg Minecrafta albo wybrany recznie),
- * klawisz otwierajacy menu i animacja menu. Klawisz zmieniasz klikajac w niego i naciskajac nowy
- * (albo przycisk myszy); Esc anuluje.
+ * Ogolne ustawienia klienta (zebatka w menu): jedna strona podzielona na kategorie (General, Voice chat,
+ * Performance), ulozone w dwoch kolumnach. Klawisz zmieniasz klikajac w niego i naciskajac nowy
+ * (albo przycisk myszy); Esc anuluje. Wiersz z klawiszem pokazuje sie tylko, gdy jego funkcja jest wlaczona.
  */
 public class ClientSettingsScreen extends Screen {
-    private static final int PANEL_W = 364;
-    private static final int PANEL_H = 270;
-    private static final int ROW_H = 24;
-    private static final int BTN_W = 130;
-    private static final int BTN_H = 18;
-    private static final int SWITCH_W = 36;
-    private static final int SWITCH_H = 14;
+    private static final int PAD = 14;
+    private static final int ROW_H = 18;
+    private static final int HEAD_H = 15;
+    private static final int BTN_H = 14;
+    private static final int SWITCH_W = 30;
+    private static final int SWITCH_H = 12;
+    private static final int BOX_W = 44;
     private static final int BACK_W = 80;
-    private static final int BACK_H = 20;
+    private static final int BACK_H = 18;
+    private static final int TOP = 44;
+    private static final int ITEM_H = 13;
+    private static final int MIC_MAX = 10;
+    private static final float LABEL_SCALE = 0.9f;
 
     /** Nazwy jezykow w ich wlasnych jezykach, w kolejnosci Lang.Language. */
     private static final String[] NAMES = {"English", "Polski", "Español", "Русский", "Deutsch", "Français",
             "Italiano", "中文", "हिन्दी", "العربية", "বাংলা", "Português", "Bahasa Indonesia", "日本語", "Türkçe",
             "Українська", "Română"};
-
-    private static final int MIC_W = 200;
-
-    /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych, 3 = klawisz push-to-talk. */
-    private int listening;
-    private boolean micOpen;
-    private boolean langOpen;
-    private java.util.List<String> micList = java.util.List.of();
-
-    private static final int MIC_ITEM_H = 15;
-    private static final int MIC_MAX = 10;
-
-    public ClientSettingsScreen() {
-        super(Component.literal("Nenko Client"));
-    }
-
-    private int panelX() {
-        return (this.width - PANEL_W) / 2;
-    }
-
-    private int panelY() {
-        return Math.max(4, (this.height - PANEL_H) / 2);
-    }
-
-    private int controlRight() {
-        return panelX() + PANEL_W - 14;
-    }
-
-    private int rowY(int index) {
-        return panelY() + 74 + index * ROW_H;
-    }
-
-    // kategorie: 0 = General, 1 = Voice chat
-    private int tab;
 
     private static final int LANG = 0;
     private static final int MENU_KEY = 1;
@@ -79,44 +50,137 @@ public class ClientSettingsScreen extends Screen {
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
     private static final int DND = 13;
+    private static final int DYN = 20;
+    private static final int DYN_INACTIVE = 21;
+    private static final int DYN_MIN = 22;
 
-    /** Wiersze biezacej kategorii; klawisz push-to-talk pojawia sie tylko gdy push-to-talk jest wlaczony. */
-    private java.util.List<Integer> rows() {
-        java.util.List<Integer> r = new java.util.ArrayList<>();
-        if (tab == 0) {
-            r.add(LANG);
-            r.add(MENU_KEY);
-            r.add(FRIENDS_KEY_ROW);
-            r.add(ANIM);
-        } else {
-            r.add(MIC);
-            r.add(PTT);
-            if (ClientSettings.pushToTalk) {
-                r.add(PTT_KEY);
+    private record Cell(int id, int x, int y, int w) {
+    }
+
+    private record Head(String title, int x, int y, int w) {
+    }
+
+    /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych, 3 = klawisz push-to-talk. */
+    private int listening;
+    private boolean micOpen;
+    private boolean langOpen;
+    private java.util.List<String> micList = java.util.List.of();
+    private final java.util.List<Cell> cells = new java.util.ArrayList<>();
+    private final java.util.List<Head> heads = new java.util.ArrayList<>();
+    private int panelH = 200;
+    private int panelY;
+    private EditBox inactiveBox;
+    private EditBox minimizedBox;
+
+    public ClientSettingsScreen() {
+        super(Component.literal("Nenko Client"));
+    }
+
+    @Override
+    protected void init() {
+        inactiveBox = fpsBox(ClientSettings.dynFpsInactive, true);
+        minimizedBox = fpsBox(ClientSettings.dynFpsMinimized, false);
+        this.addWidget(inactiveBox);
+        this.addWidget(minimizedBox);
+    }
+
+    private EditBox fpsBox(int value, boolean inactive) {
+        EditBox box = new EditBox(this.font, -1000, -1000, BOX_W, 14, Component.literal("FPS"));
+        box.setMaxLength(3);
+        box.setFilter(s -> s.chars().allMatch(Character::isDigit));
+        box.setValue(String.valueOf(value));
+        box.setResponder(text -> {
+            if (text.isEmpty()) {
+                return;
             }
-            r.add(DND);
+            int v = Math.max(1, Math.min(240, Integer.parseInt(text)));
+            if (inactive) {
+                ClientSettings.dynFpsInactive = v;
+            } else {
+                ClientSettings.dynFpsMinimized = v;
+            }
+            NenkoConfig.save(NenkoClient.MODULES);
+        });
+        return box;
+    }
+
+    // ---------- uklad ----------
+
+    private int panelW() {
+        return Math.min(this.width - 12, 540);
+    }
+
+    private int panelX() {
+        return (this.width - panelW()) / 2;
+    }
+
+    private int colW() {
+        return (panelW() - PAD * 3) / 2;
+    }
+
+    private int ctrlW(Cell c) {
+        return Math.min(c.id() == MIC ? 150 : 120, c.w() / 2 + 10);
+    }
+
+    private int ctrlX(Cell c) {
+        return c.x() + c.w() - 6 - ctrlW(c);
+    }
+
+    private java.util.List<Object[]> sections() {
+        java.util.List<Object[]> s = new java.util.ArrayList<>();
+        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM}});
+        java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
+        if (ClientSettings.pushToTalk) {
+            voice.add(PTT_KEY);
         }
-        return r;
+        voice.add(DND);
+        s.add(new Object[] {Lang.t("Voice chat"), voice.stream().mapToInt(Integer::intValue).toArray()});
+        java.util.List<Integer> perf = new java.util.ArrayList<>(java.util.List.of(DYN));
+        if (ClientSettings.dynamicFps) {
+            perf.add(DYN_INACTIVE);
+            perf.add(DYN_MIN);
+        }
+        s.add(new Object[] {Lang.t("Performance"), perf.stream().mapToInt(Integer::intValue).toArray()});
+        return s;
     }
 
-    private int rowOf(int id) {
-        return rows().indexOf(id);
-    }
-
-    private int tabX(int i) {
-        return panelX() + 14 + i * 104;
-    }
-
-    private int tabY() {
-        return panelY() + 44;
+    /** Ustawia kategorie w dwoch kolumnach; wysokosc panelu wynika z zawartosci. */
+    private void layout() {
+        for (int pass = 0; pass < 2; pass++) {
+            cells.clear();
+            heads.clear();
+            int[] colY = {panelY + TOP, panelY + TOP};
+            for (Object[] section : sections()) {
+                int col = colY[0] <= colY[1] ? 0 : 1;
+                int x = panelX() + PAD + col * (colW() + PAD);
+                heads.add(new Head((String) section[0], x, colY[col], colW()));
+                int y = colY[col] + HEAD_H;
+                for (int id : (int[]) section[1]) {
+                    cells.add(new Cell(id, x, y, colW()));
+                    y += ROW_H;
+                }
+                colY[col] = y + 8;
+            }
+            panelH = Math.min(this.height - 8, Math.max(colY[0], colY[1]) - panelY + BACK_H + 22);
+            panelY = Math.max(4, (this.height - panelH) / 2);
+        }
     }
 
     private int backX() {
-        return panelX() + (PANEL_W - BACK_W) / 2;
+        return panelX() + (panelW() - BACK_W) / 2;
     }
 
     private int backY() {
-        return panelY() + PANEL_H - BACK_H - 10;
+        return panelY + panelH - BACK_H - 10;
+    }
+
+    private Cell cell(int id) {
+        for (Cell c : cells) {
+            if (c.id() == id) {
+                return c;
+            }
+        }
+        return null;
     }
 
     private static String languageLabel() {
@@ -124,137 +188,171 @@ public class ClientSettingsScreen extends Screen {
         return chosen == null ? "Auto (" + NAMES[Lang.current().ordinal()] + ")" : NAMES[chosen.ordinal()];
     }
 
-    /** Przelacza jezyk: Auto -> English -> Polski -> ... -> Auto (w lewo odwrotnie). */
-    private static void cycleLanguage(int direction) {
-        Lang.Language[] all = Lang.ENABLED.toArray(new Lang.Language[0]);
-        int index = Lang.getOverride() == null ? -1 : Lang.ENABLED.indexOf(Lang.getOverride());
-        index += direction;
-        if (index >= all.length) {
-            index = -1;
-        } else if (index < -1) {
-            index = all.length - 1;
+    private String labelOf(int id) {
+        return switch (id) {
+            case LANG -> Lang.t("Language");
+            case MENU_KEY -> Lang.t("Menu key");
+            case FRIENDS_KEY_ROW -> Lang.t("Friends key");
+            case ANIM -> Lang.t("Menu animation");
+            case MIC -> Lang.t("Call microphone");
+            case PTT -> Lang.t("Push to talk");
+            case PTT_KEY -> Lang.t("Push-to-talk key");
+            case DND -> Lang.t("Do not disturb (calls)");
+            case DYN -> Lang.t("Dynamic FPS");
+            case DYN_INACTIVE -> Lang.t("FPS when window is inactive");
+            default -> Lang.t("FPS when minimized");
+        };
+    }
+
+    private boolean isToggle(int id) {
+        return id == ANIM || id == PTT || id == DND || id == DYN;
+    }
+
+    private boolean toggleValue(int id) {
+        return switch (id) {
+            case ANIM -> ClientSettings.menuAnimations;
+            case PTT -> ClientSettings.pushToTalk;
+            case DND -> ClientSettings.dnd;
+            default -> ClientSettings.dynamicFps;
+        };
+    }
+
+    private void flip(int id) {
+        switch (id) {
+            case ANIM -> ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
+            case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
+            case DND -> ClientSettings.dnd = !ClientSettings.dnd;
+            default -> ClientSettings.dynamicFps = !ClientSettings.dynamicFps;
         }
-        Lang.setOverride(index < 0 ? null : all[index]);
         NenkoConfig.save(NenkoClient.MODULES);
     }
 
-    private void drawRowLabel(GuiGraphics graphics, String label, int row) {
-        int y = rowY(row);
-        graphics.fill(panelX() + 8, y + ROW_H - 2, panelX() + PANEL_W - 8, y + ROW_H - 1, 0x22FFFFFF);
-        graphics.drawString(this.font, label, panelX() + 14, y + 9, Theme.TEXT);
+    private String keyLabel(int id) {
+        int index = id == MENU_KEY ? 1 : id == FRIENDS_KEY_ROW ? 2 : 3;
+        if (listening == index) {
+            return Lang.tr("ui.presskey");
+        }
+        var key = id == MENU_KEY ? NenkoClient.OPEN_GUI_KEY : id == FRIENDS_KEY_ROW ? NenkoClient.FRIENDS_KEY : NenkoClient.CALL_PTT_KEY;
+        return key.getTranslatedKeyMessage().getString();
     }
+
+    // ---------- rysowanie ----------
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        layout();
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         int px = panelX();
-        int py = panelY();
-        Ui.draw9(graphics, Ui.PANEL, px, py, PANEL_W, PANEL_H);
-        Ui.draw9(graphics, Ui.PANEL_O, px, py, PANEL_W, PANEL_H);
+        Ui.draw9(graphics, Ui.PANEL, px, panelY, panelW(), panelH);
+        Ui.draw9(graphics, Ui.PANEL_O, px, panelY, panelW(), panelH);
 
-        Icons.draw(graphics, "settings", px + 14, py + 12, 22, Theme.ACCENT);
-        Ui.text(graphics, Lang.t("Settings"), px + 42, py + 13, 2.0f, Theme.TEXT);
+        Icons.draw(graphics, "settings", px + PAD, panelY + 11, 20, Theme.ACCENT);
+        Ui.text(graphics, Lang.t("Settings"), px + PAD + 28, panelY + 13, 1.8f, Theme.TEXT);
 
-        for (int i = 0; i < 2; i++) {
-            boolean on = tab == i;
-            Ui.button(graphics, tabX(i), tabY(), 100, 20, i == 0 ? Lang.t("General") : Lang.t("Voice chat"),
-                    on || Ui.inRect(mouseX, mouseY, tabX(i), tabY(), 100, 20));
+        for (Head h : heads) {
+            Ui.text(graphics, h.title(), h.x() + 2, h.y() + 2, 1.0f, Theme.ACCENT);
+            graphics.fill(h.x(), h.y() + HEAD_H - 3, h.x() + h.w(), h.y() + HEAD_H - 2, 0x44FFFFFF);
         }
-        int bx = controlRight() - BTN_W;
-        for (int id : rows()) {
-            int r = rowOf(id);
-            int ry = rowY(r);
-            switch (id) {
-                case LANG -> {
-                    drawRowLabel(graphics, Lang.t("Language"), r);
-                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, languageLabel(), Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
-                }
-                case MENU_KEY -> {
-                    drawRowLabel(graphics, Lang.t("Menu key"), r);
-                    String l = listening == 1 ? Lang.tr("ui.presskey") : NenkoClient.OPEN_GUI_KEY.getTranslatedKeyMessage().getString();
-                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 1 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
-                }
-                case FRIENDS_KEY_ROW -> {
-                    drawRowLabel(graphics, Lang.t("Friends key"), r);
-                    String l = listening == 2 ? Lang.tr("ui.presskey") : NenkoClient.FRIENDS_KEY.getTranslatedKeyMessage().getString();
-                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 2 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
-                }
-                case ANIM -> {
-                    drawRowLabel(graphics, Lang.t("Menu animation"), r);
-                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.menuAnimations);
-                }
-                case MIC -> {
-                    drawRowLabel(graphics, Lang.t("Call microphone"), r);
-                    int mx0 = controlRight() - MIC_W;
-                    Ui.button(graphics, mx0, ry + 4, MIC_W, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), MIC_W - 10),
-                            Ui.inRect(mouseX, mouseY, mx0, ry + 4, MIC_W, BTN_H));
-                }
-                case PTT -> {
-                    drawRowLabel(graphics, Lang.t("Push to talk"), r);
-                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.pushToTalk);
-                }
-                case PTT_KEY -> {
-                    drawRowLabel(graphics, Lang.t("Push-to-talk key"), r);
-                    String l = listening == 3 ? Lang.tr("ui.presskey") : NenkoClient.CALL_PTT_KEY.getTranslatedKeyMessage().getString();
-                    Ui.button(graphics, bx, ry + 4, BTN_W, BTN_H, l, listening == 3 || Ui.inRect(mouseX, mouseY, bx, ry + 4, BTN_W, BTN_H));
-                }
-                case DND -> {
-                    drawRowLabel(graphics, Lang.t("Do not disturb (calls)"), r);
-                    Ui.toggle(graphics, controlRight() - SWITCH_W, ry + 5, SWITCH_W, SWITCH_H, ClientSettings.dnd);
-                }
-                default -> {
-                }
+
+        boolean boxInactive = false;
+        boolean boxMin = false;
+        for (Cell c : cells) {
+            boolean hover = Ui.inRect(mouseX, mouseY, c.x(), c.y(), c.w(), ROW_H);
+            if (hover && !langOpen && !micOpen) {
+                graphics.fill(c.x(), c.y(), c.x() + c.w(), c.y() + ROW_H - 1, 0x14FFFFFF);
             }
+            Ui.text(graphics, labelOf(c.id()), c.x() + 6, c.y() + (ROW_H - 7) / 2, LABEL_SCALE, Theme.TEXT);
+            int cy = c.y() + (ROW_H - BTN_H) / 2;
+            int cw = ctrlW(c);
+            int cx = ctrlX(c);
+            boolean overCtrl = Ui.inRect(mouseX, mouseY, cx, cy, cw, BTN_H);
+            if (isToggle(c.id())) {
+                Ui.toggle(graphics, c.x() + c.w() - 6 - SWITCH_W, c.y() + (ROW_H - SWITCH_H) / 2, SWITCH_W, SWITCH_H, toggleValue(c.id()));
+            } else if (c.id() == LANG) {
+                Ui.button(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
+            } else if (c.id() == MIC) {
+                Ui.button(graphics, cx, cy, cw, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
+            } else if (c.id() == DYN_INACTIVE || c.id() == DYN_MIN) {
+                EditBox box = c.id() == DYN_INACTIVE ? inactiveBox : minimizedBox;
+                box.setX(c.x() + c.w() - 6 - BOX_W);
+                box.setY(cy);
+                box.render(graphics, mouseX, mouseY, delta);
+                if (c.id() == DYN_INACTIVE) {
+                    boxInactive = true;
+                } else {
+                    boxMin = true;
+                }
+            } else {
+                int index = c.id() == MENU_KEY ? 1 : c.id() == FRIENDS_KEY_ROW ? 2 : 3;
+                Ui.button(graphics, cx, cy, cw, BTN_H, keyLabel(c.id()), listening == index || overCtrl);
+            }
+        }
+        if (!boxInactive) {
+            inactiveBox.setX(-1000);
+        }
+        if (!boxMin) {
+            minimizedBox.setX(-1000);
         }
 
         Ui.button(graphics, backX(), backY(), BACK_W, BACK_H, Lang.tr("ui.back"),
                 Ui.inRect(mouseX, mouseY, backX(), backY(), BACK_W, BACK_H));
 
         if (langOpen) {
-            int lx = controlRight() - BTN_W;
-            int ly = rowY(0) + 4 + BTN_H + 2;
-            int n = Lang.ENABLED.size() + 1;
-            Ui.draw9(graphics, Ui.PANEL, lx, ly, BTN_W, n * MIC_ITEM_H + 4);
-            Ui.draw9(graphics, Ui.PANEL_O, lx, ly, BTN_W, n * MIC_ITEM_H + 4);
-            for (int i = 0; i < n; i++) {
-                int iy = ly + 2 + i * MIC_ITEM_H;
-                if (Ui.inRect(mouseX, mouseY, lx + 2, iy, BTN_W - 4, MIC_ITEM_H)) {
-                    graphics.fill(lx + 2, iy, lx + BTN_W - 2, iy + MIC_ITEM_H, 0x33FFFFFF);
+            Cell c = cell(LANG);
+            if (c != null) {
+                int n = Lang.ENABLED.size() + 1;
+                int lx = ctrlX(c);
+                int lw = ctrlW(c);
+                int ly = popupY(c, n);
+                drawPopupBox(graphics, lx, ly, lw, n);
+                for (int i = 0; i < n; i++) {
+                    int iy = ly + 2 + i * ITEM_H;
+                    if (Ui.inRect(mouseX, mouseY, lx + 2, iy, lw - 4, ITEM_H)) {
+                        graphics.fill(lx + 2, iy, lx + lw - 2, iy + ITEM_H, 0x33FFFFFF);
+                    }
+                    Lang.Language lg = i == 0 ? null : Lang.ENABLED.get(i - 1);
+                    String label = lg == null ? "Auto (" + NAMES[Lang.fromMinecraftCode(Minecraft.getInstance().getLanguageManager().getSelected()).ordinal()] + ")"
+                            : NAMES[lg.ordinal()];
+                    graphics.drawString(this.font, label, lx + 6, iy + 3, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
                 }
-                Lang.Language lg = i == 0 ? null : Lang.ENABLED.get(i - 1);
-                String label = lg == null ? "Auto (" + NAMES[Lang.fromMinecraftCode(Minecraft.getInstance().getLanguageManager().getSelected()).ordinal()] + ")"
-                        : NAMES[lg.ordinal()];
-                graphics.drawString(this.font, label, lx + 6, iy + 4, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
             }
         }
         if (micOpen) {
-            int n = Math.min(MIC_MAX, micList.size());
-            int lx = micListX();
-            int ly = micListY(n);
-            int lw = MIC_W;
-            Ui.draw9(graphics, Ui.PANEL, lx, ly, lw, n * MIC_ITEM_H + 4);
-            Ui.draw9(graphics, Ui.PANEL_O, lx, ly, lw, n * MIC_ITEM_H + 4);
-            for (int i = 0; i < n; i++) {
-                String choice = micList.get(i);
-                int iy = ly + 2 + i * MIC_ITEM_H;
-                boolean hover = Ui.inRect(mouseX, mouseY, lx + 2, iy, lw - 4, MIC_ITEM_H);
-                if (hover) {
-                    graphics.fill(lx + 2, iy, lx + lw - 2, iy + MIC_ITEM_H, 0x33FFFFFF);
+            Cell c = cell(MIC);
+            if (c != null) {
+                int n = Math.min(MIC_MAX, micList.size());
+                int lx = ctrlX(c);
+                int lw = Math.max(ctrlW(c), 190);
+                lx = Math.min(lx, this.width - lw - 4);
+                int ly = popupY(c, n);
+                drawPopupBox(graphics, lx, ly, lw, n);
+                for (int i = 0; i < n; i++) {
+                    String choice = micList.get(i);
+                    int iy = ly + 2 + i * ITEM_H;
+                    if (Ui.inRect(mouseX, mouseY, lx + 2, iy, lw - 4, ITEM_H)) {
+                        graphics.fill(lx + 2, iy, lx + lw - 2, iy + ITEM_H, 0x33FFFFFF);
+                    }
+                    int color = choice.equals(ClientSettings.micDevice) ? Theme.ACCENT : Theme.TEXT;
+                    graphics.drawString(this.font, this.font.plainSubstrByWidth(ClientSettings.micLabel(choice), lw - 14),
+                            lx + 6, iy + 3, color);
                 }
-                int color = choice.equals(ClientSettings.micDevice) ? Theme.ACCENT : Theme.TEXT;
-                graphics.drawString(this.font, this.font.plainSubstrByWidth(ClientSettings.micLabel(choice), lw - 14),
-                        lx + 6, iy + 4, color);
             }
         }
     }
 
-    private int micListX() {
-        return controlRight() - MIC_W;
+    private void drawPopupBox(GuiGraphics graphics, int x, int y, int w, int n) {
+        Ui.draw9(graphics, Ui.PANEL, x, y, w, n * ITEM_H + 4);
+        Ui.draw9(graphics, Ui.PANEL_O, x, y, w, n * ITEM_H + 4);
     }
 
-    private int micListY(int n) {
-        return Math.max(2, rowY(Math.max(0, rowOf(MIC))) + 4 - n * MIC_ITEM_H - 6);
+    /** Lista rozwija sie w dol, a gdy sie nie miesci - w gore. */
+    private int popupY(Cell c, int n) {
+        int below = c.y() + ROW_H;
+        int height = n * ITEM_H + 4;
+        return below + height > this.height - 4 ? Math.max(2, c.y() - height + 2) : below;
     }
+
+    // ---------- obsluga ----------
 
     private void bind(InputConstants.Key key) {
         KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY
@@ -273,29 +371,36 @@ public class ClientSettingsScreen extends Screen {
         }
         double mx = event.x();
         double my = event.y();
-        int bx = controlRight() - BTN_W;
 
         if (langOpen) {
-            int ly = rowY(0) + 4 + BTN_H + 2;
-            int n = Lang.ENABLED.size() + 1;
-            if (event.button() == 0 && Ui.inRect(mx, my, bx, ly, BTN_W, n * MIC_ITEM_H + 4)) {
-                int i = (int) ((my - ly - 2) / MIC_ITEM_H);
-                if (i >= 0 && i < n) {
-                    Lang.setOverride(i == 0 ? null : Lang.ENABLED.get(i - 1));
-                    NenkoConfig.save(NenkoClient.MODULES);
+            Cell c = cell(LANG);
+            if (c != null && event.button() == 0) {
+                int n = Lang.ENABLED.size() + 1;
+                int ly = popupY(c, n);
+                if (Ui.inRect(mx, my, ctrlX(c), ly, ctrlW(c), n * ITEM_H + 4)) {
+                    int i = (int) ((my - ly - 2) / ITEM_H);
+                    if (i >= 0 && i < n) {
+                        Lang.setOverride(i == 0 ? null : Lang.ENABLED.get(i - 1));
+                        NenkoConfig.save(NenkoClient.MODULES);
+                    }
                 }
             }
             langOpen = false;
             return true;
         }
-
         if (micOpen) {
-            int n = Math.min(MIC_MAX, micList.size());
-            if (event.button() == 0 && Ui.inRect(mx, my, micListX(), micListY(n), MIC_W, n * MIC_ITEM_H + 4)) {
-                int i = (int) ((my - micListY(n) - 2) / MIC_ITEM_H);
-                if (i >= 0 && i < n) {
-                    ClientSettings.micDevice = micList.get(i);
-                    NenkoConfig.save(NenkoClient.MODULES);
+            Cell c = cell(MIC);
+            if (c != null && event.button() == 0) {
+                int n = Math.min(MIC_MAX, micList.size());
+                int lw = Math.max(ctrlW(c), 190);
+                int lx = Math.min(ctrlX(c), this.width - lw - 4);
+                int ly = popupY(c, n);
+                if (Ui.inRect(mx, my, lx, ly, lw, n * ITEM_H + 4)) {
+                    int i = (int) ((my - ly - 2) / ITEM_H);
+                    if (i >= 0 && i < n) {
+                        ClientSettings.micDevice = micList.get(i);
+                        NenkoConfig.save(NenkoClient.MODULES);
+                    }
                 }
             }
             micOpen = false;
@@ -307,72 +412,31 @@ public class ClientSettingsScreen extends Screen {
             Minecraft.getInstance().setScreen(new ClickGuiScreen());
             return true;
         }
-        for (int i = 0; i < 2; i++) {
-            if (event.button() == 0 && Ui.inRect(mx, my, tabX(i), tabY(), 100, 20)) {
-                tab = i;
+        if (!inactiveBox.isMouseOver(mx, my) && !minimizedBox.isMouseOver(mx, my)) {
+            this.setFocused(null);
+        }
+        for (Cell c : cells) {
+            if (!Ui.inRect(mx, my, c.x(), c.y(), c.w(), ROW_H)) {
+                continue;
+            }
+            int cy = c.y() + (ROW_H - BTN_H) / 2;
+            boolean onCtrl = Ui.inRect(mx, my, ctrlX(c), cy, ctrlW(c), BTN_H);
+            if (isToggle(c.id()) && event.button() == 0) {
+                flip(c.id());
                 return true;
             }
-        }
-        for (int id : rows()) {
-            int r = rowOf(id);
-            int ry = rowY(r);
-            boolean onButton = Ui.inRect(mx, my, bx, ry + 4, BTN_W, BTN_H);
-            boolean onRow = event.button() == 0 && Ui.inRect(mx, my, panelX() + 8, ry, PANEL_W - 16, ROW_H);
-            switch (id) {
-                case LANG -> {
-                    if (onButton) {
-                        langOpen = true;
-                        return true;
-                    }
-                }
-                case MENU_KEY -> {
-                    if (event.button() == 0 && onButton) {
-                        listening = 1;
-                        return true;
-                    }
-                }
-                case FRIENDS_KEY_ROW -> {
-                    if (event.button() == 0 && onButton) {
-                        listening = 2;
-                        return true;
-                    }
-                }
-                case PTT_KEY -> {
-                    if (event.button() == 0 && onButton) {
-                        listening = 3;
-                        return true;
-                    }
-                }
-                case MIC -> {
-                    if (event.button() == 0 && Ui.inRect(mx, my, controlRight() - MIC_W, ry + 4, MIC_W, BTN_H)) {
-                        micList = ClientSettings.micChoices();
-                        micOpen = true;
-                        return true;
-                    }
-                }
-                case PTT -> {
-                    if (onRow) {
-                        ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
-                        NenkoConfig.save(NenkoClient.MODULES);
-                        return true;
-                    }
-                }
-                case DND -> {
-                    if (onRow) {
-                        ClientSettings.dnd = !ClientSettings.dnd;
-                        NenkoConfig.save(NenkoClient.MODULES);
-                        return true;
-                    }
-                }
-                case ANIM -> {
-                    if (onRow) {
-                        ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
-                        NenkoConfig.save(NenkoClient.MODULES);
-                        return true;
-                    }
-                }
-                default -> {
-                }
+            if (c.id() == LANG && onCtrl) {
+                langOpen = true;
+                return true;
+            }
+            if (c.id() == MIC && event.button() == 0 && onCtrl) {
+                micList = ClientSettings.micChoices();
+                micOpen = true;
+                return true;
+            }
+            if ((c.id() == MENU_KEY || c.id() == FRIENDS_KEY_ROW || c.id() == PTT_KEY) && event.button() == 0 && onCtrl) {
+                listening = c.id() == MENU_KEY ? 1 : c.id() == FRIENDS_KEY_ROW ? 2 : 3;
+                return true;
             }
         }
         return super.mouseClicked(event, doubleClick);

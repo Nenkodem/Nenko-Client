@@ -23,6 +23,7 @@
     "TitleScreenMixin",
     "ReplayHandMixin",
     "ReplayArmMixin",
+    "FramerateMixin",
     "ParticleCullMixin",
     "EntityCullMixin",
     "BlockEntityCullMixin",

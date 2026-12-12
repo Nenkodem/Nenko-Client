@@ -31,6 +31,11 @@ public final class ClientSettings {
     /** Nie przeszkadzac: przychodzace polaczenia nie pokazuja okienka ani dzwieku (widac je tylko w menu znajomych). */
     public static boolean dnd;
 
+    /** Dynamiczne FPS: gdy okno jest nieaktywne albo zminimalizowane, gra ogranicza FPS do podanych wartosci. */
+    public static boolean dynamicFps;
+    public static int dynFpsInactive = 15;
+    public static int dynFpsMinimized = 5;
+
     private static final AudioFormat MIC_FORMAT = new AudioFormat(16000f, 16, 1, true, false);
 
     private ClientSettings() {
