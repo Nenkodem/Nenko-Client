@@ -60,7 +60,7 @@ public final class Perf {
         double dist2 = dx * dx + dy * dy + dz * dz;
         // wlasne swiecace kropki efektow mikstur tuz przy kamerze w pierwszej osobie
         if (dist2 < 2.0 && firstPersonOnly(mc, cam)
-                && (options.getType() == ParticleTypes.ENTITY_EFFECT || options.getType() == ParticleTypes.AMBIENT_ENTITY_EFFECT)) {
+                && options.getType() == ParticleTypes.ENTITY_EFFECT) {
             return true;
         }
         // za plecami gracza (nie przy samej kamerze)
