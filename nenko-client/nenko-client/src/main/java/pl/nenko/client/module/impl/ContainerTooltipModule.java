@@ -68,7 +68,6 @@ public class ContainerTooltipModule extends Module {
         key.setVisibleWhen(lock::get);
         toggleMode.setVisibleWhen(lock::get);
         instance = this;
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> enderCache = null);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> onTooltip(stack, lines));
     }
 
@@ -126,18 +125,7 @@ public class ContainerTooltipModule extends Module {
         return new int[] {9, rows};
     }
 
-    /** Ostatnio widziana zawartosc enderchesta (klient jej nie zna, dopoki go nie otworzysz). */
-    private static List<ItemStack> enderCache;
-
-    private static boolean isEnderChest(ItemStack stack) {
-        return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof EnderChestBlock;
-    }
-
     private static List<ItemStack> contents(ItemStack stack) {
-        if (isEnderChest(stack)) {
-            List<ItemStack> live = liveEnder();
-            return live != null ? live : enderCache;
-        }
         ItemContainerContents c = stack.get(DataComponents.CONTAINER);
         if (c == null || c.nonEmptyStream().findAny().isEmpty()) {
             return null;
@@ -145,43 +133,6 @@ public class ContainerTooltipModule extends Module {
         List<ItemStack> list = new ArrayList<>();
         c.stream().forEach(list::add);
         return list;
-    }
-
-    /** W jednym graczu serwer jest u nas, wiec enderchest czytamy na zywo (na serwerach zdalnych klient go nie dostaje). */
-    private static List<ItemStack> liveEnder() {
-        var server = mc.getSingleplayerServer();
-        if (server == null || mc.player == null) {
-            return null;
-        }
-        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        if (player == null) {
-            return null;
-        }
-        var inv = player.getEnderChestInventory();
-        List<ItemStack> list = new ArrayList<>();
-        boolean any = false;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack item = inv.getItem(i);
-            any |= !item.isEmpty();
-            list.add(item);
-        }
-        return any ? list : null;
-    }
-
-    @Override
-    public void onTick() {
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen screen
-                && screen.getMenu().getRowCount() == 3
-                && screen.getTitle().getString().equals(net.minecraft.world.level.block.Blocks.ENDER_CHEST.getName().getString())) {
-            List<ItemStack> list = new ArrayList<>();
-            boolean any = false;
-            for (int i = 0; i < 27; i++) {
-                ItemStack item = screen.getMenu().getSlot(i).getItem().copy();
-                any |= !item.isEmpty();
-                list.add(item);
-            }
-            enderCache = any ? list : null;
-        }
     }
 
     private static int tint(ItemStack stack) {
