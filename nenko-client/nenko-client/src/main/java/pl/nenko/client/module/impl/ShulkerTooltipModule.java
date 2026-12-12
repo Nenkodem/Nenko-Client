@@ -74,6 +74,12 @@ public class ShulkerTooltipModule extends Module {
         return GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
     }
 
+    private static boolean shiftDown() {
+        long window = Compat.windowHandle(mc.getWindow());
+        return GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
+                || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+    }
+
     private static boolean isShulker(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock
                 && contents(stack) != null;
@@ -103,7 +109,7 @@ public class ShulkerTooltipModule extends Module {
             lockedScreen = null;
         }
         ItemStack hoverStack = hovered != null && hovered.hasItem() ? hovered.getItem() : ItemStack.EMPTY;
-        boolean wants = isShulker(hoverStack) && (always.get() || Screen.hasShiftDown());
+        boolean wants = isShulker(hoverStack) && (always.get() || shiftDown());
         boolean down = lock.get() && keyDown();
         boolean locked = !lockedStack.isEmpty();
         if (lock.get()) {
