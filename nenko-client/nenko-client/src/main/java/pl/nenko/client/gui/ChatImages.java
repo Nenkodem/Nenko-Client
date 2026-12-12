@@ -101,6 +101,17 @@ public final class ChatImages {
         return new Tex(id, image.getWidth(), image.getHeight());
     }
 
+    /** Tekstura, ktorej piksele mozna zmieniac (edytor zrzutow): po zmianach wywolaj dyn().upload(). */
+    public record Editable(Tex tex, DynamicTexture dyn) {
+    }
+
+    public static Editable registerEditable(String key, NativeImage image) {
+        Identifier id = Identifier.fromNamespaceAndPath("nenkoclient", "img/" + key);
+        DynamicTexture dyn = new DynamicTexture(() -> key, image);
+        Minecraft.getInstance().getTextureManager().register(id, dyn);
+        return new Editable(new Tex(id, image.getWidth(), image.getHeight()), dyn);
+    }
+
     public static void draw(GuiGraphics graphics, Tex tex, int x, int y, int w, int h) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, tex.id(), x, y, 0f, 0f, w, h, tex.w(), tex.h(), tex.w(), tex.h());
     }

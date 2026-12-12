@@ -24,6 +24,7 @@
     "ReplayHandMixin",
     "ReplayArmMixin",
     "FramerateMixin",
+    "ScreenshotChatMixin",
     "ContainerTooltipMixin",
     "ParticleCullMixin",
     "EntityCullMixin",
