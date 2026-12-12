@@ -36,6 +36,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacyInput = mc.legacy_input == 'true'
     // 1.21.5: stary GUI (PoseStack 3D, RenderType zamiast RenderPipeline)
     def legacyGui = mc.legacy_gui == 'true'
+    // 1.21.4: DynamicTexture(NativeImage) bez podpisu tekstury
+    def legacyTex = mc.legacy_dyntex == 'true'
     // nakladki: najpierw wspolna (mc.overlay), potem wlasna wersji (nadpisuje)
     def overlayDirs = []
     if (mc.overlay) overlayDirs << file("versions/${mc.overlay}/java")
@@ -48,6 +50,9 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         exclude overlayFiles
         if (legacyId) {
             filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
+        }
+        if (legacyTex) {
+            filter { String l -> l.replaceAll(/new DynamicTexture\(\(\) -> [^,]+, /, 'new DynamicTexture(') }
         }
         if (legacyGui) {
             filter { String l ->

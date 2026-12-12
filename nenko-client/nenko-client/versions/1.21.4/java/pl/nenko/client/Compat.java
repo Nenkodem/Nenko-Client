@@ -61,10 +61,20 @@ public final class Compat {
     }
 
     public static String[] lookupProfile(Minecraft mc, String name) {
-        var found = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(java.net.Proxy.NO_PROXY)
-                .createProfileRepository().findProfileByName(name);
-        if (found.isEmpty()) return null;
-        return new String[]{found.get().getName(), found.get().getId().toString().replace("-", "")};
+        final com.mojang.authlib.GameProfile[] found = new com.mojang.authlib.GameProfile[1];
+        new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(java.net.Proxy.NO_PROXY)
+                .createProfileRepository().findProfilesByNames(new String[]{name}, new com.mojang.authlib.ProfileLookupCallback() {
+                    @Override
+                    public void onProfileLookupSucceeded(com.mojang.authlib.GameProfile profile) {
+                        found[0] = profile;
+                    }
+
+                    @Override
+                    public void onProfileLookupFailed(String profileName, Exception exception) {
+                    }
+                });
+        if (found[0] == null) return null;
+        return new String[]{found[0].getName(), found[0].getId().toString().replace("-", "")};
     }
 
     public static String playerUuid(PlayerInfo info) {
@@ -115,6 +125,6 @@ public final class Compat {
 
     /** Zrzut glownego bufora klatki (do FaceTime); out dostaje obraz, ktory musi sam zamknac. */
     public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
-        net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget(), out);
+        out.accept(net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().getMainRenderTarget()));
     }
 }
