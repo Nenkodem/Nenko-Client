@@ -103,39 +103,22 @@ public final class ServerPreview {
             return;
         }
 
-        int x = box.getX();
+        // uklad 1:1 jak wpis na liscie serwerow: wiersz 305 px, wysrodkowany, bez ramki
+        int w = 305;
+        int x = (screen.width - w) / 2;
         int y = box.getY() + box.getHeight() + 22;
-        int w = box.getWidth();
         Font font = mc.font;
-        g.fill(x, y, x + w, y + H, 0x66000000);
-        g.fill(x, y, x + w, y + 1, 0xFF555555);
-        g.fill(x, y + H - 1, x + w, y + H, 0xFF555555);
-        g.fill(x, y, x + 1, y + H, 0xFF555555);
-        g.fill(x + w - 1, y, x + w, y + H, 0xFF555555);
 
-        // ikona: faviconu serwera albo domyslna
+        // ikona 32x32
         if (icon != null) {
-            ChatImages.draw(g, icon, x + 2, y + 2, 32, 32);
+            ChatImages.draw(g, icon, x, y, 32, 32);
         } else {
             g.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/misc/unknown_server.png"),
-                    x + 2, y + 2, 0f, 0f, 32, 32, 32, 32, 32, 32);
-        }
-
-        // prawa strona: gracze i ping
-        int rightW = 0;
-        if (state == State.OK) {
-            String players = online + "/" + max;
-            int pw = font.width(players);
-            g.drawString(font, players, x + w - 4 - pw, y + 3, 0xFFAAAAAA);
-            String pingText = ms + " ms";
-            int color = ms < 150 ? 0xFF55FF55 : ms < 300 ? 0xFFFFFF55 : 0xFFFF5555;
-            int tw = font.width(pingText);
-            g.drawString(font, pingText, x + w - 4 - tw, y + 14, color);
-            rightW = Math.max(pw, tw) + 6;
+                    x, y, 0f, 0f, 32, 32, 64, 64);
         }
 
         // nazwa = wpisane IP
-        g.drawString(font, Ui.ellipsize(font, addr, w - 38 - rightW - 2), x + 38, y + 3, 0xFFFFFFFF);
+        g.drawString(font, addr, x + 35, y + 1, 0xFFFFFFFF);
 
         // opis serwera (2 linie) albo stan
         Component line = switch (state) {
@@ -143,10 +126,32 @@ public final class ServerPreview {
             case FAILED -> Component.literal(Lang.t("Can't connect to server")).withStyle(ChatFormatting.DARK_RED);
             default -> motd;
         };
-        List<FormattedCharSequence> lines = font.split(line, w - 38 - 4);
+        List<FormattedCharSequence> lines = font.split(line, w - 32 - 2);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            g.drawString(font, lines.get(i), x + 38, y + 14 + i * 11, 0xFFAAAAAA);
+            g.drawString(font, lines.get(i), x + 35, y + 12 + 9 * i, 0xFF808080);
         }
+
+        // gracze i slupki pingu po prawej
+        if (state == State.OK) {
+            Component players = Component.literal(Integer.toString(online)).withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal("/").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(Component.literal(Integer.toString(max)).withStyle(ChatFormatting.GRAY));
+            g.drawString(font, players, x + w - font.width(players) - 15 - 2, y + 1, 0xFF808080);
+        }
+        String sprite;
+        if (state == State.FAILED) {
+            sprite = "server_list/unreachable";
+        } else if (state == State.PINGING) {
+            int frame = (int) ((System.currentTimeMillis() / 100L) & 7L);
+            if (frame > 4) {
+                frame = 8 - frame;
+            }
+            sprite = "server_list/pinging_" + (frame + 1);
+        } else {
+            int level = ms < 150 ? 5 : ms < 300 ? 4 : ms < 600 ? 3 : ms < 1000 ? 2 : 1;
+            sprite = "server_list/ping_" + level;
+        }
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite), x + w - 15, y, 10, 8);
     }
 
     private static void startPing(Minecraft mc, String address, int myGen) {
