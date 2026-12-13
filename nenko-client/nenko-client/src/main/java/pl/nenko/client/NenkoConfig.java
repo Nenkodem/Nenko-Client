@@ -55,7 +55,7 @@ public final class NenkoConfig {
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
         ClientSettings.distanceLimits = Boolean.parseBoolean(props.getProperty("client.distlimits", "false"));
-        ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shots", "false"));
+        ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shots", "true"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
