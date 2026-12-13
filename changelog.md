@@ -1,5 +1,3 @@
-# Nenko Client 1.5.0
-
 ## New
 - **Container Tooltip** module – hover a shulker box (or any container item that stores items) to see its contents as a vanilla-style grid, tinted with the box colour. Replaces the "Item x64" text list with a "Hold Shift to preview" hint.
   - **Lock key** (hold or toggle mode) keeps the grid open so you can hover items inside to see their normal tooltips and enchantments.
@@ -15,5 +13,3 @@
 - Particle culling: particles behind walls, behind the camera and inside solid blocks are skipped, plus your own potion particles in first person.
 - Optional **Distance limits** (Settings → Performance, off by default): skips far-away block entities, dropped items, item frames and armor stands.
 - Cached text in HUD widgets to cut per-frame work.
-
-**Requires Fabric API** (Required dependency)
