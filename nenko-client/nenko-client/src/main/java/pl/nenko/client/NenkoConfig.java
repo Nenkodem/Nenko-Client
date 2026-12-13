@@ -56,6 +56,7 @@ public final class NenkoConfig {
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
         ClientSettings.distanceLimits = Boolean.parseBoolean(props.getProperty("client.distlimits", "false"));
         ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shots", "true"));
+        ClientSettings.serverPreview = Boolean.parseBoolean(props.getProperty("client.srvprev", "true"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
@@ -141,6 +142,7 @@ public final class NenkoConfig {
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
         props.setProperty("client.distlimits", String.valueOf(ClientSettings.distanceLimits));
         props.setProperty("client.shots", String.valueOf(ClientSettings.screenshotManager));
+        props.setProperty("client.srvprev", String.valueOf(ClientSettings.serverPreview));
         props.setProperty("client.dynfps", String.valueOf(ClientSettings.dynamicFps));
         props.setProperty("client.dynfps.inactive", String.valueOf(ClientSettings.dynFpsInactive));
         props.setProperty("client.dynfps.min", String.valueOf(ClientSettings.dynFpsMinimized));

@@ -77,7 +77,7 @@ public final class ServerPreview {
 
     private static void render(Screen screen, GuiGraphics g) {
         EditBox box = findBox(screen);
-        if (box == null) {
+        if (box == null || !pl.nenko.client.ClientSettings.serverPreview) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
