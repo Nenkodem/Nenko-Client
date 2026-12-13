@@ -20,7 +20,7 @@ public class GalleryScreen extends Screen {
     private static final int CELL_W = 120;
     private static final int CELL_H = 68;
     private static final int GAP = 8;
-    private static final int MAX = 60;
+    private static final int MAX = 2000;
 
     private final Screen previous;
     private List<Path> shots = new ArrayList<>();
@@ -146,6 +146,13 @@ public class GalleryScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public void removed() {
+        if (!(Minecraft.getInstance().screen instanceof ShotEditorScreen)) {
+            ChatImages.releaseThumbs();
+        }
     }
 
     @Override

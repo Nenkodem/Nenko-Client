@@ -170,7 +170,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private boolean galleryShown() {
-        return pl.nenko.client.ClientSettings.screenshotManager;
+        return true;
     }
 
     private boolean replayShown() {

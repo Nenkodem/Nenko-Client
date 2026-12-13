@@ -209,6 +209,15 @@ public final class ChatImages {
         }
     }
 
+    /** Zwalnia wszystkie miniatury zrzutow (galeria po zamknieciu), zeby nie zajmowaly pamieci. */
+    public static void releaseThumbs() {
+        for (Tex tex : THUMBS.values()) {
+            Minecraft.getInstance().getTextureManager().release(tex.id());
+        }
+        THUMBS.clear();
+        THUMB_LOADING.clear();
+    }
+
     /** Miniatura zrzutu (laduje w tle, do tego czasu null). */
     public static Tex thumb(Path file) {
         String key = file.toString();
