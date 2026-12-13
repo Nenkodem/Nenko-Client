@@ -25,10 +25,10 @@ import java.util.List;
 public class ClickGuiScreen extends Screen {
     private static final int TAB_W = 62;
     private static final int LOGO_W = 96;
-    private static final int PROF_W = 62;
-    private static final int EDIT_W = 66;
+    private static final int PROF_W = 24;
+    private static final int EDIT_W = 24;
     private static final int GEAR_W = 24;
-    private static final int FRIENDS_W = 62;
+    private static final int FRIENDS_W = 24;
     private static final int REPLAY_W = 24;
     private static final int GALLERY_W = 24;
     private static final int PAD = 12;
@@ -165,6 +165,40 @@ public class ClickGuiScreen extends Screen {
         return friendsX() - 6 - REPLAY_W;
     }
 
+    private static final java.util.Map<String, String[]> BAR_ICONS = java.util.Map.of(
+            "friends", new String[]{"..###..###..", ".#####.#####", ".#####.#####", "..###..###..", "............",
+                    "#####..#####", "#####..#####", "#####..#####", "#####..#####"},
+            "profiles", new String[]{"##.########.", "............", "##.########.", "............", "##.########.",
+                    "............", "##.########."},
+            "edit", new String[]{"........##..", ".......####.", "......####..", ".....####...", "....####....",
+                    "...####.....", "..####......", ".###........", "###........."},
+            "gallery", new String[]{"############", "#..........#", "#.......##.#", "#.......##.#", "#..#.......#",
+                    "#.###..#...#", "#####.###..#", "############"});
+    private String barTip;
+    private int barTipX;
+    private int barTipY;
+
+    /** Przycisk paska z ikona pixel-art w kolorze akcentu; podpis pojawia sie po najechaniu. */
+    private void barIcon(GuiGraphics g, String key, int x, int y, int mouseX, int mouseY, String label) {
+        boolean hover = Ui.inRect(mouseX, mouseY, x, y, 24, 20);
+        Ui.draw9(g, hover ? Ui.BTN_HOVER : Ui.BTN, x, y, 24, 20);
+        Ui.draw9(g, hover ? Ui.BTN_O_HOVER : Ui.BTN_O, x, y, 24, 20);
+        String[] rows = BAR_ICONS.get(key);
+        int iy = y + (20 - rows.length) / 2;
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < 12; c++) {
+                if (rows[r].charAt(c) == '#') {
+                    g.fill(x + 6 + c - 0, iy + r, x + 7 + c, iy + r + 1, Theme.ACCENT);
+                }
+            }
+        }
+        if (hover) {
+            barTip = label;
+            barTipX = x;
+            barTipY = y + 24;
+        }
+    }
+
     private int galleryX() {
         return (replayShown() ? replayX() : friendsX()) - 6 - GALLERY_W;
     }
@@ -222,6 +256,7 @@ public class ClickGuiScreen extends Screen {
         int px = panelX();
         int py = panelY();
         int y = barY();
+        barTip = null;
 
         // logo
         Ui.text(graphics, "NENKO", px + PAD, py + 9, 1.5f, Theme.ACCENT);
@@ -247,9 +282,14 @@ public class ClickGuiScreen extends Screen {
         for (pl.nenko.client.NenkoNet.Friend f : fd.friends()) {
             pending += f.unread();
         }
-        Ui.button(graphics, friendsX(), y, FRIENDS_W, 20,
-                Lang.tr("ui.friends", "Friends") + (pending > 0 ? " (" + pending + ")" : ""),
-                Ui.inRect(mouseX, mouseY, friendsX(), y, FRIENDS_W, 20));
+        barIcon(graphics, "friends", friendsX(), y, mouseX, mouseY, Lang.tr("ui.friends", "Friends"));
+        if (pending > 0) {
+            String n = String.valueOf(pending);
+            int bw = this.font.width(n) + 4;
+            int bx = friendsX() + FRIENDS_W - bw + 1;
+            graphics.fill(bx, y - 3, bx + bw, y + 8, 0xFFE53935);
+            graphics.drawString(this.font, n, bx + 2, y - 2, 0xFFFFFFFF);
+        }
         if (replayShown()) {
             boolean rh = Ui.inRect(mouseX, mouseY, replayX(), y, REPLAY_W, 20);
             Ui.draw9(graphics, rh ? Ui.BTN_HOVER : Ui.BTN, replayX(), y, REPLAY_W, 20);
@@ -257,22 +297,10 @@ public class ClickGuiScreen extends Screen {
             Icons.draw(graphics, "replay", replayX() + (REPLAY_W - 14) / 2, y + 3, 14, Theme.TEXT);
         }
         if (galleryShown()) {
-            boolean gh = Ui.inRect(mouseX, mouseY, galleryX(), y, GALLERY_W, 20);
-            Ui.draw9(graphics, gh ? Ui.BTN_HOVER : Ui.BTN, galleryX(), y, GALLERY_W, 20);
-            Ui.draw9(graphics, gh ? Ui.BTN_O_HOVER : Ui.BTN_O, galleryX(), y, GALLERY_W, 20);
-            int ix = galleryX() + (GALLERY_W - 12) / 2;
-            int iy = y + 5;
-            graphics.fill(ix, iy, ix + 12, iy + 10, Theme.TEXT);
-            graphics.fill(ix + 1, iy + 1, ix + 11, iy + 9, 0xFF1A1A22);
-            graphics.fill(ix + 2, iy + 6, ix + 5, iy + 8, Theme.TEXT);
-            graphics.fill(ix + 4, iy + 4, ix + 8, iy + 8, Theme.TEXT);
-            graphics.fill(ix + 7, iy + 6, ix + 10, iy + 8, Theme.TEXT);
-            graphics.fill(ix + 8, iy + 2, ix + 10, iy + 4, Theme.TEXT);
+            barIcon(graphics, "gallery", galleryX(), y, mouseX, mouseY, Lang.t("Screenshots"));
         }
-        Ui.button(graphics, profX(), y, PROF_W, 20, Lang.tr("ui.profiles", "Profiles"),
-                Ui.inRect(mouseX, mouseY, profX(), y, PROF_W, 20));
-        Ui.button(graphics, editX(), y, EDIT_W, 20, Lang.tr("ui.edithud"),
-                Ui.inRect(mouseX, mouseY, editX(), y, EDIT_W, 20));
+        barIcon(graphics, "profiles", profX(), y, mouseX, mouseY, Lang.tr("ui.profiles", "Profiles"));
+        barIcon(graphics, "edit", editX(), y, mouseX, mouseY, Lang.tr("ui.edithud"));
         boolean gearHover = Ui.inRect(mouseX, mouseY, gearX(), y, GEAR_W, 20);
         Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gearX(), y, GEAR_W, 20);
         Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, gearX(), y, GEAR_W, 20);
@@ -280,6 +308,12 @@ public class ClickGuiScreen extends Screen {
 
         // linia pod paskiem
         graphics.fill(px + PAD, py + GRID_TOP - 8, px + panelW() - PAD, py + GRID_TOP - 7, 0x33FFFFFF);
+        if (barTip != null) {
+            int tw = this.font.width(barTip);
+            int tx = Math.max(4, Math.min(barTipX, this.width - tw - 8));
+            graphics.fill(tx - 3, barTipY - 2, tx + tw + 3, barTipY + 10, 0xF0101014);
+            graphics.drawString(this.font, barTip, tx, barTipY, Theme.TEXT);
+        }
     }
 
     private void drawTile(GuiGraphics graphics, Module module, int x, int y, int w, int h, int mouseX, int mouseY) {
