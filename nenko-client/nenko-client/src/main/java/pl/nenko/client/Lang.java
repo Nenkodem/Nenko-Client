@@ -65,6 +65,8 @@ public final class Lang {
             Map.entry("Distance limits", "Limity odległości"),
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
             Map.entry("Screenshot saved", "Zapisano zrzut"),
+            Map.entry("Screenshots", "Zrzuty ekranu"),
+            Map.entry("No screenshots yet", "Brak zrzutów"),
             Map.entry("Click in a menu to edit", "Kliknij w menu, aby edytować"),
             Map.entry("Brush", "Pędzel"),
             Map.entry("Eraser", "Gumka"),

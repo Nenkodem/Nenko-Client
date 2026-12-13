@@ -89,8 +89,15 @@ public class ShotEditorScreen extends Screen {
     private float imgX;
     private float imgY;
 
+    private final Screen previous;
+
     public ShotEditorScreen(Path file) {
+        this(file, null);
+    }
+
+    public ShotEditorScreen(Path file, Screen previous) {
         super(Component.literal("Screenshot"));
+        this.previous = previous;
         this.file = file;
         try (var in = Files.newInputStream(file)) {
             image = NativeImage.read(in);
@@ -113,6 +120,11 @@ public class ShotEditorScreen extends Screen {
         if (failed) {
             Minecraft.getInstance().setScreen(null);
         }
+    }
+
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().setScreen(previous);
     }
 
     @Override
@@ -586,7 +598,7 @@ public class ShotEditorScreen extends Screen {
                     NenkoNet.refreshFriends();
                 }
             }
-            default -> Minecraft.getInstance().setScreen(null);
+            default -> onClose();
         }
     }
 

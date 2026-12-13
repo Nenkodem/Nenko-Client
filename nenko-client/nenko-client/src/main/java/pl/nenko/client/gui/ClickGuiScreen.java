@@ -30,6 +30,7 @@ public class ClickGuiScreen extends Screen {
     private static final int GEAR_W = 24;
     private static final int FRIENDS_W = 62;
     private static final int REPLAY_W = 24;
+    private static final int GALLERY_W = 24;
     private static final int PAD = 12;
     private static final int GAP = 8;
     private static final int GRID_TOP = 46;
@@ -164,12 +165,20 @@ public class ClickGuiScreen extends Screen {
         return friendsX() - 6 - REPLAY_W;
     }
 
+    private int galleryX() {
+        return (replayShown() ? replayX() : friendsX()) - 6 - GALLERY_W;
+    }
+
+    private boolean galleryShown() {
+        return pl.nenko.client.ClientSettings.screenshotManager;
+    }
+
     private boolean replayShown() {
         return pl.nenko.client.module.impl.ReplayModule.active();
     }
 
     private int searchRight() {
-        return (replayShown() ? replayX() : friendsX()) - 8;
+        return (galleryShown() ? galleryX() : replayShown() ? replayX() : friendsX()) - 8;
     }
 
     private int tabX(int index) {
@@ -247,6 +256,19 @@ public class ClickGuiScreen extends Screen {
             Ui.draw9(graphics, rh ? Ui.BTN_O_HOVER : Ui.BTN_O, replayX(), y, REPLAY_W, 20);
             Icons.draw(graphics, "replay", replayX() + (REPLAY_W - 14) / 2, y + 3, 14, Theme.TEXT);
         }
+        if (galleryShown()) {
+            boolean gh = Ui.inRect(mouseX, mouseY, galleryX(), y, GALLERY_W, 20);
+            Ui.draw9(graphics, gh ? Ui.BTN_HOVER : Ui.BTN, galleryX(), y, GALLERY_W, 20);
+            Ui.draw9(graphics, gh ? Ui.BTN_O_HOVER : Ui.BTN_O, galleryX(), y, GALLERY_W, 20);
+            int ix = galleryX() + (GALLERY_W - 12) / 2;
+            int iy = y + 5;
+            graphics.fill(ix, iy, ix + 12, iy + 10, Theme.TEXT);
+            graphics.fill(ix + 1, iy + 1, ix + 11, iy + 9, 0xFF1A1A22);
+            graphics.fill(ix + 2, iy + 6, ix + 5, iy + 8, Theme.TEXT);
+            graphics.fill(ix + 4, iy + 4, ix + 8, iy + 8, Theme.TEXT);
+            graphics.fill(ix + 7, iy + 6, ix + 10, iy + 8, Theme.TEXT);
+            graphics.fill(ix + 8, iy + 2, ix + 10, iy + 4, Theme.TEXT);
+        }
         Ui.button(graphics, profX(), y, PROF_W, 20, Lang.tr("ui.profiles", "Profiles"),
                 Ui.inRect(mouseX, mouseY, profX(), y, PROF_W, 20));
         Ui.button(graphics, editX(), y, EDIT_W, 20, Lang.tr("ui.edithud"),
@@ -312,6 +334,10 @@ public class ClickGuiScreen extends Screen {
             }
             if (Ui.inRect(mx, my, friendsX(), by, FRIENDS_W, 20)) {
                 Minecraft.getInstance().setScreen(new FriendsScreen());
+                return true;
+            }
+            if (galleryShown() && Ui.inRect(mx, my, galleryX(), by, GALLERY_W, 20)) {
+                Minecraft.getInstance().setScreen(new GalleryScreen(this));
                 return true;
             }
             if (replayShown() && Ui.inRect(mx, my, replayX(), by, REPLAY_W, 20)) {
