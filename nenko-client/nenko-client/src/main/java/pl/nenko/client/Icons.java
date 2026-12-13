@@ -47,15 +47,6 @@ public final class Icons {
      * color = Theme.OFF daje szara ikone, kazdy inny kolor zielona.
      */
     public static void draw(GuiGraphics graphics, String id, int x, int y, int size, int color) {
-        if (id.equals("containers")) {
-            // prawdziwy item Shulker Box z gry zamiast wlasnej ikony
-            graphics.pose().pushMatrix();
-            graphics.pose().translate((float) x, (float) y);
-            graphics.pose().scale(size / 16f, size / 16f);
-            graphics.renderItem(net.minecraft.world.item.Items.SHULKER_BOX.getDefaultInstance(), 0, 0);
-            graphics.pose().popMatrix();
-            return;
-        }
         if (!IDS.contains(id)) {
             return;
         }
