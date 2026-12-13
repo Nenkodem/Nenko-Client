@@ -1,0 +1,41 @@
+name: Extract Minecraft asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: 'Path inside the Minecraft jar (e.g. assets/minecraft/textures/entity/shulker/shulker.png)'
+        required: true
+      target:
+        description: 'Minecraft version target'
+        required: false
+        default: '1.21.11'
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build (to get the Minecraft jar)
+        run: cd nenko-client/nenko-client && gradle build -x test -Ptarget=${{ github.event.inputs.target }} || true
+      - name: Extract
+        env:
+          P: ${{ github.event.inputs.path }}
+          TARGET: ${{ github.event.inputs.target }}
+        run: |
+          mkdir -p out
+          for j in $(find ~/.gradle -name '*.jar' -size +5M 2>/dev/null); do
+            if unzip -l "$j" 2>/dev/null | grep -qF "$P"; then
+              echo "FOUND $j"; unzip -o -j "$j" "$P" -d out && break
+            fi
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset
+          path: out
