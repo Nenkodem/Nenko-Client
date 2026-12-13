@@ -82,6 +82,7 @@ public final class Lang {
             Map.entry("Copy", "Kopiuj"),
             Map.entry("Copied to clipboard", "Skopiowano do schowka"),
             Map.entry("Copy failed on this system", "Kopiowanie nie działa na tym systemie"),
+            Map.entry("Rounded corners", "Zaokrąglone rogi"),
             Map.entry("Performance", "Wydajność"),
             Map.entry("Dynamic FPS", "Dynamiczne FPS"),
             Map.entry("FPS when window is inactive", "FPS gdy okno jest nieaktywne"),

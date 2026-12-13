@@ -327,7 +327,7 @@ public class WaypointModule extends Module {
                 waypoint.x = mc.player.getBlockX();
                 waypoint.y = mc.player.getBlockY();
                 waypoint.z = mc.player.getBlockZ();
-                waypoint.icon = "minecraft:skeleton_skull";
+                waypoint.icon = "nenko:skull";
                 waypoint.color = 0xFFFF5555;
                 waypoint.death = true;
                 all.add(waypoint);
@@ -632,7 +632,7 @@ public class WaypointModule extends Module {
         int color = waypoint.color | 0xFF000000;
         float iconScale = far * Math.max(0.1f, waypoint.size / 100f);
         float textScale = far * Math.max(0.25f, waypoint.textSize / 100f);
-        boolean plain = waypoint.stack().isEmpty();
+        boolean plain = waypoint.stack().isEmpty() && !waypoint.isSkull();
 
         // ikona (skalowana wokol swojego srodka); bez przedmiotu to pierwsza litera nazwy
         if (waypoint.showIcon) {
@@ -644,7 +644,11 @@ public class WaypointModule extends Module {
                 String letter = letter(waypoint);
                 graphics.drawString(mc.font, letter, -mc.font.width(letter) / 2, -4, color, true);
             } else {
-                graphics.renderItem(waypoint.stack(), -8, -8);
+                if (waypoint.isSkull()) {
+                    Waypoint.drawSkull(graphics, -8, -8);
+                } else {
+                    graphics.renderItem(waypoint.stack(), -8, -8);
+                }
             }
             graphics.pose().popMatrix();
         }

@@ -1,5 +1,6 @@
 package pl.nenko.client.module;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -47,6 +48,43 @@ public class Waypoint {
     private transient int shapeZ;
 
     public Waypoint() {
+    }
+
+    private static final String[] SKULL = {
+            "................",
+            ".....XXXXXX.....",
+            "...XXXXXXXXXX...",
+            "..XXXXXXXXXXXX..",
+            "..XXXXXXXXXXXX..",
+            ".XXXXXXXXXXXXXX.",
+            ".XXooooXXooooXX.",
+            ".XXooooXXooooXX.",
+            ".XXooooXXooooXX.",
+            ".XXXooXXXXooXXX.",
+            "..XXXXXooXXXXX..",
+            "...XXXXooXXXX...",
+            "....XXXXXXXX....",
+            "....XoXXoXXX....",
+            "....XoXXoXXX....",
+            ".....XXXXXX....."};
+
+    /** Ikona czaszki (smierc): rysowana z pikseli, to nie przedmiot. */
+    public boolean isSkull() {
+        return "nenko:skull".equals(icon) || (death && "minecraft:skeleton_skull".equals(icon));
+    }
+
+    public static void drawSkull(GuiGraphics graphics, int x, int y) {
+        for (int row = 0; row < SKULL.length; row++) {
+            String line = SKULL[row];
+            for (int col = 0; col < line.length(); col++) {
+                char c = line.charAt(col);
+                if (c == 'X') {
+                    graphics.fill(x + col, y + row, x + col + 1, y + row + 1, col > 8 && row > 3 ? 0xFFC9C9C9 : 0xFFF0F0F0);
+                } else if (c == 'o') {
+                    graphics.fill(x + col, y + row, x + col + 1, y + row + 1, 0xFF1E1E1E);
+                }
+            }
+        }
     }
 
     /** Przedmiot ikony (pusty stack, gdy ikona nie jest ustawiona albo przedmiot nie istnieje). */

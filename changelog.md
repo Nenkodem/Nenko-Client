@@ -8,6 +8,7 @@
 - **Screenshot manager** (Settings → General) – instead of the chat line after F2, a thumbnail pops up in the bottom-right corner. Click it in any menu to open the editor: brush, eraser, colours, size, undo, save, copy to clipboard, and send the screenshot to multiple friends at once.
 - **Dynamic FPS** (Settings → Performance) – optional lower FPS limit when the window is inactive or minimized; both values are editable.
 - **Settings redesign** – one larger page split into categories (General, Voice chat, Performance) in two columns with compact controls.
+- Death waypoints now use a skull icon instead of a skeleton skull item.
 - Confirmation dialogs: the confirm button highlights red on hover.
 
 ## Performance (always on)

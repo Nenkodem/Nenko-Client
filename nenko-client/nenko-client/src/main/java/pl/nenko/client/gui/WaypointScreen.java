@@ -1126,7 +1126,9 @@ public class WaypointScreen extends Screen {
     }
 
     private void drawWaypointIcon(GuiGraphics graphics, Waypoint waypoint, int x, int y) {
-        if (waypoint.stack().isEmpty()) {
+        if (waypoint.isSkull()) {
+            Waypoint.drawSkull(graphics, x, y);
+        } else if (waypoint.stack().isEmpty()) {
             String letter = WaypointModule.letter(waypoint);
             graphics.pose().pushMatrix();
             graphics.pose().translate(x + 8f, y + 8f);
