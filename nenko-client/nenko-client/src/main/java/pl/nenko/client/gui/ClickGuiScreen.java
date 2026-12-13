@@ -165,15 +165,6 @@ public class ClickGuiScreen extends Screen {
         return friendsX() - 6 - REPLAY_W;
     }
 
-    private static final java.util.Map<String, String[]> BAR_ICONS = java.util.Map.of(
-            "friends", new String[]{"..###..###..", ".#####.#####", ".#####.#####", "..###..###..", "............",
-                    "#####..#####", "#####..#####", "#####..#####", "#####..#####"},
-            "profiles", new String[]{"##.########.", "............", "##.########.", "............", "##.########.",
-                    "............", "##.########."},
-            "edit", new String[]{"........##..", ".......####.", "......####..", ".....####...", "....####....",
-                    "...####.....", "..####......", ".###........", "###........."},
-            "gallery", new String[]{"############", "#..........#", "#.......##.#", "#.......##.#", "#..#.......#",
-                    "#.###..#...#", "#####.###..#", "############"});
     private String barTip;
     private int barTipX;
     private int barTipY;
@@ -183,15 +174,7 @@ public class ClickGuiScreen extends Screen {
         boolean hover = Ui.inRect(mouseX, mouseY, x, y, 24, 20);
         Ui.draw9(g, hover ? Ui.BTN_HOVER : Ui.BTN, x, y, 24, 20);
         Ui.draw9(g, hover ? Ui.BTN_O_HOVER : Ui.BTN_O, x, y, 24, 20);
-        String[] rows = BAR_ICONS.get(key);
-        int iy = y + (20 - rows.length) / 2;
-        for (int r = 0; r < rows.length; r++) {
-            for (int c = 0; c < 12; c++) {
-                if (rows[r].charAt(c) == '#') {
-                    g.fill(x + 6 + c - 0, iy + r, x + 7 + c, iy + r + 1, Theme.ACCENT);
-                }
-            }
-        }
+        Icons.draw(g, key, x + (24 - 14) / 2, y + 3, 14, Theme.TEXT);
         if (hover) {
             barTip = label;
             barTipX = x;
@@ -300,7 +283,7 @@ public class ClickGuiScreen extends Screen {
             barIcon(graphics, "gallery", galleryX(), y, mouseX, mouseY, Lang.t("Screenshots"));
         }
         barIcon(graphics, "profiles", profX(), y, mouseX, mouseY, Lang.tr("ui.profiles", "Profiles"));
-        barIcon(graphics, "edit", editX(), y, mouseX, mouseY, Lang.tr("ui.edithud"));
+        barIcon(graphics, "edithud", editX(), y, mouseX, mouseY, Lang.tr("ui.edithud"));
         boolean gearHover = Ui.inRect(mouseX, mouseY, gearX(), y, GEAR_W, 20);
         Ui.draw9(graphics, gearHover ? Ui.BTN_HOVER : Ui.BTN, gearX(), y, GEAR_W, 20);
         Ui.draw9(graphics, gearHover ? Ui.BTN_O_HOVER : Ui.BTN_O, gearX(), y, GEAR_W, 20);
