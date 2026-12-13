@@ -15,7 +15,7 @@ public class NametagModule extends Module {
         super("nametag", "Nametag", true);
         instance = this;
         own = addSetting(new BoolSetting("own", "Own nametag", true));
-        badge = addSetting(new BoolSetting("badge", "Icon before nick", true));
+        badge = addSetting(new BoolSetting("badge", "Icon before nickname", true));
     }
 
     /** Czy nametag gracza ma byc teraz widoczny (uzywane przez mixin renderera). */
