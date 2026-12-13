@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 public final class ServerRules {
     /** Funkcje, ktore serwer moze wylaczyc (daja informacje albo przewage). */
     public static final Set<String> BLOCKABLE = Set.of("zoom", "fullbright", "freelook", "saturation", "tnt",
-            "waypoints", "containers");
+            "containers");
 
     private static final Pattern MARKER = Pattern.compile("\\[nenko:([^\\]]*)\\]", Pattern.CASE_INSENSITIVE);
     private static int generation;
