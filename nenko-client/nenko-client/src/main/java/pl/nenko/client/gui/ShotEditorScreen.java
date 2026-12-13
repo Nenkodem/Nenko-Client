@@ -333,7 +333,7 @@ public class ShotEditorScreen extends Screen {
         int right = this.width - 8;
         String[][] items = {{String.valueOf(B_BRUSH), Lang.t("Brush")}, {String.valueOf(B_ERASER), Lang.t("Eraser")}};
         for (String[] it : items) {
-            int w = this.font.width(it[1]) + 12;
+            int w = BAR_H;
             bar.add(new Btn(Integer.parseInt(it[0]), x, y, w, it[1]));
             x += w + 3;
         }
@@ -350,7 +350,7 @@ public class ShotEditorScreen extends Screen {
         int[] ids = {B_UNDO, B_CLEAR, B_SAVE, B_COPY, B_SEND, B_CLOSE};
         String[] labels = {Lang.t("Undo"), Lang.t("Clear"), Lang.t("Save"), Lang.t("Copy"), Lang.t("Send"), Lang.t("Close")};
         for (int i = 0; i < ids.length; i++) {
-            int w = this.font.width(labels[i]) + 12;
+            int w = BAR_H;
             if (x + w > right) {
                 x = 8;
                 y += BAR_H + 3;
@@ -359,6 +359,30 @@ public class ShotEditorScreen extends Screen {
             x += w + 3;
         }
         areaY = y + BAR_H + 6;
+    }
+
+    private static final java.util.Map<Integer, String[]> ICONS = java.util.Map.of(
+            B_BRUSH, new String[]{"........##", ".......##.", "......##..", ".....##...", "....##....", "..###.....", ".####.....", ".###......", "..........", ".........."},
+            B_ERASER, new String[]{"......###.", ".....#####", "....######", "...#####..", "..#####...", ".######...", ".#####....", "..###.....", "##########", ".........."},
+            B_UNDO, new String[]{"..#.......", ".##.......", "#########.", ".##....##.", "..#.....##", "........##", ".......##.", "..#####...", "..........", ".........."},
+            B_CLEAR, new String[]{"...###....", "##########", ".########.", ".##.##.##.", ".##.##.##.", ".##.##.##.", ".##.##.##.", ".########.", "..........", ".........."},
+            B_SAVE, new String[]{"#########.", "#.#####.#.", "#.#####.##", "#.......##", "#.#####.##", "#.#...#.##", "#.#####.##", "##########", "..........", ".........."},
+            B_COPY, new String[]{"#####.....", "#...#.....", "#...######", "#...#....#", "#####....#", "....#....#", "....######", "..........", "..........", ".........."},
+            B_SEND, new String[]{"#.........", "####......", "########..", "##########", "########..", "####......", "#.........", "..........", "..........", ".........."},
+            B_CLOSE, new String[]{"##......##", ".##....##.", "..##..##..", "...####...", "....##....", "...####...", "..##..##..", ".##....##.", "##......##", ".........."});
+
+    private static void drawIcon(GuiGraphics g, int id, int x, int y, int color) {
+        String[] rows = ICONS.get(id);
+        if (rows == null) {
+            return;
+        }
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < rows[r].length() && c < 10; c++) {
+                if (rows[r].charAt(c) == '#') {
+                    g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
+                }
+            }
+        }
     }
 
     @Override
@@ -401,6 +425,9 @@ public class ShotEditorScreen extends Screen {
         g.fill((int) imgX - 1, (int) imgY - 1, (int) imgX + dw + 1, (int) imgY + dh + 1, 0xFF3A3A44);
         ChatImages.draw(g, editable.tex(), Math.round(imgX), Math.round(imgY), dw, dh);
 
+        String hoverLabel = null;
+        int hoverX = 0;
+        int hoverY = 0;
         for (Btn b : bar) {
             boolean hover = Ui.inRect(mouseX, mouseY, b.x(), b.y(), b.w(), b.id() >= B_COLOR ? 12 : BAR_H);
             if (b.id() >= B_COLOR) {
@@ -411,8 +438,20 @@ public class ShotEditorScreen extends Screen {
             } else {
                 boolean active = (b.id() == B_BRUSH && !eraser) || (b.id() == B_ERASER && eraser)
                         || (b.id() == B_SEND && sendOpen);
-                Ui.button(g, b.x(), b.y(), b.w(), BAR_H, b.label(), hover || active);
+                Ui.button(g, b.x(), b.y(), b.w(), BAR_H, "", hover || active);
+                drawIcon(g, b.id(), b.x() + (b.w() - 10) / 2, b.y() + (BAR_H - 10) / 2, active ? Theme.ACCENT : Theme.TEXT);
+                if (hover) {
+                    hoverLabel = b.label();
+                    hoverX = b.x();
+                    hoverY = b.y() + BAR_H + 3;
+                }
             }
+        }
+        if (hoverLabel != null) {
+            int tw = this.font.width(hoverLabel);
+            int tx = Math.min(hoverX, this.width - tw - 8);
+            g.fill(tx - 3, hoverY - 2, tx + tw + 3, hoverY + 10, 0xF0101014);
+            g.drawString(this.font, hoverLabel, tx, hoverY, Theme.TEXT);
         }
         // rozmiar pedzla
         for (Btn b : bar) {

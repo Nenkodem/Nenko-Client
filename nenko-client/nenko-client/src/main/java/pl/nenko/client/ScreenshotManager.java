@@ -15,7 +15,7 @@ import java.util.List;
 /** Okienko z miniaturka ostatniego zrzutu ekranu w prawym dolnym rogu (zamiast wpisu na czacie). */
 public final class ScreenshotManager {
     private static final int W = 172;
-    private static final int H = 120;
+    private static final int H = 102;
     private static final int THUMB_W = 160;
     private static final int THUMB_H = 90;
 
@@ -71,12 +71,11 @@ public final class ScreenshotManager {
             int h = Math.round(tex.h() * k);
             ChatImages.draw(g, tex, x + 6 + (THUMB_W - w) / 2, y + 6 + (THUMB_H - h) / 2, w, h);
         }
-        Ui.text(g, Lang.t("Screenshot saved"), x + 8, y + 100, 0.85f, Theme.TEXT);
-        Ui.text(g, Lang.t("Click in a menu to edit"), x + 8, y + 109, 0.8f, Theme.MUTED);
-        int cx = x + W - 14;
-        int cy = y + 100;
+        int cx = x + W - 18;
+        int cy = y + 8;
         boolean overClose = mx >= cx && mx < cx + 10 && my >= cy && my < cy + 10;
-        Ui.text(g, "x", cx + 2, cy, 1.0f, overClose ? 0xFFFF6A6A : Theme.MUTED);
+        g.fill(cx - 1, cy - 1, cx + 11, cy + 11, 0xB0101014);
+        Ui.text(g, "x", cx + 3, cy + 1, 1.0f, overClose ? 0xFFFF6A6A : Theme.MUTED);
 
         if (mx < 0) {
             return;
