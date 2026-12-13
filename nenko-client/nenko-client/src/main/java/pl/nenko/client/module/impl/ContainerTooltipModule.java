@@ -63,7 +63,7 @@ public class ContainerTooltipModule extends Module {
         always = addSetting(new BoolSetting("sb_always", "Show without Shift", false));
         layout = addSetting(new ChoiceSetting("sb_layout", "Layout",
                 new int[] {0, 1}, new String[] {"Original", "Merged"}, 0));
-        rounded = addSetting(new BoolSetting("sb_round", "Rounded corners", false));
+        rounded = addSetting(new BoolSetting("sb_round", "Rounded slots", false));
         lock = addSetting(new BoolSetting("sb_lock", "Lock with a key", true));
         KeySetting key = addSetting(new KeySetting("sb_key", "Lock key", () -> NenkoClient.CONTAINER_LOCK_KEY));
         toggleMode = addSetting(new BoolSetting("sb_toggle", "Toggle mode", false));
@@ -256,8 +256,8 @@ public class ContainerTooltipModule extends Module {
         int face = 0xFF000000 | base;
         int slotFace = 0xFF000000 | mix(base, 0x000000, 0.30f);
         Compat.overlayBegin(g);
-        int r = rounded.get() ? 5 : 0;
-        int end = r == 0 ? 1 : r;
+        int r = 5;
+        int end = r;
         rrect(g, x, y, pw, ph, r, 0xFF000000);
         rrect(g, x + 1, y + 1, pw - 2, ph - 2, Math.max(0, r - 1), face);
         g.fill(x + 1 + end, y + 1, x + pw - 1 - end, y + 2, light);
@@ -272,9 +272,15 @@ public class ContainerTooltipModule extends Module {
         for (int i = 0; i < total; i++) {
             int cx = gx + (i % cols) * CELL;
             int cy = gy + (i / cols) * CELL;
-            g.fill(cx, cy, cx + CELL, cy + CELL, light);
-            g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, dark);
-            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, slotFace);
+            if (rounded.get()) {
+                rrect(g, cx, cy, CELL, CELL, 3, light);
+                rrect(g, cx, cy, CELL - 1, CELL - 1, 3, dark);
+                rrect(g, cx + 1, cy + 1, CELL - 2, CELL - 2, 2, slotFace);
+            } else {
+                g.fill(cx, cy, cx + CELL, cy + CELL, light);
+                g.fill(cx, cy, cx + CELL - 1, cy + CELL - 1, dark);
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, slotFace);
+            }
             if (mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL) {
                 hoverCell = i;
             }
@@ -293,7 +299,11 @@ public class ContainerTooltipModule extends Module {
         if (hoverCell >= 0) {
             int cx = gx + (hoverCell % cols) * CELL;
             int cy = gy + (hoverCell / cols) * CELL;
-            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x80FFFFFF);
+            if (rounded.get()) {
+                rrect(g, cx + 1, cy + 1, CELL - 2, CELL - 2, 2, 0x80FFFFFF);
+            } else {
+                g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x80FFFFFF);
+            }
         }
         Compat.overlayEnd(g);
         if (hoverCell >= 0 && hoverCell < cells.size() && !cells.get(hoverCell).isEmpty()) {
