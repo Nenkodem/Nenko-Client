@@ -66,7 +66,7 @@ public final class Lang {
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
             Map.entry("Screenshot saved", "Zapisano zrzut"),
             Map.entry("Screenshots", "Zrzuty ekranu"),
-            Map.entry("Server preview in Direct Connection", "Podgląd serwera w bezpośrednim połączeniu"),
+            Map.entry("Server preview in Direct Connection", "Podgląd serwera w „Połącz od razu”"),
             Map.entry("Pinging...", "Łączenie..."),
             Map.entry("Can't connect to server", "Nie można połączyć z serwerem"),
             Map.entry("Disabled by server", "Wyłączone przez serwer"),
