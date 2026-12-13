@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /**
  * Serwer moze wylaczyc u graczy funkcje dajace przewage. Wlasciciel wpisuje w MOTD znacznik, np.
- * [nenko:freelook,saturation] (albo [nenko:-freelook,-saturation], albo [nenko:all]). Klient pyta serwer o
+ * [nenko:freelook,saturation] (albo [nenko:-freelook,-saturation]). Klient pyta serwer o
  * status zaraz po wejsciu, czyta MOTD i blokuje wskazane funkcje do wyjscia z serwera.
  * Funkcje pokazujace tylko statystyki (FPS, CPS, combo, ping...) nie moga byc blokowane.
  */
@@ -104,9 +104,7 @@ public final class ServerRules {
                 if (id.startsWith("-") || id.startsWith("!")) {
                     id = id.substring(1);
                 }
-                if (id.equals("all")) {
-                    out.addAll(BLOCKABLE);
-                } else if (BLOCKABLE.contains(id)) {
+                if (BLOCKABLE.contains(id)) {
                     out.add(id);
                 }
             }
