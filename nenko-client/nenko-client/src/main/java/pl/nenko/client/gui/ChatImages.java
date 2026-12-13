@@ -124,7 +124,33 @@ public final class ChatImages {
             return src;
         }
         NativeImage dst = new NativeImage(w, h, false);
-        src.resizeSubRectTo(0, 0, src.getWidth(), src.getHeight(), dst);
+        // usrednianie blokow pikseli (resizeSubRectTo bierze tylko najblizszy piksel = poszarpany obraz)
+        int sw = src.getWidth();
+        int sh = src.getHeight();
+        for (int y = 0; y < h; y++) {
+            int y0 = (int) ((long) y * sh / h);
+            int y1 = Math.max(y0 + 1, (int) ((long) (y + 1) * sh / h));
+            for (int x = 0; x < w; x++) {
+                int x0 = (int) ((long) x * sw / w);
+                int x1 = Math.max(x0 + 1, (int) ((long) (x + 1) * sw / w));
+                long ca = 0, cr = 0, cg = 0, cb = 0;
+                int n = 0;
+                for (int yy = y0; yy < y1 && yy < sh; yy++) {
+                    for (int xx = x0; xx < x1 && xx < sw; xx++) {
+                        int c = src.getPixel(xx, yy);
+                        ca += c >>> 24;
+                        cr += (c >> 16) & 255;
+                        cg += (c >> 8) & 255;
+                        cb += c & 255;
+                        n++;
+                    }
+                }
+                if (n == 0) {
+                    n = 1;
+                }
+                dst.setPixel(x, y, ((int) (ca / n) << 24) | ((int) (cr / n) << 16) | ((int) (cg / n) << 8) | (int) (cb / n));
+            }
+        }
         src.close();
         return dst;
     }
@@ -193,7 +219,7 @@ public final class ChatImages {
         if (THUMB_LOADING.add(key)) {
             Thread thread = new Thread(() -> {
                 try (var in = Files.newInputStream(file)) {
-                    NativeImage img = scaled(NativeImage.read(in), 160, 90);
+                    NativeImage img = scaled(NativeImage.read(in), 480, 270);
                     Minecraft.getInstance().execute(() -> THUMBS.put(key, register("t" + (counter++), img)));
                 } catch (Exception e) {
                     NenkoClient.LOGGER.warn("Nenko: miniatura {} nie wczytana", file, e);
