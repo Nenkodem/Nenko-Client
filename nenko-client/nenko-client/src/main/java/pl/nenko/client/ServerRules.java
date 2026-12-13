@@ -82,13 +82,13 @@ public final class ServerRules {
         List<String> names = new ArrayList<>();
         for (Module module : NenkoClient.MODULES.getModules()) {
             boolean block = blocked.contains(module.getId());
-            if (block && module.isEnabledRaw() && !module.isBlocked()) {
+            if (block) {
                 names.add(module.getName());
             }
             module.setBlocked(block);
         }
         if (announce && !names.isEmpty() && mc.player != null) {
-            mc.player.displayClientMessage(Component.literal("[Nenko] " + Lang.t("Disabled by this server") + ": "
+            mc.player.displayClientMessage(Component.literal("[Nenko] " + Lang.t("Disabled on this server") + ": "
                     + String.join(", ", names)), false);
         }
     }
