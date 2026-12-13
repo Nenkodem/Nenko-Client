@@ -31,20 +31,22 @@ import java.util.List;
  * Esc anuluje, Delete / Backspace usuwa bind.
  */
 public class ModuleSettingsScreen extends Screen {
-    private static final int PANEL_H = 284;
-    private static final int ROW_H = 26;
+    private static final int ROW_H = 20;
     /** Odstep pod wierszem "Enabled", oddzielajacy go od pozostalych ustawien. */
     private static final int GAP = 12;
-    private static final int SWITCH_W = 36;
-    private static final int SWITCH_H = 14;
-    private static final int KEY_W = 96;
-    private static final int KEY_H = 18;
-    private static final int RESET_W = 38;
-    private static final int RESET_H = 16;
-    private static final int COLOR_W = 36;
-    private static final int COLOR_H = 16;
+    private static final int SWITCH_W = 30;
+    private static final int SWITCH_H = 12;
+    private static final int KEY_W = 84;
+    private static final int KEY_H = 14;
+    private static final int RESET_W = 32;
+    private static final int RESET_H = 13;
+    private static final int COLOR_W = 30;
+    private static final int COLOR_H = 13;
     private static final int BACK_W = 80;
-    private static final int BACK_H = 20;
+    private static final int BACK_H = 18;
+    private static final int KEY_DY = (ROW_H - KEY_H) / 2;
+    private static final int SW_DY = (ROW_H - SWITCH_H) / 2;
+    private static final int COL_DY = (ROW_H - COLOR_H) / 2;
 
     private static final Identifier WHEEL = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID,
             "textures/gui/colorwheel.png");
@@ -112,7 +114,7 @@ public class ModuleSettingsScreen extends Screen {
         int y = rowY(row);
         graphics.fill(rowLeft(row), y + 2, rowLeft(row) + rowW(row), y + ROW_H - 3, 0x22FFFFFF);
         graphics.drawString(this.font, Lang.tr("category." + category.toLowerCase(), category),
-                rowLeft(row) + 6, y + 9, Theme.ACCENT);
+                rowLeft(row) + 6, y + 6, Theme.ACCENT);
     }
 
     /** Funkcje z duza liczba ustawien (np. waypointy) dostaja wieksze okno. */
@@ -125,12 +127,12 @@ public class ModuleSettingsScreen extends Screen {
     }
 
     private int panelW() {
-        return Math.min(bigWindow() ? 700 : 384, this.width - 16);
+        return cols() == 2 ? Math.min(600, this.width - 16) : Math.min(400, this.width - 16);
     }
 
-    /** Duze okno ma dwie kolumny (jesli miesci sie na ekranie). */
+    /** Kilka ustawien = dwie kolumny (jesli miesci sie na ekranie). */
     private int cols() {
-        return bigWindow() && panelW() >= 560 ? 2 : 1;
+        return this.width - 16 >= 520 && settings().size() > 4 ? 2 : 1;
     }
 
     /** Indeks (w rows()), od ktorego zaczyna sie druga kolumna; wolimy cieciew miejscu naglowka kategorii. */
@@ -183,11 +185,11 @@ public class ModuleSettingsScreen extends Screen {
 
     /** Stala wysokosc okna; gdy ustawien jest wiecej, lista sie przewija. */
     private int panelH() {
-        return Math.min(bigWindow() ? 400 : PANEL_H, this.height - 12);
+        return Math.max(140, Math.min(this.height - 12, 44 + contentH() + 36 + 6));
     }
 
     private int viewTop() {
-        return panelY() + 44;
+        return panelY() + 38;
     }
 
     private int viewBottom() {
@@ -237,15 +239,15 @@ public class ModuleSettingsScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL_O, px, py, pw, ph);
 
         // naglowek: ikona + nazwa
-        Icons.draw(graphics, module.getId(), px + 14, py + 12, 22, Theme.ACCENT);
-        Ui.text(graphics, module.getName(), px + 42, py + 13, 2.0f, Theme.TEXT);
+        Icons.draw(graphics, module.getId(), px + 12, py + 9, 20, Theme.ACCENT);
+        Ui.text(graphics, module.getName(), px + 38, py + 12, 1.7f, Theme.TEXT);
 
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         graphics.enableScissor(px, viewTop(), px + pw, viewBottom());
 
         // wiersz 0: wlaczenie funkcji
         drawRowLabel(graphics, Lang.tr("ui.enabled"), 0);
-        drawSwitch(graphics, controlRight(0) - SWITCH_W, rowY(0) + 6, module.isEnabled());
+        drawSwitch(graphics, controlRight(0) - SWITCH_W, rowY(0) + SW_DY, module.isEnabled());
 
         // linia oddzielajaca wlaczenie funkcji od ustawien
         graphics.fill(panelX() + 8, rowY(0) + ROW_H + GAP / 2, panelX() + panelW() - 8, rowY(0) + ROW_H + GAP / 2 + 1, 0x44FFFFFF);
@@ -262,21 +264,21 @@ public class ModuleSettingsScreen extends Screen {
             Setting setting = entry.setting();
             drawRowLabel(graphics, setting.getLabel(), row);
             if (setting instanceof BoolSetting bool) {
-                drawSwitch(graphics, controlRight(row) - SWITCH_W, rowY(row) + 6, bool.get());
+                drawSwitch(graphics, controlRight(row) - SWITCH_W, rowY(row) + SW_DY, bool.get());
             } else if (setting instanceof ColorSetting color) {
                 // jedno pole z aktualnym kolorem: klik otwiera kolko barw
                 int cx = controlRight(row) - COLOR_W;
-                int cy = rowY(row) + 5;
+                int cy = rowY(row) + COL_DY;
                 boolean hovered = Ui.inRect(mouseX, mouseY, cx, cy, COLOR_W, COLOR_H);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, 0xFF3A3A3A);
                 Ui.draw9Tinted(graphics, Ui.KNOB, cx, cy, COLOR_W, COLOR_H, color.get());
                 Ui.outline(graphics, cx - 2, cy - 2, COLOR_W + 4, COLOR_H + 4, hovered ? Theme.ACCENT : Theme.TEXT);
                 if (!color.isDefault()) {
-                    drawReset(graphics, cx - RESET_W - 10, rowY(row) + 5, mouseX, mouseY);
+                    drawReset(graphics, cx - RESET_W - 10, rowY(row) + COL_DY, mouseX, mouseY);
                 }
             } else if (setting instanceof NumberSetting number) {
                 int bx = controlRight(row) - KEY_W;
-                int by = rowY(row) + 4;
+                int by = rowY(row) + KEY_DY;
                 boolean active = number == editing;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, "", Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || active);
                 if (!number.isDefault()) {
@@ -288,7 +290,7 @@ public class ModuleSettingsScreen extends Screen {
                         color);
             } else if (setting instanceof ChoiceSetting choice) {
                 int bx = controlRight(row) - KEY_W;
-                int by = rowY(row) + 4;
+                int by = rowY(row) + KEY_DY;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
                         Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || choice == openChoice);
                 int ax = bx + KEY_W - 11;
@@ -298,12 +300,12 @@ public class ModuleSettingsScreen extends Screen {
                 graphics.fill(ax + 2, ay + 2, ax + 5, ay + 3, Theme.MUTED);
             } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
                 int bx = controlRight(row) - KEY_W;
-                int by = rowY(row) + 4;
+                int by = rowY(row) + KEY_DY;
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, action.getButtonLabel(),
                         Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H));
             } else if (setting instanceof KeySetting key) {
                 int bx = controlRight(row) - KEY_W;
-                int by = rowY(row) + 4;
+                int by = rowY(row) + KEY_DY;
                 boolean hovered = Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H);
                 String label = key == listening ? Lang.tr("ui.presskey") : key.getKeyName();
                 Ui.button(graphics, bx, by, KEY_W, KEY_H, label, hovered || key == listening);
@@ -601,7 +603,7 @@ public class ModuleSettingsScreen extends Screen {
     private void drawRowLabel(GuiGraphics graphics, String label, int row) {
         int y = rowY(row);
         graphics.fill(rowLeft(row), y + ROW_H - 2, rowLeft(row) + rowW(row), y + ROW_H - 1, 0x22FFFFFF);
-        graphics.drawString(this.font, label, rowLeft(row) + 6, y + 9, Theme.TEXT);
+        Ui.text(graphics, label, rowLeft(row) + 6, y + 6, 0.9f, Theme.TEXT);
     }
 
     private void drawSwitch(GuiGraphics graphics, int x, int y, boolean on) {
@@ -684,18 +686,18 @@ public class ModuleSettingsScreen extends Screen {
                     }
                 } else if (setting instanceof ColorSetting color) {
                     if (!color.isDefault()
-                            && Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - RESET_W - 10, y + 5, RESET_W, RESET_H)) {
+                            && Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - RESET_W - 10, y + COL_DY, RESET_W, RESET_H)) {
                         color.reset();
                         NenkoConfig.save(NenkoClient.MODULES);
                         return true;
                     }
-                    if (Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - 2, y + 3, COLOR_W + 4, COLOR_H + 4)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - COLOR_W - 2, y + COL_DY - 2, COLOR_W + 4, COLOR_H + 4)) {
                         openPicker(color);
                         return true;
                     }
                 } else if (setting instanceof NumberSetting number) {
                     if (!number.isDefault()
-                            && Ui.inRect(mx, my, controlRight(i + 1) - KEY_W - RESET_W - 6, y + 4, RESET_W, RESET_H)) {
+                            && Ui.inRect(mx, my, controlRight(i + 1) - KEY_W - RESET_W - 6, y + KEY_DY, RESET_W, RESET_H)) {
                         number.reset();
                         NenkoConfig.save(NenkoClient.MODULES);
                         return true;
@@ -710,16 +712,16 @@ public class ModuleSettingsScreen extends Screen {
                         openChoice = choice;
                         choiceX = controlRight(i + 1) - KEY_W;
                         choiceRight = controlRight(i + 1);
-                        choiceY = y + 4;
+                        choiceY = y + KEY_DY;
                         return true;
                     }
                 } else if (setting instanceof pl.nenko.client.module.ActionSetting action) {
-                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + 4, KEY_W, KEY_H)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + KEY_DY, KEY_W, KEY_H)) {
                         action.run();
                         return true;
                     }
                 } else if (setting instanceof KeySetting key) {
-                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + 4, KEY_W, KEY_H)) {
+                    if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + KEY_DY, KEY_W, KEY_H)) {
                         listening = key;
                         return true;
                     }
