@@ -665,7 +665,9 @@ public class ModuleSettingsScreen extends Screen {
 
             // wiersz 0: wlaczenie funkcji (caly wiersz jest klikalny)
             if (Ui.inRect(mx, my, rowLeft(0), rowY(0), rowW(0), ROW_H)) {
-                module.toggle();
+                if (!module.isBlocked()) {
+                    module.toggle();
+                }
                 NenkoConfig.save(NenkoClient.MODULES);
                 return true;
             }

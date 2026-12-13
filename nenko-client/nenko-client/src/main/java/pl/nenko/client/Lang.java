@@ -66,6 +66,8 @@ public final class Lang {
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
             Map.entry("Screenshot saved", "Zapisano zrzut"),
             Map.entry("Screenshots", "Zrzuty ekranu"),
+            Map.entry("Disabled by server", "Wyłączone przez serwer"),
+            Map.entry("Disabled by this server", "Wyłączone przez ten serwer"),
             Map.entry("Icon before nickname", "Ikona przed nickiem"),
             Map.entry("Nickname...", "Nick..."),
             Map.entry("No screenshots yet", "Brak zrzutów"),

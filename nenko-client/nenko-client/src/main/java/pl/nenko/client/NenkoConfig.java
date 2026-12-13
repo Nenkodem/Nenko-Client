@@ -71,7 +71,7 @@ public final class NenkoConfig {
         Map<String, String> map = new LinkedHashMap<>();
         for (Module module : manager.getModules()) {
             String id = module.getId();
-            map.put(id + ".enabled", String.valueOf(module.isEnabled()));
+            map.put(id + ".enabled", String.valueOf(module.isEnabledRaw()));
             for (Setting setting : module.getSettings()) {
                 if (setting instanceof BoolSetting bool) {
                     map.put(id + "." + setting.getId(), String.valueOf(bool.get()));

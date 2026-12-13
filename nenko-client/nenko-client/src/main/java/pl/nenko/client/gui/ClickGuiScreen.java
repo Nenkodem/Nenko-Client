@@ -301,7 +301,9 @@ public class ClickGuiScreen extends Screen {
 
     private void drawTile(GuiGraphics graphics, Module module, int x, int y, int w, int h, int mouseX, int mouseY) {
         boolean hovered = Ui.inRect(mouseX, mouseY, x, y, w, h);
-        boolean on = module.isEnabled();
+        boolean locked = module.isBlocked();
+        boolean on = module.isEnabledRaw() && !locked;
+        hovered = hovered && !locked;
 
         Ui.draw9(graphics, hovered ? Ui.TILE_HOVER : Ui.TILE, x, y, w, h);
         if (on || hovered) {
@@ -330,6 +332,11 @@ public class ClickGuiScreen extends Screen {
         int size = Math.max(12, Math.min(40, space));
         Icons.draw(graphics, module.getId(), x + (w - size) / 2, spaceTop + (space - size) / 2, size,
                 on ? Theme.ACCENT : Theme.OFF);
+        if (locked) {
+            graphics.fill(x, y, x + w, y + h, 0xB0101014);
+            Ui.centeredText(graphics, Lang.t("Disabled by server"), x + w / 2, y + h / 2 - 4,
+                    Math.min(0.85f, (w - 8) / (float) this.font.width(Lang.t("Disabled by server"))), Theme.MUTED);
+        }
     }
 
     @Override
@@ -381,6 +388,9 @@ public class ClickGuiScreen extends Screen {
                 int y = grid.y() + (i / grid.cols()) * (grid.tileH() + GAP);
                 if (Ui.inRect(mx, my, x, y, grid.tileW(), grid.tileH())) {
                     Module module = list.get(i);
+                    if (module.isBlocked()) {
+                        return true;
+                    }
                     int tx = x + (grid.tileW() - TOGGLE_W) / 2;
                     int ty = y + grid.tileH() - TOGGLE_H - 6;
                     boolean onSwitch = Ui.inRect(mx, my, tx - 4, ty - 4, TOGGLE_W + 8, TOGGLE_H + 8);

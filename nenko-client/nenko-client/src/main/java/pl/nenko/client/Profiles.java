@@ -201,7 +201,7 @@ public final class Profiles {
 
     public static boolean isModuleEnabled(Profile p, Module module) {
         if (p == active) {
-            return module.isEnabled();
+            return module.isEnabledRaw();
         }
         String v = p.values.get(module.getId() + ".enabled");
         if (v == null) {

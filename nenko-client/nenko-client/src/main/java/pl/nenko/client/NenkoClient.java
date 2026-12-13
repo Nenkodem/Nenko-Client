@@ -95,6 +95,11 @@ public class NenkoClient implements ClientModInitializer {
             }
         });
 
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> ServerRules.onJoin(client));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> ServerRules.onLeave(client));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {

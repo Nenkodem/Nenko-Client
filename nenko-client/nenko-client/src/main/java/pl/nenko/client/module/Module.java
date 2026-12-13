@@ -14,6 +14,7 @@ public abstract class Module {
     private final String name;
     private final List<Setting> settings = new ArrayList<>();
     private boolean enabled;
+    private boolean blocked;
 
     protected Module(String id, String name, boolean enabledByDefault) {
         this.id = id;
@@ -41,8 +42,33 @@ public abstract class Module {
         return Collections.unmodifiableList(settings);
     }
 
+    /** Czy funkcja dziala: wlaczona przez gracza i niewylaczona przez serwer. */
     public boolean isEnabled() {
+        return enabled && !blocked;
+    }
+
+    /** Ustawienie gracza (przelacznik), niezalezne od blokady serwera. */
+    public boolean isEnabledRaw() {
         return enabled;
+    }
+
+    public boolean isBlocked() {
+        return blocked;
+    }
+
+    /** Blokada przez serwer: funkcja przestaje dzialac, a ustawienie gracza zostaje nietkniete. */
+    public void setBlocked(boolean blocked) {
+        if (this.blocked == blocked) {
+            return;
+        }
+        boolean before = isEnabled();
+        this.blocked = blocked;
+        boolean after = isEnabled();
+        if (before && !after) {
+            onDisable();
+        } else if (!before && after) {
+            onEnable();
+        }
     }
 
     public void setEnabled(boolean enabled) {
