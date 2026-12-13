@@ -47,6 +47,7 @@ public class ContainerTooltipModule extends Module {
     private static ContainerTooltipModule instance;
 
     private final BoolSetting always;
+    private final BoolSetting colored;
     private final BoolSetting rounded;
     private final BoolSetting lock;
     private final BoolSetting toggleMode;
@@ -63,6 +64,7 @@ public class ContainerTooltipModule extends Module {
         always = addSetting(new BoolSetting("sb_always", "Show without Shift", false));
         layout = addSetting(new ChoiceSetting("sb_layout", "Layout",
                 new int[] {0, 1}, new String[] {"Original", "Merged"}, 0));
+        colored = addSetting(new BoolSetting("sb_color", "Shulker colours", true));
         rounded = addSetting(new BoolSetting("sb_round", "Rounded slots", false));
         lock = addSetting(new BoolSetting("sb_lock", "Lock with a key", true));
         KeySetting key = addSetting(new KeySetting("sb_key", "Lock key", () -> NenkoClient.CONTAINER_LOCK_KEY));
@@ -247,7 +249,7 @@ public class ContainerTooltipModule extends Module {
             y = p[1];
         }
         Font font = mc.font;
-        int rgb = tint(stack);
+        int rgb = colored.get() ? tint(stack) : -1;
 
         // wyglad jak vanillowe GUI: szare tlo z fazowaniem, ciemne wglebione sloty; kolor shulkera barwi tlo
         int base = rgb < 0 ? 0xC6C6C6 : rgb;

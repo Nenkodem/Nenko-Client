@@ -83,6 +83,7 @@ public final class Lang {
             Map.entry("Copied to clipboard", "Skopiowano do schowka"),
             Map.entry("Copy failed on this system", "Kopiowanie nie działa na tym systemie"),
             Map.entry("Rounded slots", "Zaokrąglone sloty"),
+            Map.entry("Shulker colours", "Kolory shulkerów"),
             Map.entry("Performance", "Wydajność"),
             Map.entry("Dynamic FPS", "Dynamiczne FPS"),
             Map.entry("FPS when window is inactive", "FPS gdy okno jest nieaktywne"),
