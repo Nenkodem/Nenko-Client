@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
-import net.minecraft.network.chat.Component;
 import pl.nenko.client.module.Module;
 
 import java.io.ByteArrayOutputStream;
@@ -88,8 +87,7 @@ public final class ServerRules {
             module.setBlocked(block);
         }
         if (announce && !names.isEmpty() && mc.player != null) {
-            mc.player.displayClientMessage(Component.literal("[Nenko] " + Lang.t("Disabled on this server") + ": "
-                    + String.join(", ", names)), false);
+            Toasts.push(Lang.t("Disabled on this server"), String.join(", ", names), true);
         }
     }
 

@@ -18,6 +18,7 @@ public final class Toasts {
         final String text;
         final String uuid;
         final String name;
+        String title;
         long shownAt;
 
         Toast(String text, String uuid, String name) {
@@ -40,6 +41,17 @@ public final class Toasts {
         }
     }
 
+    /** Powiadomienie z naglowkiem (dwie linie), np. lista funkcji wylaczonych przez serwer. */
+    public static void push(String title, String text, boolean titled) {
+        synchronized (LIST) {
+            Toast t = new Toast(text, null, null);
+            t.title = title;
+            if (LIST.size() < 5) {
+                LIST.add(t);
+            }
+        }
+    }
+
     /** Powiadomienie od gracza: glowa, potem "Nick: wiadomosc" (za dlugie konczy sie na "..."). */
     public static void push(String uuid, String name, String text) {
         synchronized (LIST) {
@@ -53,7 +65,7 @@ public final class Toasts {
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         synchronized (LIST) {
-            LIST.removeIf(t -> t.shownAt != 0 && now - t.shownAt > LIFE_MS);
+            LIST.removeIf(t -> t.shownAt != 0 && now - t.shownAt > (t.title != null ? LIFE_MS + 3000 : LIFE_MS));
             int y = graphics.guiHeight() - 8;
             for (int i = LIST.size() - 1; i >= 0; i--) {
                 Toast t = LIST.get(i);
@@ -61,25 +73,32 @@ public final class Toasts {
                     t.shownAt = now;
                 }
                 boolean head = t.uuid != null;
+                boolean titled = t.title != null;
+                int h = titled ? H + 12 : H;
                 String full = head ? t.name + ": " + t.text : t.text;
-                int maxText = Math.min(230, graphics.guiWidth() / 2);
+                int maxText = Math.min(titled ? 260 : 230, graphics.guiWidth() / 2);
                 String shown = pl.nenko.client.gui.Ui.ellipsize(mc.font, full, maxText);
                 Component line = Component.literal(shown);
-                int w = mc.font.width(line) + 18 + (head ? 20 : 0);
+                int w = Math.max(mc.font.width(line), titled ? mc.font.width(t.title) : 0) + 18 + (head ? 20 : 0);
                 long age = now - t.shownAt;
                 // wjazd z prawej na starcie
                 float in = Math.min(1f, age / (float) FADE_MS);
                 int slide = Math.round((1 - in) * (1 - in) * (w + 10));
                 int x = graphics.guiWidth() - w - 8 + slide;
-                y -= H;
-                Ui.draw9(graphics, Ui.PANEL, x, y, w, H);
-                Ui.draw9(graphics, Ui.PANEL_O, x, y, w, H);
+                y -= h;
+                Ui.draw9(graphics, Ui.PANEL, x, y, w, h);
+                Ui.draw9(graphics, Ui.PANEL_O, x, y, w, h);
                 int tx = x + 9;
                 if (head) {
                     pl.nenko.client.gui.ChatImages.head(graphics, t.uuid, t.name, x + 6, y + 4, 16);
                     tx += 20;
                 }
-                graphics.drawString(mc.font, line, tx, y + (H - 8) / 2, Theme.TEXT);
+                if (titled) {
+                    graphics.drawString(mc.font, t.title, tx, y + 6, Theme.ACCENT);
+                    graphics.drawString(mc.font, line, tx, y + 19, Theme.TEXT);
+                } else {
+                    graphics.drawString(mc.font, line, tx, y + (H - 8) / 2, Theme.TEXT);
+                }
                 y -= 4;
             }
         }
