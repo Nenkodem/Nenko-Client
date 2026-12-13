@@ -95,7 +95,7 @@ public final class ChatImages {
 
     // ---------- tekstury ----------
 
-    private static Tex register(String key, NativeImage image) {
+    public static Tex register(String key, NativeImage image) {
         Identifier id = Identifier.fromNamespaceAndPath("nenkoclient", "img/" + key);
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> key, image));
         return new Tex(id, image.getWidth(), image.getHeight());

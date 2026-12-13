@@ -114,7 +114,27 @@ public final class ServerRules {
 
     // ---------- status serwera (Server List Ping) ----------
 
+    /** Odpowiedz serwera na status (JSON) i czas odpowiedzi w ms. */
+    public record Ping(JsonObject json, long ms) {
+    }
+
     private static String readMotd(String ip) throws Exception {
+        JsonObject json = ping(ip).json();
+        StringBuilder sb = new StringBuilder();
+        if (json.has("description")) {
+            flatten(json.get("description"), sb);
+        }
+        return sb.toString().replaceAll("§.", "");
+    }
+
+    public static String flattenText(JsonElement description) {
+        StringBuilder sb = new StringBuilder();
+        flatten(description, sb);
+        return sb.toString();
+    }
+
+    /** Pyta serwer o status (Server List Ping), tak jak lista serwerow w grze. Wolac z watku w tle. */
+    public static Ping ping(String ip) throws Exception {
         ServerAddress address = ServerAddress.parseString(ip);
         InetSocketAddress target = ServerNameResolver.DEFAULT.resolveAddress(address)
                 .map(r -> r.asInetSocketAddress()).orElse(null);
@@ -141,23 +161,21 @@ public final class ServerRules {
             writeVarInt(out, 1);
             out.write(0);
             out.flush();
+            long start = System.nanoTime();
 
             readVarInt(in);
             if (readVarInt(in) != 0) {
-                return "";
+                throw new java.io.IOException("bad status packet");
             }
             int len = readVarInt(in);
-            if (len <= 0 || len > 1 << 20) {
-                return "";
+            long ms = (System.nanoTime() - start) / 1_000_000L;
+            if (len <= 0 || len > 1 << 22) {
+                throw new java.io.IOException("bad status length");
             }
             byte[] data = new byte[len];
             in.readFully(data);
             JsonObject json = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
-            StringBuilder sb = new StringBuilder();
-            if (json.has("description")) {
-                flatten(json.get("description"), sb);
-            }
-            return sb.toString().replaceAll("§.", "");
+            return new Ping(json, ms);
         }
     }
 

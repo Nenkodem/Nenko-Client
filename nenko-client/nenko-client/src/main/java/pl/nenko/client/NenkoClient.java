@@ -88,6 +88,9 @@ public class NenkoClient implements ClientModInitializer {
                             pl.nenko.client.ScreenshotManager.render(graphics, mouseX, mouseY);
                         }
                     });
+            if (screen instanceof net.minecraft.client.gui.screens.DirectJoinServerScreen) {
+                pl.nenko.client.gui.ServerPreview.attach(screen);
+            }
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
                     || screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
