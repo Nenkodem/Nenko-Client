@@ -20,6 +20,9 @@ public abstract class NenkoMenuBase extends Screen {
         }
     }
 
+    private static final net.minecraft.resources.Identifier LOGO = net.minecraft.resources.Identifier.fromNamespaceAndPath(
+            pl.nenko.client.NenkoClient.MOD_ID, "textures/gui/logo.png");
+
     protected NenkoMenuBase(Component title) {
         super(title);
     }
@@ -66,10 +69,10 @@ public abstract class NenkoMenuBase extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        float hs = 2.6f;
-        String heading = "Nenko Client";
-        Ui.text(g, heading, this.width / 2 - Math.round(this.font.width(heading) * hs / 2), headingY(), hs,
-                Theme.ACCENT);
+        int lw = 140;
+        int lh = lw * 273 / 741;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, (this.width - lw) / 2,
+                headingY() - 20, 0f, 0f, lw, lh, 741, 273, 741, 273);
         for (Item it : items()) {
             boolean hover = it.enabled() && it.hit(mouseX, mouseY);
             if (it.tile()) {
