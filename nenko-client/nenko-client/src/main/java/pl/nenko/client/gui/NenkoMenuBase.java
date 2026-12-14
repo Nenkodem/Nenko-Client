@@ -69,10 +69,10 @@ public abstract class NenkoMenuBase extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        int lw = 172;
-        int lh = lw * 215 / 1349;
+        int lw = 190;
+        int lh = lw * 340 / 1358;
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, (this.width - lw) / 2,
-                headingY() - 3, 0f, 0f, lw, lh, 1349, 215, 1349, 215);
+                headingY() - 14, 0f, 0f, lw, lh, 1358, 340, 1358, 340);
         for (Item it : items()) {
             boolean hover = it.enabled() && it.hit(mouseX, mouseY);
             if (it.tile()) {
