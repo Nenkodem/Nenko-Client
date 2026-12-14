@@ -385,6 +385,7 @@ public class ClientSettingsScreen extends Screen {
         mapping.setKey(key);
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
+        NenkoConfig.save(NenkoClient.MODULES);
     }
 
     @Override

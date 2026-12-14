@@ -135,6 +135,27 @@ public final class NenkoConfig {
         }
     }
 
+    /** Wczytuje zapisane klawisze funkcji (po ich utworzeniu). */
+    public static void loadKeys() {
+        Properties props = new Properties();
+        try (var in = java.nio.file.Files.newInputStream(file())) {
+            props.load(in);
+        } catch (Exception ignored) {
+            return;
+        }
+        for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
+            String v = props.getProperty("bind." + e.getKey());
+            if (v != null) {
+                try {
+                    e.getValue().setKey(com.mojang.blaze3d.platform.InputConstants.getKey(v));
+                } catch (Exception ignored) {
+                    // zly zapis - zostaje domyslny klawisz
+                }
+            }
+        }
+        net.minecraft.client.KeyMapping.resetMapping();
+    }
+
     public static void save(ModuleManager manager) {
         Properties props = new Properties();
         props.setProperty("client.language", Lang.getOverride() == null ? "auto" : Lang.getOverride().name());
@@ -147,6 +168,9 @@ public final class NenkoConfig {
         props.setProperty("client.srvprev", String.valueOf(ClientSettings.serverPreview));
         props.setProperty("client.nmenu", String.valueOf(ClientSettings.nenkoMenu));
         props.setProperty("client.npause", String.valueOf(ClientSettings.nenkoPause));
+        for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
+            props.setProperty("bind." + e.getKey(), e.getValue().saveString());
+        }
         props.setProperty("client.dynfps", String.valueOf(ClientSettings.dynamicFps));
         props.setProperty("client.dynfps.inactive", String.valueOf(ClientSettings.dynFpsInactive));
         props.setProperty("client.dynfps.min", String.valueOf(ClientSettings.dynFpsMinimized));

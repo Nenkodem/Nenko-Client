@@ -36,6 +36,15 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping FRIENDS_KEY;
     public static KeyMapping CONTAINER_LOCK_KEY;
 
+    /** Klawisze funkcji: nie ma ich w Controls Minecrafta, zapisuja sie w configu Nenko. */
+    public static final java.util.Map<String, KeyMapping> EXTRA_KEYS = new java.util.LinkedHashMap<>();
+
+    private static KeyMapping own(String name, int key) {
+        KeyMapping mapping = Compat.keyMapping(name, key);
+        EXTRA_KEYS.put(name, mapping);
+        return mapping;
+    }
+
     @Override
     public void onInitializeClient() {
         MODULES = new ModuleManager();
@@ -43,37 +52,26 @@ public class NenkoClient implements ClientModInitializer {
         NenkoConfig.load(MODULES);
         Profiles.load();
 
-        CONTAINER_LOCK_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.container_lock", GLFW.GLFW_KEY_LEFT_ALT));
+        CONTAINER_LOCK_KEY = own("key.nenkoclient.container_lock", GLFW.GLFW_KEY_LEFT_ALT);
         OPEN_GUI_KEY = KeyBindingHelper.registerKeyBinding(
                 Compat.keyMapping("key.nenkoclient.open_gui", GLFW.GLFW_KEY_RIGHT_SHIFT));
-        ZOOM_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.zoom", GLFW.GLFW_KEY_C));
-        FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.freelook", GLFW.GLFW_KEY_LEFT_ALT));
+        ZOOM_KEY = own("key.nenkoclient.zoom", GLFW.GLFW_KEY_C);
+        FREELOOK_KEY = own("key.nenkoclient.freelook", GLFW.GLFW_KEY_LEFT_ALT);
 
         // domyslnie bez klawisza, zeby nie kolidowal z innymi - ustawia sie go w Controls albo w ustawieniach funkcji
-        WAYPOINT_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.waypoints", GLFW.GLFW_KEY_UNKNOWN));
-        WAYPOINT_ADD_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.waypoint_add", GLFW.GLFW_KEY_UNKNOWN));
+        WAYPOINT_KEY = own("key.nenkoclient.waypoints", GLFW.GLFW_KEY_UNKNOWN);
+        WAYPOINT_ADD_KEY = own("key.nenkoclient.waypoint_add", GLFW.GLFW_KEY_UNKNOWN);
 
-        REPLAY_SAVE_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.replay_save", GLFW.GLFW_KEY_UNKNOWN));
+        REPLAY_SAVE_KEY = own("key.nenkoclient.replay_save", GLFW.GLFW_KEY_UNKNOWN);
 
-        REPLAY_MARK_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.replay_mark", GLFW.GLFW_KEY_UNKNOWN));
+        REPLAY_MARK_KEY = own("key.nenkoclient.replay_mark", GLFW.GLFW_KEY_UNKNOWN);
 
-        REPLAY_CONTROLS_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.replay_controls", GLFW.GLFW_KEY_R));
-        CALL_ANSWER_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.call_answer", GLFW.GLFW_KEY_V));
-        CALL_END_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.call_end", GLFW.GLFW_KEY_B));
-        CALL_PTT_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.call_ptt", GLFW.GLFW_KEY_CAPS_LOCK));
-        FRIENDS_KEY = KeyBindingHelper.registerKeyBinding(
-                Compat.keyMapping("key.nenkoclient.friends", GLFW.GLFW_KEY_J));
+        REPLAY_CONTROLS_KEY = own("key.nenkoclient.replay_controls", GLFW.GLFW_KEY_R);
+        CALL_ANSWER_KEY = own("key.nenkoclient.call_answer", GLFW.GLFW_KEY_V);
+        CALL_END_KEY = own("key.nenkoclient.call_end", GLFW.GLFW_KEY_B);
+        CALL_PTT_KEY = own("key.nenkoclient.call_ptt", GLFW.GLFW_KEY_CAPS_LOCK);
+        FRIENDS_KEY = own("key.nenkoclient.friends", GLFW.GLFW_KEY_J);
+        NenkoConfig.loadKeys();
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
