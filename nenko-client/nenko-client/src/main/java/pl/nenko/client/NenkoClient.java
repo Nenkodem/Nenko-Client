@@ -91,8 +91,11 @@ public class NenkoClient implements ClientModInitializer {
             if (screen instanceof net.minecraft.client.gui.screens.DirectJoinServerScreen) {
                 pl.nenko.client.gui.ServerPreview.attach(screen);
             }
-            if (screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
-                pl.nenko.client.gui.TitleMenu.attach(screen);
+            if (screen.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
+                pl.nenko.client.gui.TitleMenu.attachTitle(screen);
+            }
+            if (screen.getClass() == net.minecraft.client.gui.screens.PauseScreen.class) {
+                pl.nenko.client.gui.TitleMenu.attachPause(screen);
             }
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen
                     || screen instanceof net.minecraft.client.gui.screens.TitleScreen) {

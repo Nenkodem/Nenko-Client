@@ -54,8 +54,15 @@ public class HudEditorScreen extends Screen {
     private int anchorX;
     private int anchorY;
 
+    private final Screen parent;
+
     public HudEditorScreen() {
+        this(null);
+    }
+
+    public HudEditorScreen(Screen parent) {
         super(Component.literal(Lang.tr("ui.editor.title")));
+        this.parent = parent;
     }
 
     private String selectedLabel() {
@@ -288,7 +295,7 @@ public class HudEditorScreen extends Screen {
         // Done: wracamy do menu
         if (Ui.inRect(mx, my, doneX(), doneY(), DONE_W, DONE_H)) {
             NenkoConfig.save(NenkoClient.MODULES);
-            Minecraft.getInstance().setScreen(new ClickGuiScreen());
+            Minecraft.getInstance().setScreen(parent);
             return true;
         }
 

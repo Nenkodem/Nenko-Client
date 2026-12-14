@@ -75,8 +75,21 @@ public class ClientSettingsScreen extends Screen {
     private EditBox inactiveBox;
     private EditBox minimizedBox;
 
+    private final Screen parent;
+
     public ClientSettingsScreen() {
+        this(null);
+    }
+
+    public ClientSettingsScreen(Screen parent) {
         super(Component.literal("Nenko Client"));
+        this.parent = parent;
+    }
+
+    @Override
+    public void onClose() {
+        NenkoConfig.save(NenkoClient.MODULES);
+        Minecraft.getInstance().setScreen(parent);
     }
 
     @Override
@@ -421,7 +434,7 @@ public class ClientSettingsScreen extends Screen {
 
         if (event.button() == 0 && Ui.inRect(mx, my, backX(), backY(), BACK_W, BACK_H)) {
             NenkoConfig.save(NenkoClient.MODULES);
-            Minecraft.getInstance().setScreen(new ClickGuiScreen());
+            Minecraft.getInstance().setScreen(parent);
             return true;
         }
         if (!inactiveBox.isMouseOver(mx, my) && !minimizedBox.isMouseOver(mx, my)) {

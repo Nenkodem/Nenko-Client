@@ -76,9 +76,21 @@ public class ModuleSettingsScreen extends Screen {
     private int dragPart;
     private int scroll;
 
+    private final Screen parent;
+
     public ModuleSettingsScreen(Module module) {
+        this(module, null);
+    }
+
+    public ModuleSettingsScreen(Module module, Screen parent) {
         super(Component.literal(module.getName()));
         this.module = module;
+        this.parent = parent;
+    }
+
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().setScreen(parent);
     }
 
     /** Wiersz listy: zwykle ustawienie albo naglowek kategorii (header != null). */
@@ -654,7 +666,7 @@ public class ModuleSettingsScreen extends Screen {
             double my = event.y();
 
             if (Ui.inRect(mx, my, backX(), backY(), BACK_W, BACK_H)) {
-                Minecraft.getInstance().setScreen(new ClickGuiScreen());
+                Minecraft.getInstance().setScreen(parent);
                 return true;
             }
 

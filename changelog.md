@@ -21,3 +21,5 @@
 - Particle culling: particles behind walls, behind the camera and inside solid blocks are skipped, plus your own potion particles in first person.
 - Optional **Distance limits** (Settings → Performance, off by default): skips far-away block entities, dropped items, item frames and armor stands.
 - Cached text in HUD widgets to cut per-frame work.
+- Nenko pause menu (switchable with the vanilla pause menu, like the main menu)
+- Windows now return to the screen they were opened from

@@ -81,9 +81,16 @@ public class WaypointScreen extends Screen {
     private List<IconEntry> results = new ArrayList<>();
     private int iconScroll;
 
+    private final Screen parent;
+
     public WaypointScreen(boolean fromMenu) {
+        this(fromMenu, null);
+    }
+
+    public WaypointScreen(boolean fromMenu, Screen parent) {
         super(Component.literal("Waypoints"));
         this.fromMenu = fromMenu;
+        this.parent = parent;
     }
 
     /** X przycisku-zebatki w prawym gornym rogu. */
@@ -1299,7 +1306,7 @@ public class WaypointScreen extends Screen {
             // zebatka: ustawienia funkcji (bindy)
             if (Ui.inRect(mx, my, hx(0), py + 10, 22, 22)) {
                 module.save();
-                Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
+                Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module, this));
                 return true;
             }
             // zakladki
@@ -1523,7 +1530,7 @@ public class WaypointScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(fromMenu ? new ClickGuiScreen() : null);
+        Minecraft.getInstance().setScreen(parent != null ? parent : fromMenu ? new ClickGuiScreen() : null);
     }
 
     @Override

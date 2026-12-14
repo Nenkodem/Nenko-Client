@@ -68,8 +68,15 @@ public class FriendsScreen extends Screen {
     private ChatImages.Tex viewImage;
     private final List<Object[]> imgHits = new ArrayList<>(); // {x, y, w, h, Tex}
 
+    private final Screen parent;
+
     public FriendsScreen() {
+        this(null);
+    }
+
+    public FriendsScreen(Screen parent) {
         super(Component.literal("Friends"));
+        this.parent = parent;
     }
 
     // ---------- uklad ----------
@@ -889,7 +896,7 @@ public class FriendsScreen extends Screen {
     @Override
     public void onClose() {
         NenkoNet.setChatOpen(null);
-        Minecraft.getInstance().setScreen(new ClickGuiScreen());
+        Minecraft.getInstance().setScreen(parent);
     }
 
     @Override

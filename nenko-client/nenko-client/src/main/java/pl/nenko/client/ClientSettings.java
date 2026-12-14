@@ -40,6 +40,8 @@ public final class ClientSettings {
     public static boolean serverPreview = true;
     /** Wlasne menu glowne Nenko (true) albo zwykle menu Minecrafta (false). */
     public static boolean nenkoMenu = true;
+    /** Wlasne menu pauzy Nenko (true) albo zwykle pauza Minecrafta (false). */
+    public static boolean nenkoPause = true;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

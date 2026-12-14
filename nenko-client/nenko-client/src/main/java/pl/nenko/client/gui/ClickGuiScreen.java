@@ -59,9 +59,23 @@ public class ClickGuiScreen extends Screen {
 
     private final long openTime = System.currentTimeMillis();
 
+    private final Screen parent;
+
     public ClickGuiScreen() {
-        super(Component.literal("Nenko Client"));
+        this(null);
     }
+
+    /** parent: ekran, do ktorego wracamy po zamknieciu (np. menu glowne Nenko); null = wyjscie z menu. */
+    public ClickGuiScreen(Screen parent) {
+        super(Component.literal("Nenko Client"));
+        this.parent = parent;
+    }
+
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().setScreen(parent);
+    }
+
 
     private record Grid(int cols, int tileW, int tileH, int x, int y) {
     }
@@ -357,7 +371,7 @@ public class ClickGuiScreen extends Screen {
                 }
             }
             if (Ui.inRect(mx, my, friendsX(), by, FRIENDS_W, 20)) {
-                Minecraft.getInstance().setScreen(new FriendsScreen());
+                Minecraft.getInstance().setScreen(new FriendsScreen(this));
                 return true;
             }
             if (galleryShown() && Ui.inRect(mx, my, galleryX(), by, GALLERY_W, 20)) {
@@ -369,15 +383,15 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
             if (Ui.inRect(mx, my, profX(), by, PROF_W, 20)) {
-                Minecraft.getInstance().setScreen(new ProfilesScreen());
+                Minecraft.getInstance().setScreen(new ProfilesScreen(this));
                 return true;
             }
             if (Ui.inRect(mx, my, editX(), by, EDIT_W, 20)) {
-                Minecraft.getInstance().setScreen(new HudEditorScreen());
+                Minecraft.getInstance().setScreen(new HudEditorScreen(this));
                 return true;
             }
             if (Ui.inRect(mx, my, gearX(), by, GEAR_W, 20)) {
-                Minecraft.getInstance().setScreen(new ClientSettingsScreen());
+                Minecraft.getInstance().setScreen(new ClientSettingsScreen(this));
                 return true;
             }
             // kafelki
@@ -399,9 +413,9 @@ public class ClickGuiScreen extends Screen {
                         module.toggle();
                         NenkoConfig.save(NenkoClient.MODULES);
                     } else if (module instanceof pl.nenko.client.module.impl.WaypointModule) {
-                        Minecraft.getInstance().setScreen(new WaypointScreen(true));
+                        Minecraft.getInstance().setScreen(new WaypointScreen(true, this));
                     } else {
-                        Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module));
+                        Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module, this));
                     }
                     return true;
                 }

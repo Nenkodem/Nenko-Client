@@ -34,8 +34,15 @@ public class ProfilesScreen extends Screen {
     private int moduleScroll;
     private long deleteArmed;
 
+    private final Screen parent;
+
     public ProfilesScreen() {
+        this(null);
+    }
+
+    public ProfilesScreen(Screen parent) {
         super(Component.literal("Profiles"));
+        this.parent = parent;
     }
 
     // ---------- uklad ----------
@@ -341,7 +348,7 @@ public class ProfilesScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(new ClickGuiScreen());
+        Minecraft.getInstance().setScreen(parent);
     }
 
     @Override
