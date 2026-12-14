@@ -36,7 +36,7 @@ public class NenkoMainMenu extends NenkoMenuBase {
     }
 
     private int baseY() {
-        return Math.max(72, this.height / 4 - 4);
+        return Math.max(54, this.height / 4 - 4);
     }
 
     @Override
