@@ -21,6 +21,7 @@
     "ConnectionRecordMixin",
     "PauseScreenMixin",
     "TitleScreenMixin",
+    "MinecraftScreenSwapMixin",
     "ReplayHandMixin",
     "ReplayArmMixin",
     "FramerateMixin",

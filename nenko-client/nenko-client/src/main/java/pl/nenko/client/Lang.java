@@ -66,6 +66,7 @@ public final class Lang {
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
             Map.entry("Screenshot saved", "Zapisano zrzut"),
             Map.entry("Screenshots", "Zrzuty ekranu"),
+            Map.entry("Mods", "Mody"),
             Map.entry("Minecraft menu", "Menu Minecraft"),
             Map.entry("Nenko menu", "Menu Nenko"),
             Map.entry("Gallery", "Galeria"),
