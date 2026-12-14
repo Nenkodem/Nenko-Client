@@ -373,27 +373,20 @@ public class ShotEditorScreen extends Screen {
         areaY = y + BAR_H + 6;
     }
 
-    private static final java.util.Map<Integer, String[]> ICONS = java.util.Map.of(
-            B_BRUSH, new String[]{"........##", ".......##.", "......##..", ".....##...", "....##....", "..###.....", ".####.....", ".###......", "..........", ".........."},
-            B_ERASER, new String[]{"......###.", ".....#####", "....######", "...#####..", "..#####...", ".######...", ".#####....", "..###.....", "##########", ".........."},
-            B_UNDO, new String[]{"..#.......", ".##.......", "#########.", ".##....##.", "..#.....##", "........##", ".......##.", "..#####...", "..........", ".........."},
-            B_CLEAR, new String[]{"...###....", "##########", ".########.", ".##.##.##.", ".##.##.##.", ".##.##.##.", ".##.##.##.", ".########.", "..........", ".........."},
-            B_SAVE, new String[]{"#########.", "#.#####.#.", "#.#####.##", "#.......##", "#.#####.##", "#.#...#.##", "#.#####.##", "##########", "..........", ".........."},
-            B_COPY, new String[]{"#####.....", "#...#.....", "#...######", "#...#....#", "#####....#", "....#....#", "....######", "..........", "..........", ".........."},
-            B_SEND, new String[]{"#.........", "####......", "########..", "##########", "########..", "####......", "#.........", "..........", "..........", ".........."},
-            B_CLOSE, new String[]{"##......##", ".##....##.", "..##..##..", "...####...", "....##....", "...####...", "..##..##..", ".##....##.", "##......##", ".........."});
-
     private static void drawIcon(GuiGraphics g, int id, int x, int y, int color) {
-        String[] rows = ICONS.get(id);
-        if (rows == null) {
-            return;
-        }
-        for (int r = 0; r < rows.length; r++) {
-            for (int c = 0; c < rows[r].length() && c < 10; c++) {
-                if (rows[r].charAt(c) == '#') {
-                    g.fill(x + c, y + r, x + c + 1, y + r + 1, color);
-                }
-            }
+        String name = switch (id) {
+            case B_BRUSH -> "brush";
+            case B_ERASER -> "eraser";
+            case B_UNDO -> "undo";
+            case B_CLEAR -> "trash";
+            case B_SAVE -> "save";
+            case B_COPY -> "copy";
+            case B_SEND -> "send";
+            case B_CLOSE -> "close";
+            default -> null;
+        };
+        if (name != null) {
+            pl.nenko.client.Icons.drawUi(g, name, x - 1, y - 1, 12, color);
         }
     }
 

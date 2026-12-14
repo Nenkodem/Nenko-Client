@@ -36,12 +36,12 @@ public class NenkoPauseMenu extends NenkoMenuBase {
     }
 
     private int baseY() {
-        return Math.max(44, (this.height - 190) / 2 + 20);
+        return Math.max(54, this.height / 4 - 4);
     }
 
     @Override
     protected int headingY() {
-        return baseY() - 34;
+        return baseY() - 46;
     }
 
     @Override
@@ -113,11 +113,11 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             case "friends" -> () -> mc.setScreen(new FriendsScreen(self));
             default -> () -> mc.setScreen(new ReplaysScreen(self));
         }));
-        y += 40;
+        y = this.height - 54;
         Runnable options = vanillaAction("menu.options");
         Runnable lan = vanillaAction("menu.shareToLan");
         if (options != null) {
-            items.add(button(cx - 100, y, lan != null ? 98 : 200, label("menu.options"), "options", options));
+            items.add(button(cx - 100, y, lan != null ? 98 : 200, label("menu.options"), null, options));
             if (lan != null) {
                 items.add(button(cx + 2, y, 98, label("menu.shareToLan"), null, lan));
             }
@@ -126,7 +126,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         Runnable quit = vanillaAction("menu.returnToMenu", "menu.disconnect");
         if (quit != null) {
             items.add(button(cx - 100, y, 200, label(mc.hasSingleplayerServer() ? "menu.returnToMenu"
-                    : "menu.disconnect"), "quit", quit));
+                    : "menu.disconnect"), null, quit));
         }
         return items;
     }

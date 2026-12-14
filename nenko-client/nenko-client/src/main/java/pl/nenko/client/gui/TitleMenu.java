@@ -41,7 +41,7 @@ public final class TitleMenu {
         String label = Lang.t("Nenko menu");
         int w = Math.max(100, mc.font.width(label) + 20);
         Button button = Button.builder(Component.literal(label), b -> action.run())
-                .bounds((screen.width - w) / 2, screen.height - 24, w, 20).build();
+                .bounds(screen.width - w - 6, 6, w, 20).build();
         Screens.getButtons(screen).add(button);
     }
 }

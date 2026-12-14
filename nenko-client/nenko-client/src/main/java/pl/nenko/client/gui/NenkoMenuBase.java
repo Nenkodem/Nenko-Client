@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import pl.nenko.client.Icons;
 import pl.nenko.client.Lang;
 import pl.nenko.client.Theme;
 
@@ -38,11 +37,11 @@ public abstract class NenkoMenuBase extends Screen {
     }
 
     protected int toggleX() {
-        return (this.width - toggleW()) / 2;
+        return this.width - toggleW() - 6;
     }
 
     protected int toggleY() {
-        return this.height - 22;
+        return 6;
     }
 
     /** Pojedynczy przycisk (200 lub 98 px) z ikona po lewej. */
@@ -58,7 +57,7 @@ public abstract class NenkoMenuBase extends Screen {
         int tileW = (200 - gap * (n - 1)) / n;
         for (int i = 0; i < n; i++) {
             String id = defs.get(i)[0];
-            out.add(new Item(cx - 100 + i * (tileW + gap), y, tileW, 30, defs.get(i)[1], id, true, false, true,
+            out.add(new Item(cx - 100 + i * (tileW + gap), y, tileW, 20, defs.get(i)[1], id, true, false, true,
                     actions.apply(id)));
         }
         return out;
@@ -74,19 +73,13 @@ public abstract class NenkoMenuBase extends Screen {
         for (Item it : items()) {
             boolean hover = it.enabled() && it.hit(mouseX, mouseY);
             if (it.tile()) {
-                Ui.button(g, it.x(), it.y(), it.w(), it.h(), "", hover);
-                Icons.draw(g, it.icon(), it.x() + (it.w() - 14) / 2, it.y() + 3, 14, Theme.TEXT);
-                float scale = Math.min(0.8f, (it.w() - 4) / (float) this.font.width(it.label()));
-                Ui.centeredText(g, it.label(), it.x() + it.w() / 2, it.y() + 19, scale, Theme.TEXT);
+                Ui.button(g, it.x(), it.y(), it.w(), it.h(), it.label(), hover);
             } else if (it.accent()) {
                 Ui.button(g, it.x(), it.y(), it.w(), it.h(), "", hover);
                 int tw = this.font.width(it.label());
                 g.drawString(this.font, it.label(), it.x() + (it.w() - tw) / 2, it.y() + 6, Theme.ACCENT);
             } else {
                 Ui.button(g, it.x(), it.y(), it.w(), it.h(), it.label(), hover);
-                if (it.icon() != null) {
-                    Icons.draw(g, it.icon(), it.x() + 7, it.y() + 3, 14, Theme.TEXT);
-                }
             }
         }
         boolean th = mouseX >= toggleX() && mouseX < toggleX() + toggleW() && mouseY >= toggleY() && mouseY < toggleY() + 16;
