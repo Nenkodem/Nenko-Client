@@ -21,6 +21,7 @@ public abstract class TitleScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void nenko$replayButton(CallbackInfo ci) {
         ReplayPauseUi.clear();
+        pl.nenko.client.gui.TitleMenu.replayButton = null;
         if (!pl.nenko.client.module.impl.ReplayModule.active()) {
             return;
         }
@@ -32,7 +33,7 @@ public abstract class TitleScreenMixin extends Screen {
         }
         int x = anchor != null ? anchor.getX() + anchor.getWidth() + 4 : this.width / 2 + 106;
         int y = anchor != null ? anchor.getY() : this.height / 4 + 48;
-        this.addRenderableWidget(ReplayPauseUi.make(x, y, "list", "Saved replays",
+        pl.nenko.client.gui.TitleMenu.replayButton = this.addRenderableWidget(ReplayPauseUi.make(x, y, "list", "Saved replays",
                 () -> this.minecraft.setScreen(new ReplaysScreen(this)), true));
     }
 }

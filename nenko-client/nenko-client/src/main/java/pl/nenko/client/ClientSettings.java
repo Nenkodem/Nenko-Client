@@ -38,6 +38,8 @@ public final class ClientSettings {
     public static boolean screenshotManager;
     /** Podglad serwera (ikona, MOTD, ping) pod polem adresu w Direct Connection. */
     public static boolean serverPreview = true;
+    /** Wlasne menu glowne Nenko (true) albo zwykle menu Minecrafta (false). */
+    public static boolean nenkoMenu = true;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;
