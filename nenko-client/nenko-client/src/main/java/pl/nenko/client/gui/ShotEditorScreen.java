@@ -381,11 +381,12 @@ public class ShotEditorScreen extends Screen {
             case B_CLEAR -> "trash";
             case B_SAVE -> "save";
             case B_COPY -> "copy";
-            case B_SEND -> "send";
             case B_CLOSE -> "close";
             default -> null;
         };
-        if (name != null) {
+        if (id == B_SEND) {
+            PixelIcons.draw(g, "send", x - 1, y - 1, 12, true);
+        } else if (name != null) {
             pl.nenko.client.Icons.drawUi(g, name, x - 1, y - 1, 12, color);
         }
     }
