@@ -80,6 +80,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     return l.replace('boolean keyPressed(KeyEvent event) {',
                         'boolean keyPressed(int nk, int ns, int nm) { return nenko_keyPressed(new KeyEvent(nk, ns, nm)); }\n    public boolean nenko_keyPressed(KeyEvent event) {')
                 }
+                l = l.replace('vanilla.init(this.width, this.height);', 'vanilla.init(net.minecraft.client.Minecraft.getInstance(), this.width, this.height);')
                 l = l.replace('super.mouseClicked(event, doubleClick)', 'super.mouseClicked(event.x(), event.y(), event.button())')
                 l = l.replace('super.mouseReleased(event)', 'super.mouseReleased(event.x(), event.y(), event.button())')
                 l = l.replace('super.keyPressed(event)', 'super.keyPressed(event.key(), event.scancode(), event.modifiers())')

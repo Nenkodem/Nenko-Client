@@ -55,7 +55,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
     protected void init() {
         ReplayPauseUi.clear();
         vanilla = new PauseScreen(true);
-        vanilla.init(Minecraft.getInstance(), this.width, this.height);
+        vanilla.init(this.width, this.height);
         addReplayControls();
     }
 
