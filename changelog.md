@@ -8,7 +8,7 @@
 - Container Tooltip: options for real shulker colours and rounded slots.
 
 ## Changed
-- Menu bar buttons (Friends, Profiles, Edit HUD, Gallery) are now icons with a name on hover.
+- Menu bar buttons (Friends, Profiles, Edit HUD) are now icons with a name on hover.
 - Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
 - Screenshot editor toolbar has new smooth icons; screenshot thumbnails are sharper.
 - Module settings windows use a compact multi-column layout.
