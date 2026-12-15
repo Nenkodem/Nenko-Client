@@ -32,6 +32,13 @@ public abstract class EntityRendererMixin {
             cir.setReturnValue(tag);
             return;
         }
+        // nametag serwera (armor stand na graczu): ikona Nenko trafia do niego, zamiast drugiego nametagu
+        if (entity.getVehicle() instanceof Player rider && cir.getReturnValue() != null
+                && pl.nenko.client.module.impl.NametagModule.isServerTag(entity)
+                && pl.nenko.client.module.impl.NametagModule.badgeEnabled() && NenkoNet.isNenko(rider.getUUID())) {
+            cir.setReturnValue(net.minecraft.network.chat.Component.empty().append(NenkoNet.badge()).append(cir.getReturnValue()));
+            return;
+        }
         // logo Nenko Client przed nickiem graczy, ktorzy tez uzywaja clienta
         if (entity instanceof Player player && cir.getReturnValue() != null
                 && pl.nenko.client.module.impl.NametagModule.badgeEnabled() && NenkoNet.isNenko(player.getUUID())) {

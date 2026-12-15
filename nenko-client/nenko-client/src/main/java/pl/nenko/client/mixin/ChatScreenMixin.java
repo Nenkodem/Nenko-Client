@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Wyszukiwarka wiadomosci: pole w lewym gornym rogu czatu i lista pasujacych wiadomosci pod nim. */
+/** Wyszukiwarka wiadomosci: pole nad polem wpisywania (wyglada jak ono, ale jest krotsze) i lista wynikow nad nim. */
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin extends Screen {
     @Unique
@@ -45,12 +45,35 @@ public abstract class ChatScreenMixin extends Screen {
             nenko$search = null;
             return;
         }
-        nenko$search = new EditBox(this.font, 4, 4, 170, 16, Component.literal("Search"));
+        nenko$search = new EditBox(this.font, 4, this.height - 26, nenko$boxW() - 4, 12, Component.literal("Search"));
+        nenko$search.setBordered(false);
         nenko$search.setHint(Component.literal(Lang.t("Search chat...")));
         nenko$search.setMaxLength(40);
         nenko$search.setValue(ChatModule.query);
         nenko$search.setResponder(value -> ChatModule.query = value);
         this.addRenderableWidget(nenko$search);
+    }
+
+    /** Szerokosc czatu na ekranie (px GUI) wg ustawien szerokosci i skali czatu. */
+    @Unique
+    private int nenko$chatW() {
+        double scale = this.minecraft.options.chatScale().get();
+        return (int) (net.minecraft.client.gui.components.ChatComponent.getWidth(this.minecraft.options.chatWidth().get()) * scale);
+    }
+
+    /** Pole wyszukiwania jest krotsze od pola czatu: okolo 60% szerokosci czatu. */
+    @Unique
+    private int nenko$boxW() {
+        return Math.max(90, Math.min(this.width - 8, (int) (nenko$chatW() * 0.6)));
+    }
+
+    @Inject(method = "render", at = @At("HEAD"), require = 0)
+    private void nenko$searchBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (nenko$search == null) {
+            return;
+        }
+        graphics.fill(2, this.height - 28, 2 + nenko$boxW(), this.height - 16,
+                this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE));
     }
 
     @Inject(method = "render", at = @At("TAIL"), require = 0)
@@ -80,11 +103,11 @@ public abstract class ChatScreenMixin extends Screen {
         }
         List<String> found = nenko$found;
         int total = nenko$total;
-        int width = Math.min(this.width - 8, 380);
+        int width = Math.max(nenko$boxW(), Math.min(this.width - 8, nenko$chatW()));
         int lineH = 11;
         int height = (found.isEmpty() ? 1 : found.size()) * lineH + 14;
-        int x = 4;
-        int y = 24;
+        int x = 2;
+        int y = this.height - 28 - height - 2;
         graphics.fill(x, y, x + width, y + height, 0xCC000000);
         graphics.drawString(this.font, total + " found", x + 4, y + 3, 0xFF8A8A8A);
         if (found.isEmpty()) {

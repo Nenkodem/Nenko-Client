@@ -659,7 +659,7 @@ public class WaypointModule extends Module {
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) sx, (float) sy);
         graphics.pose().scale(textScale, textScale);
-        if (waypoint.showName && !waypoint.name.isEmpty()) {
+        if (waypoint.showName && !waypoint.death && !waypoint.name.isEmpty()) {
             graphics.drawString(mc.font, waypoint.name, -mc.font.width(waypoint.name) / 2, -offset - 12, color, true);
         }
         if (waypoint.showDistance) {

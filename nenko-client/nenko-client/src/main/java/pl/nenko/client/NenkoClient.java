@@ -86,6 +86,7 @@ public class NenkoClient implements ClientModInitializer {
                             pl.nenko.client.ScreenshotManager.render(graphics, mouseX, mouseY);
                         }
                     });
+            pl.nenko.client.module.impl.ReconnectModule.onScreen(screen);
             if (screen instanceof net.minecraft.client.gui.screens.DirectJoinServerScreen) {
                 pl.nenko.client.gui.ServerPreview.attach(screen);
             }
@@ -103,7 +104,10 @@ public class NenkoClient implements ClientModInitializer {
         });
 
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
-                (handler, sender, client) -> ServerRules.onJoin(client));
+                (handler, sender, client) -> {
+                    ServerRules.onJoin(client);
+                    pl.nenko.client.module.impl.ReconnectModule.onJoin(client);
+                });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> ServerRules.onLeave(client));
 

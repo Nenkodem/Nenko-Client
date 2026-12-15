@@ -13,7 +13,7 @@
 - **Screenshot manager** (Settings → General) – instead of the chat line after F2, a thumbnail pops up in the bottom-right corner. Click it in any menu to open the editor: brush, eraser, colours, size, undo, save, copy to clipboard, and send the screenshot to multiple friends at once.
 - **Dynamic FPS** (Settings → Performance) – optional lower FPS limit when the window is inactive or minimized; both values are editable.
 - **Settings redesign** – one larger page split into categories (General, Voice chat, Performance) in two columns with compact controls.
-- Death waypoints now use a skull icon instead of a skeleton skull item.
+- Death waypoints now use a symmetric pixel skull icon instead of a skeleton skull item, and show no name label.
 - Sharper screenshot thumbnails.
 - Module settings windows use a compact multi-column layout.
 - Confirmation dialogs: the confirm button highlights red on hover.
@@ -26,3 +26,8 @@
 ## Changes
 - Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
 - Screenshot editor toolbar has new smooth icons.
+- **Reconnect** module (off by default): a Reconnect button on the disconnect screen plus optional auto reconnect after 3, 5, 10, 20, 30 and 60 s, then it stops until you click it or leave.
+- CPS now shows left | right mouse button clicks.
+- Nametags merge with server-made nametags instead of showing two at once.
+- Chat message search is now a field under the chat that looks like the chat input; its length follows the chat width.
+- Main and pause menus: Options / Quit are placed slightly apart from the other buttons; the "Minecraft menu" icon is a house.

@@ -97,7 +97,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             items.add(button(cx + 2, y, 98, label("gui.stats"), null, stats));
             y += 24;
         }
-        y = this.height - 54;
+        y += 14;
         Runnable options = vanillaAction("menu.options");
         Runnable lan = vanillaAction("menu.shareToLan");
         if (options != null) {

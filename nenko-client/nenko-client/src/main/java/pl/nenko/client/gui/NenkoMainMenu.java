@@ -69,7 +69,7 @@ public class NenkoMainMenu extends NenkoMenuBase {
             items.add(button(cx - 100, y, 200, Lang.t("Mods"), null, () -> mc.setScreen(modMenu(self))));
             y += 24;
         }
-        y = this.height - 30;
+        y += 14;
         items.add(button(cx - 100, y, 98, Component.translatable("menu.options").getString(), null,
                 () -> mc.setScreen(new OptionsScreen(self, mc.options))));
         items.add(button(cx + 2, y, 98, Component.translatable("menu.quit").getString(), null, mc::stop));

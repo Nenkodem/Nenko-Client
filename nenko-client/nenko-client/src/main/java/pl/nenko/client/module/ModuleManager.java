@@ -51,6 +51,7 @@ public class ModuleManager {
         add(new pl.nenko.client.module.impl.CrosshairModule());
         add(new TntTimerModule());
         add(new ChatModule());
+        add(new pl.nenko.client.module.impl.ReconnectModule());
         add(new WaypointModule());
         add(new pl.nenko.client.module.impl.ReplayModule());
     }
