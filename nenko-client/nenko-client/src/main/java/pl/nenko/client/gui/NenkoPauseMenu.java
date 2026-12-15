@@ -97,22 +97,6 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             items.add(button(cx + 2, y, 98, label("gui.stats"), null, stats));
             y += 24;
         }
-        items.add(new Item(cx - 100, y, 200, 20, "Nenko Client", null, false, true, true,
-                () -> mc.setScreen(new ClickGuiScreen(self))));
-        y += 26;
-        List<String[]> defs = new ArrayList<>();
-        defs.add(new String[] {"settings", Lang.t("Settings")});
-        defs.add(new String[] {"gallery", Lang.t("Gallery")});
-        defs.add(new String[] {"friends", Lang.tr("ui.friends", "Friends")});
-        if (ReplayModule.active()) {
-            defs.add(new String[] {"replay", Lang.t("Replays")});
-        }
-        items.addAll(tiles(cx, y, defs, id -> switch (id) {
-            case "settings" -> () -> mc.setScreen(new ClientSettingsScreen(self));
-            case "gallery" -> () -> mc.setScreen(new GalleryScreen(self));
-            case "friends" -> () -> mc.setScreen(new FriendsScreen(self));
-            default -> () -> mc.setScreen(new ReplaysScreen(self));
-        }));
         y = this.height - 54;
         Runnable options = vanillaAction("menu.options");
         Runnable lan = vanillaAction("menu.shareToLan");

@@ -5,23 +5,42 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import pl.nenko.client.Icons;
 import pl.nenko.client.Lang;
 import pl.nenko.client.Theme;
+import pl.nenko.client.module.impl.ReplayModule;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** Wspolna baza wlasnych menu Nenko (glowne i pauzy): przyciski z ikonami, kafelki, naglowek, przelacznik. */
+/**
+ * Wspolna baza wlasnych menu Nenko (glowne i pauzy): wlasny wyglad przyciskow (nie minecraftowy),
+ * logo otwierajace menu Nenko Client oraz rzad ikon w prawym gornym rogu (ustawienia, galeria, znajomi,
+ * powtorki i przelacznik na zwykle menu Minecrafta).
+ */
 public abstract class NenkoMenuBase extends Screen {
-    protected record Item(int x, int y, int w, int h, String label, String icon, boolean tile, boolean accent,
-                          boolean enabled, Runnable action) {
+    protected record Item(int x, int y, int w, int h, String label, Runnable action) {
         boolean hit(double mx, double my) {
             return mx >= x && mx < x + w && my >= y && my < y + h;
         }
     }
 
+    private record IconBtn(int x, int y, String icon, String label, Runnable action) {
+        boolean hit(double mx, double my) {
+            return mx >= x && mx < x + ICON_W && my >= y && my < y + ICON_W;
+        }
+    }
+
+    private static final int ICON_W = 22;
+    private static final int LOGO_W = 190;
     private static final net.minecraft.resources.Identifier LOGO = net.minecraft.resources.Identifier.fromNamespaceAndPath(
             pl.nenko.client.NenkoClient.MOD_ID, "textures/gui/logo.png");
+
+    private final Map<String, Float> anim = new HashMap<>();
+    private long lastNanos = System.nanoTime();
+    private float dt = 0.016f;
 
     protected NenkoMenuBase(Component title) {
         super(title);
@@ -35,58 +54,118 @@ public abstract class NenkoMenuBase extends Screen {
 
     protected abstract int headingY();
 
-    protected int toggleW() {
-        return this.font.width(Lang.t("Minecraft menu")) + 16;
-    }
-
-    protected int toggleX() {
-        return this.width - toggleW() - 6;
-    }
-
-    protected int toggleY() {
-        return 6;
-    }
-
-    /** Pojedynczy przycisk (200 lub 98 px) z ikona po lewej. */
+    /** Zgodnosc z dotychczasowymi wywolaniami: ikona jest ignorowana (przyciski sa bez ikon). */
     protected static Item button(int x, int y, int w, String label, String icon, Runnable action) {
-        return new Item(x, y, w, 20, label, icon, false, false, true, action);
+        return new Item(x, y, w, 22, label, action);
     }
 
-    /** Kafelki z ikonami w jednym rzedzie 200 px. */
-    protected List<Item> tiles(int cx, int y, List<String[]> defs, java.util.function.Function<String, Runnable> actions) {
-        List<Item> out = new ArrayList<>();
-        int n = defs.size();
-        int gap = 4;
-        int tileW = (200 - gap * (n - 1)) / n;
-        for (int i = 0; i < n; i++) {
-            String id = defs.get(i)[0];
-            out.add(new Item(cx - 100 + i * (tileW + gap), y, tileW, 20, defs.get(i)[1], id, true, false, true,
-                    actions.apply(id)));
+    private int logoH() {
+        return LOGO_W * 340 / 1358;
+    }
+
+    private int logoX() {
+        return (this.width - LOGO_W) / 2;
+    }
+
+    private int logoY() {
+        return headingY() - 14;
+    }
+
+    private List<IconBtn> icons() {
+        Minecraft mc = Minecraft.getInstance();
+        Screen self = this;
+        List<String[]> defs = new ArrayList<>();
+        defs.add(new String[] {"settings", Lang.t("Settings")});
+        defs.add(new String[] {"gallery", Lang.t("Gallery")});
+        defs.add(new String[] {"friends", Lang.tr("ui.friends", "Friends")});
+        if (ReplayModule.active()) {
+            defs.add(new String[] {"replay", Lang.t("Replays")});
+        }
+        defs.add(new String[] {"minecraft", Lang.t("Minecraft menu")});
+        List<IconBtn> out = new ArrayList<>();
+        int x = this.width - 6 - defs.size() * (ICON_W + 4) + 4;
+        for (String[] d : defs) {
+            Runnable action = switch (d[0]) {
+                case "settings" -> () -> mc.setScreen(new ClientSettingsScreen(self));
+                case "gallery" -> () -> mc.setScreen(new GalleryScreen(self));
+                case "friends" -> () -> mc.setScreen(new FriendsScreen(self));
+                case "replay" -> () -> mc.setScreen(new ReplaysScreen(self));
+                default -> this::switchToVanilla;
+            };
+            out.add(new IconBtn(x, 6, d[0], d[1], action));
+            x += ICON_W + 4;
         }
         return out;
     }
 
+    private float step(String key, boolean on) {
+        float v = anim.getOrDefault(key, 0f);
+        v = on ? Math.min(1f, v + dt * 9f) : Math.max(0f, v - dt * 9f);
+        anim.put(key, v);
+        return v;
+    }
+
+    private static int lerp(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t));
+        int gr = (int) (((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t));
+        int bl = (int) ((a & 255) + (((b & 255) - (a & 255)) * t));
+        int al = (int) (((a >>> 24)) + ((((b >>> 24)) - ((a >>> 24))) * t));
+        return (al << 24) | (r << 16) | (gr << 8) | bl;
+    }
+
+    /** Prostokat z zaokraglonymi rogami (promien r) narysowany poziomymi pasami. */
+    private static void roundRect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        for (int dy = 0; dy < h; dy++) {
+            int k = dy < r ? dy : dy >= h - r ? h - 1 - dy : r;
+            int inset = k >= r ? 0 : r - (int) Math.round(Math.sqrt((double) r * r - (double) (r - k) * (r - k)));
+            g.fill(x + inset, y + dy, x + w - inset, y + dy + 1, color);
+        }
+    }
+
+    private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
+        roundRect(g, x, y, w, h, 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
+        roundRect(g, x + 1, y + 1, w - 2, h - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
+        int bar = Math.round(4 * t);
+        if (bar > 0) {
+            g.fill(x + 4, y + 5, x + 4 + bar, y + h - 5, Theme.ACCENT);
+        }
+        int tw = this.font.width(label);
+        g.drawString(this.font, label, x + (w - tw) / 2 + Math.round(2 * t), y + (h - 8) / 2 + 1,
+                lerp(0xFFD6DCD9, 0xFFFFFFFF, t));
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        long now = System.nanoTime();
+        dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
+        lastNanos = now;
         super.render(g, mouseX, mouseY, delta);
-        int lw = 190;
-        int lh = lw * 340 / 1358;
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, (this.width - lw) / 2,
-                headingY() - 14, 0f, 0f, lw, lh, 1358, 340, 1358, 340);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, logoX(), logoY(), 0f, 0f, LOGO_W,
+                logoH(), 1358, 340, 1358, 340);
         for (Item it : items()) {
-            boolean hover = it.enabled() && it.hit(mouseX, mouseY);
-            if (it.tile()) {
-                Ui.button(g, it.x(), it.y(), it.w(), it.h(), it.label(), hover);
-            } else if (it.accent()) {
-                Ui.button(g, it.x(), it.y(), it.w(), it.h(), "", hover);
-                int tw = this.font.width(it.label());
-                g.drawString(this.font, it.label(), it.x() + (it.w() - tw) / 2, it.y() + 6, Theme.ACCENT);
-            } else {
-                Ui.button(g, it.x(), it.y(), it.w(), it.h(), it.label(), hover);
+            float t = step("b:" + it.label(), it.hit(mouseX, mouseY));
+            fancy(g, it.x(), it.y(), it.w(), it.h(), it.label(), t);
+        }
+        String tip = null;
+        IconBtn tipBtn = null;
+        for (IconBtn b : icons()) {
+            float t = step("i:" + b.icon(), b.hit(mouseX, mouseY));
+            roundRect(g, b.x(), b.y(), ICON_W, ICON_W, 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
+            roundRect(g, b.x() + 1, b.y() + 1, ICON_W - 2, ICON_W - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
+            Icons.draw(g, b.icon(), b.x() + 4, b.y() + 4, 14, Theme.TEXT);
+            if (t > 0.5f) {
+                tip = b.label();
+                tipBtn = b;
             }
         }
-        boolean th = mouseX >= toggleX() && mouseX < toggleX() + toggleW() && mouseY >= toggleY() && mouseY < toggleY() + 16;
-        Ui.button(g, toggleX(), toggleY(), toggleW(), 16, Lang.t("Minecraft menu"), th);
+        if (tip != null) {
+            int tw = this.font.width(tip);
+            int tx = Math.min(tipBtn.x() + ICON_W - tw - 6, this.width - tw - 8);
+            tx = Math.max(4, tx);
+            int ty = tipBtn.y() + ICON_W + 4;
+            roundRect(g, tx - 3, ty - 3, tw + 6, 14, 3, 0xF0101418);
+            g.drawString(this.font, tip, tx, ty, Theme.TEXT);
+        }
     }
 
     @Override
@@ -94,12 +173,18 @@ public abstract class NenkoMenuBase extends Screen {
         if (event.button() == 0) {
             double mx = event.x();
             double my = event.y();
-            if (mx >= toggleX() && mx < toggleX() + toggleW() && my >= toggleY() && my < toggleY() + 16) {
-                switchToVanilla();
+            for (IconBtn b : icons()) {
+                if (b.hit(mx, my)) {
+                    b.action().run();
+                    return true;
+                }
+            }
+            if (mx >= logoX() && mx < logoX() + LOGO_W && my >= logoY() && my < logoY() + logoH()) {
+                Minecraft.getInstance().setScreen(new ClickGuiScreen(this));
                 return true;
             }
             for (Item it : items()) {
-                if (it.enabled() && it.hit(mx, my)) {
+                if (it.hit(mx, my)) {
                     it.action().run();
                     return true;
                 }
