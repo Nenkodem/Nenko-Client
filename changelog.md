@@ -26,7 +26,7 @@
 ## Changes
 - Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
 - Screenshot editor toolbar has new smooth icons.
-- **Reconnect** module (off by default): a Reconnect button on the disconnect screen plus optional auto reconnect after 3, 5, 10, 20, 30 and 60 s, then it stops until you click it or leave.
+- **Reconnect** module (on by default): a Reconnect button on the disconnect screen plus optional auto reconnect (off by default) after 3, 5, 10, 20, 30 and 60 s, then it stops until you click it or leave.
 - CPS now shows left | right mouse button clicks.
 - Nametags merge with server-made nametags instead of showing two at once.
 - Chat message search is now a field under the chat that looks like the chat input; its length follows the chat width.

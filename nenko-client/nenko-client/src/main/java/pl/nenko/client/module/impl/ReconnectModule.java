@@ -31,9 +31,9 @@ public class ReconnectModule extends Module {
     private final BoolSetting auto;
 
     public ReconnectModule() {
-        super("reconnect", "Reconnect", false);
+        super("reconnect", "Reconnect", true);
         instance = this;
-        auto = addSetting(new BoolSetting("auto", "Auto reconnect", true));
+        auto = addSetting(new BoolSetting("auto", "Auto reconnect", false));
     }
 
     /** Wywolywane po wejsciu na serwer (zapamietuje serwer, zeruje licznik prob). */
