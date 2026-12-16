@@ -88,6 +88,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         Runnable back = vanillaAction("menu.returnToGame");
         items.add(button(cx - 100, y, 200, label("menu.returnToGame"), null,
                 back != null ? back : () -> mc.setScreen(null)));
+        addReplayControls(items, y);
         y += 24;
         Runnable adv = vanillaAction("gui.advancements");
         Runnable stats = vanillaAction("gui.stats");
@@ -114,29 +115,28 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         return items;
     }
 
-    /** Sterowanie nagrywaniem jako ikony w gornym rzedzie (obok ikon Nenko). */
-    @Override
-    protected List<Extra> extras() {
+    /** Sterowanie nagrywaniem: male przyciski Nenko po prawej stronie "Back to Game". */
+    private void addReplayControls(List<Item> items, int y) {
         if (this.minecraft == null || this.minecraft.level == null || ReplayPlayer.isPlaying() || !ReplayModule.active()) {
-            return List.of();
+            return;
         }
+        int x = this.width / 2 + 104;
         if (!ReplayRecorder.isAvailable()) {
-            return List.of(new Extra("record", Lang.t("Replay starts on your next server join"), () -> {
+            items.add(iconButton(x, y, "record", Lang.t("Replay starts on your next server join"), () -> {
             }, false));
+        } else if (!ReplayRecorder.isMarked()) {
+            items.add(iconButton(x, y, "record", Lang.t("Start recording"), ReplayRecorder::startRecording, true));
+        } else {
+            boolean paused = ReplayRecorder.isPaused();
+            Screen self = this;
+            items.add(iconButton(x, y, paused ? "play" : "pause",
+                    paused ? Lang.t("Resume recording") : Lang.t("Pause recording"), ReplayRecorder::togglePause, true));
+            items.add(iconButton(x + 24, y, "stop", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true));
+            items.add(iconButton(x + 48, y, "trash", Lang.t("Delete recording"), () ->
+                    Minecraft.getInstance().setScreen(new ConfirmScreen(self, "Delete recording?",
+                            "The current recording will be permanently deleted.", "Delete",
+                            ReplayRecorder::deleteRecording)), true));
         }
-        if (!ReplayRecorder.isMarked()) {
-            return List.of(new Extra("record", Lang.t("Start recording"), ReplayRecorder::startRecording, true));
-        }
-        boolean paused = ReplayRecorder.isPaused();
-        Screen self = this;
-        return List.of(
-                new Extra(paused ? "play" : "pause", paused ? Lang.t("Resume recording") : Lang.t("Pause recording"),
-                        ReplayRecorder::togglePause, true),
-                new Extra("stop", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true),
-                new Extra("trash", Lang.t("Delete recording"), () ->
-                        Minecraft.getInstance().setScreen(new ConfirmScreen(self, "Delete recording?",
-                                "The current recording will be permanently deleted.", "Delete",
-                                ReplayRecorder::deleteRecording)), true));
     }
 
     @Override
