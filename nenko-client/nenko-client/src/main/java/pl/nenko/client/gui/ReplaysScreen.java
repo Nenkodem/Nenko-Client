@@ -155,15 +155,15 @@ public class ReplaysScreen extends Screen {
             int w = W - PAD * 2;
             boolean hov = Ui.inRect(mouseX, mouseY, x, y, w, ROW_H) && mouseY >= top && mouseY < bottom;
             Ui.draw9(graphics, hov ? Ui.TILE_HOVER : Ui.TILE, x, y, w, ROW_H);
-            graphics.drawString(this.font, c.name(), x + 8, y + 5, Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, c.name(), x + 8, y + 5, Theme.TEXT);
             String info = String.format("%d:%02d", c.durationSec() / 60, c.durationSec() % 60)
                     + "  |  " + String.format("%.1f MB", c.size() / 1048576.0)
                     + "  |  " + fmt.format(new Date(c.modified()))
                     + (c.server().isEmpty() ? "" : "  |  " + c.server());
-            while (info.length() > 1 && this.font.width(info) > w - 112) {
+            while (info.length() > 1 && NenkoFont.width(this.font, info) > w - 112) {
                 info = info.substring(0, info.length() - 1);
             }
-            graphics.drawString(this.font, info, x + 8, y + 17, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, info, x + 8, y + 17, Theme.MUTED);
             boolean isArmed = armed == i && System.currentTimeMillis() - armedAt < 3000;
             Ui.button(graphics, x + w - 46, y + 5, 40, 20, "x",
                     Ui.inRect(mouseX, mouseY, x + w - 46, y + 5, 40, 20));

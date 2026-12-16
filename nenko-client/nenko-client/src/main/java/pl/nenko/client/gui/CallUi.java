@@ -323,7 +323,7 @@ public final class CallUi {
     }
 
     private static void centered(GuiGraphics g, Minecraft mc, String text, int cx, int y, int color) {
-        g.drawString(mc.font, text, cx - mc.font.width(text) / 2, y, color);
+        NenkoFont.draw(g, mc.font, text, cx - NenkoFont.width(mc.font, text) / 2, y, color);
     }
 
     private static void indicators(GuiGraphics g, boolean mine, int x, int y, int size) {
@@ -370,9 +370,9 @@ public final class CallUi {
             drawVideo(g, mc, x, y, w, h, speaking);
             if (hovered) {
                 g.fill(x, y + h - btnH(m) - 14, x + w, y + h, 0x99000000);
-                g.drawString(mc.font, Ui.ellipsize(mc.font, CallManager.peerName(), w - 60), x + 6, y + 5, Theme.TEXT);
+                NenkoFont.draw(g, mc.font, Ui.ellipsize(mc.font, CallManager.peerName(), w - 60), x + 6, y + 5, Theme.TEXT);
                 String c = clock();
-                g.drawString(mc.font, c, x + w - 6 - mc.font.width(c), y + 5, Theme.ACCENT);
+                NenkoFont.draw(g, mc.font, c, x + w - 6 - NenkoFont.width(mc.font, c), y + 5, Theme.ACCENT);
             }
         } else {
             rrect(g, x, y, w, h, 5, 0x55FFFFFF);

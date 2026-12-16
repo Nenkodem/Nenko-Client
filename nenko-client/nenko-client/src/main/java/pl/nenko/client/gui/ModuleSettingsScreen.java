@@ -125,7 +125,7 @@ public class ModuleSettingsScreen extends Screen {
     private void drawHeader(GuiGraphics graphics, String category, int row, int mouseX, int mouseY) {
         int y = rowY(row);
         graphics.fill(rowLeft(row), y + 2, rowLeft(row) + rowW(row), y + ROW_H - 3, 0x22FFFFFF);
-        graphics.drawString(this.font, Lang.tr("category." + category.toLowerCase(), category),
+        NenkoFont.draw(graphics, this.font, Lang.tr("category." + category.toLowerCase(), category),
                 rowLeft(row) + 6, y + 6, Theme.ACCENT);
     }
 
@@ -298,7 +298,7 @@ public class ModuleSettingsScreen extends Screen {
                 }
                 String shown = active && !buffer.isEmpty() ? buffer : String.valueOf(number.get());
                 int color = active && buffer.isEmpty() ? Theme.MUTED : Theme.TEXT;
-                graphics.drawString(this.font, shown, bx + (KEY_W - this.font.width(shown)) / 2, by + (KEY_H - 8) / 2,
+                NenkoFont.draw(graphics, this.font, shown, bx + (KEY_W - NenkoFont.width(this.font, shown)) / 2, by + (KEY_H - 8) / 2,
                         color);
             } else if (setting instanceof ChoiceSetting choice) {
                 int bx = controlRight(row) - KEY_W;
@@ -350,7 +350,7 @@ public class ModuleSettingsScreen extends Screen {
     private int choiceListW() {
         int w = KEY_W;
         for (int i = 0; i < openChoice.size(); i++) {
-            w = Math.max(w, this.font.width(openChoice.labelAt(i)) + 20);
+            w = Math.max(w, NenkoFont.width(this.font, openChoice.labelAt(i)) + 20);
         }
         return w;
     }
@@ -382,7 +382,7 @@ public class ModuleSettingsScreen extends Screen {
             if (hov) {
                 graphics.fill(x + 2, iy, x + w - 2, iy + KEY_H, 0x33FFFFFF);
             }
-            graphics.drawString(this.font, openChoice.labelAt(i), x + 10, iy + (KEY_H - 8) / 2,
+            NenkoFont.draw(graphics, this.font, openChoice.labelAt(i), x + 10, iy + (KEY_H - 8) / 2,
                     sel ? Theme.ACCENT : Theme.TEXT);
         }
     }
@@ -533,7 +533,7 @@ public class ModuleSettingsScreen extends Screen {
         int y0 = popY();
         Ui.draw9(graphics, Ui.PANEL, x0, y0, POP_W, POP_H);
         Ui.draw9(graphics, Ui.PANEL_O, x0, y0, POP_W, POP_H);
-        graphics.drawString(this.font, picking.getLabel(), x0 + 12, y0 + 11, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, picking.getLabel(), x0 + 12, y0 + 11, Theme.TEXT);
 
         // kolko barw: odcien = kat, nasycenie = odleglosc od srodka; jasnosc przyciemnia obrazek
         int shade = Math.round(val * 255);
@@ -553,7 +553,7 @@ public class ModuleSettingsScreen extends Screen {
         Ui.outline(graphics, sx - 1, y0 + 27, SLIDER_W + 2, 26, Theme.TEXT);
 
         // jasnosc: od czerni do pelnego koloru
-        graphics.drawString(this.font, Lang.t("Brightness"), sx, valY() - 11, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, Lang.t("Brightness"), sx, valY() - 11, Theme.MUTED);
         int full = hsv(hue, sat, 1f);
         for (int i = 0; i < SLIDER_W; i++) {
             float t = i / (float) (SLIDER_W - 1);
@@ -563,7 +563,7 @@ public class ModuleSettingsScreen extends Screen {
         drawSliderKnob(graphics, sx + Math.round(val * (SLIDER_W - 1)), valY());
 
         // przezroczystosc
-        graphics.drawString(this.font, Lang.t("Opacity"), sx, alphaY() - 11, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, Lang.t("Opacity"), sx, alphaY() - 11, Theme.MUTED);
         drawChecker(graphics, sx, alphaY(), SLIDER_W, SLIDER_H);
         int solid = hsv(hue, sat, val);
         for (int i = 0; i < SLIDER_W; i++) {

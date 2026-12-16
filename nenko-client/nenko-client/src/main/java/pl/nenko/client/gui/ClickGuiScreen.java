@@ -25,6 +25,8 @@ import java.util.List;
 public class ClickGuiScreen extends Screen {
     private static final int TAB_W = 62;
     private static final int LOGO_W = 96;
+    private static final net.minecraft.resources.Identifier LOGO = net.minecraft.resources.Identifier.fromNamespaceAndPath(
+            NenkoClient.MOD_ID, "textures/gui/logo.png");
     private static final int PROF_W = 24;
     private static final int EDIT_W = 24;
     private static final int GEAR_W = 24;
@@ -294,8 +296,8 @@ public class ClickGuiScreen extends Screen {
         barTip = null;
 
         // logo
-        Ui.text(graphics, "NENKO", px + PAD, py + 9, 1.5f, Theme.ACCENT);
-        Ui.text(graphics, "CLIENT", px + PAD + 1, py + 23, 1.0f, Theme.TEXT);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, px + PAD, py + 9, 0f, 0f,
+                LOGO_W, LOGO_W * 340 / 1358, 1358, 340, 1358, 340);
 
         // zakladki
         for (int i = 0; i < TAB_COUNT; i++) {
@@ -320,10 +322,10 @@ public class ClickGuiScreen extends Screen {
         barIcon(graphics, "friends", friendsX(), y, mouseX, mouseY, Lang.tr("ui.friends", "Friends"));
         if (pending > 0) {
             String n = String.valueOf(pending);
-            int bw = this.font.width(n) + 4;
+            int bw = NenkoFont.width(this.font, n) + 4;
             int bx = friendsX() + FRIENDS_W - bw + 1;
             graphics.fill(bx, y - 3, bx + bw, y + 8, 0xFFE53935);
-            graphics.drawString(this.font, n, bx + 2, y - 2, 0xFFFFFFFF);
+            NenkoFont.draw(graphics, this.font, n, bx + 2, y - 2, 0xFFFFFFFF);
         }
         if (replayShown()) {
             boolean rh = Ui.inRect(mouseX, mouseY, replayX(), y, REPLAY_W, 20);
@@ -347,10 +349,10 @@ public class ClickGuiScreen extends Screen {
         // linia pod paskiem
         graphics.fill(px + PAD, py + GRID_TOP - 8, px + panelW() - PAD, py + GRID_TOP - 7, 0x33FFFFFF);
         if (barTip != null) {
-            int tw = this.font.width(barTip);
+            int tw = NenkoFont.width(this.font, barTip);
             int tx = Math.max(4, Math.min(barTipX, this.width - tw - 8));
             graphics.fill(tx - 3, barTipY - 2, tx + tw + 3, barTipY + 10, 0xF0101014);
-            graphics.drawString(this.font, barTip, tx, barTipY, Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, barTip, tx, barTipY, Theme.TEXT);
         }
     }
 
@@ -366,12 +368,12 @@ public class ClickGuiScreen extends Screen {
         }
         if (!module.getSettings().isEmpty()) {
             // trzy kropki = ta funkcja ma ustawienia
-            graphics.drawString(this.font, "...", x + w - 16, y + 8, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, "...", x + w - 16, y + 8, Theme.MUTED);
         }
 
         // nazwa na gorze (zmniejszana, jesli sie nie miesci)
         String name = module.getName();
-        float nameScale = Math.min(1.0f, (w - 8) / (float) this.font.width(name));
+        float nameScale = Math.min(1.0f, (w - 8) / (float) NenkoFont.width(this.font, name));
         Ui.centeredText(graphics, name, x + w / 2, y + 9, nameScale, Theme.TEXT);
 
         // przelacznik na samym dole
@@ -390,7 +392,7 @@ public class ClickGuiScreen extends Screen {
         if (locked) {
             graphics.fill(x, y, x + w, y + h, 0xB0101014);
             Ui.centeredText(graphics, Lang.t("Disabled by server"), x + w / 2, y + h / 2 - 4,
-                    Math.min(0.85f, (w - 8) / (float) this.font.width(Lang.t("Disabled by server"))), Theme.MUTED);
+                    Math.min(0.85f, (w - 8) / (float) NenkoFont.width(this.font, Lang.t("Disabled by server"))), Theme.MUTED);
         }
     }
 

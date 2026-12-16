@@ -1,0 +1,123 @@
+package pl.nenko.client.gui;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import pl.nenko.client.ClientSettings;
+
+import java.lang.reflect.Method;
+import java.util.List;
+
+/**
+ * Wlasna czcionka interfejsu Nenko (Poppins, jak na logo). W ustawieniach mozna wrocic do czcionki Minecrafta.
+ * Styl z czcionka jest budowany refleksja, bo Style.withFont ma inny argument w roznych wersjach Minecrafta;
+ * gdy sie nie uda, uzywana jest zwykla czcionka.
+ */
+public final class NenkoFont {
+    private static Style style;
+    private static boolean built;
+
+    private NenkoFont() {
+    }
+
+    private static Style style() {
+        if (!built) {
+            built = true;
+            try {
+                Identifier id = Identifier.fromNamespaceAndPath("nenkoclient", "nenko");
+                for (Method m : Style.class.getMethods()) {
+                    if (!m.getName().equals("withFont") || m.getParameterCount() != 1) {
+                        continue;
+                    }
+                    Class<?> p = m.getParameterTypes()[0];
+                    Object arg = null;
+                    if (p.isInstance(id)) {
+                        arg = id;
+                    } else {
+                        for (Class<?> n : p.getDeclaredClasses()) {
+                            if (n.isInterface() || !p.isAssignableFrom(n)) {
+                                continue;
+                            }
+                            for (java.lang.reflect.Constructor<?> k : n.getDeclaredConstructors()) {
+                                if (k.getParameterCount() == 1 && k.getParameterTypes()[0] == Identifier.class) {
+                                    k.setAccessible(true);
+                                    arg = k.newInstance(id);
+                                }
+                            }
+                        }
+                    }
+                    if (arg != null) {
+                        style = (Style) m.invoke(Style.EMPTY, arg);
+                        break;
+                    }
+                }
+            } catch (Throwable t) {
+                style = null;
+            }
+        }
+        return style;
+    }
+
+    /** Tekst w czcionce Nenko (albo zwykly, gdy wylaczona w ustawieniach). */
+    public static Component c(String text) {
+        Style s = ClientSettings.minecraftFont ? null : style();
+        return s == null ? Component.literal(text) : Component.literal(text).withStyle(s);
+    }
+
+    public static int width(Font font, String text) {
+        return font.width(c(text));
+    }
+
+    public static int width(Font font, Component text) {
+        return font.width(text);
+    }
+
+    public static int width(Font font, FormattedCharSequence text) {
+        return font.width(text);
+    }
+
+    public static void draw(GuiGraphics g, Font font, String text, int x, int y, int color) {
+        g.drawString(font, c(text), x, y, color);
+    }
+
+    public static void draw(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
+        g.drawString(font, c(text), x, y, color, shadow);
+    }
+
+    public static void draw(GuiGraphics g, Font font, Component text, int x, int y, int color) {
+        g.drawString(font, text, x, y, color);
+    }
+
+    public static void draw(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
+        g.drawString(font, text, x, y, color, shadow);
+    }
+
+    public static void draw(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color) {
+        g.drawString(font, text, x, y, color);
+    }
+
+    public static void draw(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color,
+                            boolean shadow) {
+        g.drawString(font, text, x, y, color, shadow);
+    }
+
+    /** Skraca tekst tak, by miescil sie w maxWidth (mierzone czcionka Nenko). */
+    public static String plainSubstrByWidth(Font font, String text, int maxWidth) {
+        int end = text.length();
+        while (end > 0 && width(font, text.substring(0, end)) > maxWidth) {
+            end--;
+        }
+        return text.substring(0, end);
+    }
+
+    public static List<FormattedCharSequence> split(Font font, String text, int maxWidth) {
+        return font.split(c(text), maxWidth);
+    }
+
+    public static List<FormattedCharSequence> split(Font font, Component text, int maxWidth) {
+        return font.split(text, maxWidth);
+    }
+}

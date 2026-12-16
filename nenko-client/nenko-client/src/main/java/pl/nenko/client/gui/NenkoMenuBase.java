@@ -145,7 +145,9 @@ public abstract class NenkoMenuBase extends Screen {
 
     private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
         pill(g, x, y, w, h, t);
-        Ui.centeredText(g, label, x + w / 2, y + (h - 12) / 2 + 1, 1.5f, lerp(0xFFDDE5E0, 0xFFFFFFFF, t));
+        float scale = Math.min(1.25f, (w - 20f) / Math.max(1, NenkoFont.width(this.font, label)));
+        Ui.centeredText(g, label, x + w / 2, y + Math.round((h - 9 * scale) / 2f) + 1, scale,
+                lerp(0xFFDDE5E0, 0xFFFFFFFF, t));
     }
 
     @Override
@@ -196,16 +198,16 @@ public abstract class NenkoMenuBase extends Screen {
             Icons.draw(g, b.icon(), b.x() + (ICON_W - 18) / 2, b.y() + (ICON_W - 18) / 2, 18, Theme.TEXT);
             if (t > 0.5f) {
                 tip = b.label();
-                tipX = b.x() + ICON_W - this.font.width(b.label());
+                tipX = b.x() + ICON_W - NenkoFont.width(this.font, b.label());
                 tipY = b.y() + ICON_W;
             }
         }
         if (tip != null) {
-            int tw = this.font.width(tip);
+            int tw = NenkoFont.width(this.font, tip);
             int tx = Math.max(4, Math.min(tipX, this.width - tw - 10));
             int ty = tipY + 6;
             Ui.draw9Tinted(g, Ui.PILL, tx - 6, ty - 4, tw + 12, 16, 0xF0101418);
-            g.drawString(this.font, tip, tx, ty, Theme.TEXT);
+            NenkoFont.draw(g, this.font, tip, tx, ty, Theme.TEXT);
         }
     }
 

@@ -71,7 +71,7 @@ public class ReplayControlsScreen extends Screen {
         long sec = (long) (fraction * duration / 1000);
         long total = (long) (duration / 1000);
         String time = String.format("%d:%02d / %d:%02d", sec / 60, sec % 60, total / 60, total % 60);
-        g.drawString(mc.font, time, x + 10, y + 8, Theme.TEXT);
+        NenkoFont.draw(g, mc.font, time, x + 10, y + 8, Theme.TEXT);
 
         float sp = ReplayPlayer.speed();
         String speed = (sp == (int) sp ? String.valueOf((int) sp) : String.valueOf(sp)) + "x";
@@ -80,7 +80,7 @@ public class ReplayControlsScreen extends Screen {
         } else if (ReplayPlayer.isPaused()) {
             speed += "  PAUSED";
         }
-        g.drawString(mc.font, speed, x + w - 10 - mc.font.width(speed), y + 8, Theme.MUTED);
+        NenkoFont.draw(g, mc.font, speed, x + w - 10 - NenkoFont.width(mc.font, speed), y + 8, Theme.MUTED);
 
         String[] icons = {"slow", ReplayPlayer.isPaused() ? "resume" : "pause", "fast", "cam"};
         for (int i = 0; i < 4; i++) {
@@ -105,9 +105,9 @@ public class ReplayControlsScreen extends Screen {
             String key = NenkoClient.REPLAY_CONTROLS_KEY != null
                     ? NenkoClient.REPLAY_CONTROLS_KEY.getTranslatedKeyMessage().getString() : "R";
             String hint = "[" + key + "] controls";
-            g.drawString(mc.font, hint, x + w / 2 - 50 - 8 - mc.font.width(hint), y + 10, Theme.MUTED);
+            NenkoFont.draw(g, mc.font, hint, x + w / 2 - 50 - 8 - NenkoFont.width(mc.font, hint), y + 10, Theme.MUTED);
         } else {
-            g.drawString(mc.font, Lang.t("Esc - close"), x + w / 2 + 52, y + 10, Theme.MUTED);
+            NenkoFont.draw(g, mc.font, Lang.t("Esc - close"), x + w / 2 + 52, y + 10, Theme.MUTED);
         }
     }
 

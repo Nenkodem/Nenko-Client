@@ -146,7 +146,7 @@ public class CrosshairEditorScreen extends Screen {
             Ui.button(graphics, sideX(), buttonY(i), buttonW(), 20, labels[i],
                     Ui.inRect(mouseX, mouseY, sideX(), buttonY(i), buttonW(), 20));
         }
-        graphics.drawString(this.font, "Left click: paint   Right click: erase", gx(), gy() + N * CELL + 8,
+        NenkoFont.draw(graphics, this.font, "Left click: paint   Right click: erase", gx(), gy() + N * CELL + 8,
                 Theme.MUTED);
     }
 

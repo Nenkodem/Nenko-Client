@@ -182,7 +182,7 @@ public class ProfilesScreen extends Screen {
         drawList(graphics, mouseX, mouseY);
 
         if (sel != null) {
-            graphics.drawString(this.font, Lang.tr("profile.name", "Name"), rightX(), py + 34, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, Lang.tr("profile.name", "Name"), rightX(), py + 34, Theme.MUTED);
             boolean isActive = Profiles.isActive(sel);
             boolean hovAct = !isActive && Ui.inRect(mouseX, mouseY, activateX(), boxY(), BTN_W, 18);
             if (isActive) {
@@ -204,7 +204,7 @@ public class ProfilesScreen extends Screen {
                         Theme.OFF);
             }
 
-            graphics.drawString(this.font, Lang.tr("profile.modules", "Modules in this profile"), rightX(),
+            NenkoFont.draw(graphics, this.font, Lang.tr("profile.modules", "Modules in this profile"), rightX(),
                     py + 74, Theme.MUTED);
             drawModules(graphics, mouseX, mouseY);
         }
@@ -231,10 +231,10 @@ public class ProfilesScreen extends Screen {
             boolean act = Profiles.isActive(p);
             String name = p.name;
             int maxW = LEFT_W - 16 - (act ? 8 : 0);
-            while (name.length() > 1 && this.font.width(name) > maxW) {
+            while (name.length() > 1 && NenkoFont.width(this.font, name) > maxW) {
                 name = name.substring(0, name.length() - 1);
             }
-            graphics.drawString(this.font, name, x + 8, y + 7, p == sel ? Theme.ACCENT : Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, name, x + 8, y + 7, p == sel ? Theme.ACCENT : Theme.TEXT);
             if (act) {
                 graphics.fill(x + LEFT_W - 14, y + 8, x + LEFT_W - 8, y + 14, Theme.ACCENT);
             }
@@ -266,10 +266,10 @@ public class ProfilesScreen extends Screen {
             Icons.draw(graphics, m.getId(), x + 6, y + 4, 14, on ? Theme.ACCENT : Theme.OFF);
             String name = m.getName();
             int maxW = cw - 26 - 40 - 12;
-            while (name.length() > 1 && this.font.width(name) > maxW) {
+            while (name.length() > 1 && NenkoFont.width(this.font, name) > maxW) {
                 name = name.substring(0, name.length() - 1);
             }
-            graphics.drawString(this.font, name, x + 26, y + 7, Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, name, x + 26, y + 7, Theme.TEXT);
             Ui.toggle(graphics, x + cw - 40 - 6, y + (ROW_H - 14) / 2, 40, 14, on);
         }
         graphics.disableScissor();

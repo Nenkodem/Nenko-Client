@@ -48,6 +48,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int ANIM = 3;
     private static final int SHOT = 4;
     private static final int SRV = 5;
+    private static final int FONT = 6;
     private static final int MIC = 10;
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
@@ -144,7 +145,7 @@ public class ClientSettingsScreen extends Screen {
 
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
-        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, SHOT, SRV}});
+        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV}});
         java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
@@ -212,6 +213,7 @@ public class ClientSettingsScreen extends Screen {
             case ANIM -> Lang.t("Menu animation");
             case SHOT -> Lang.t("Screenshot manager");
             case SRV -> Lang.t("Server preview in Direct Connection");
+            case FONT -> Lang.t("Minecraft font in menus");
             case MIC -> Lang.t("Call microphone");
             case PTT -> Lang.t("Push to talk");
             case PTT_KEY -> Lang.t("Push-to-talk key");
@@ -224,7 +226,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == SHOT || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
+        return id == ANIM || id == FONT || id == SHOT || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
     }
 
     private boolean toggleValue(int id) {
@@ -232,6 +234,7 @@ public class ClientSettingsScreen extends Screen {
             case ANIM -> ClientSettings.menuAnimations;
             case SHOT -> ClientSettings.screenshotManager;
             case SRV -> ClientSettings.serverPreview;
+            case FONT -> ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits;
@@ -244,6 +247,7 @@ public class ClientSettingsScreen extends Screen {
             case ANIM -> ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
             case SHOT -> ClientSettings.screenshotManager = !ClientSettings.screenshotManager;
             case SRV -> ClientSettings.serverPreview = !ClientSettings.serverPreview;
+            case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd = !ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
@@ -296,7 +300,7 @@ public class ClientSettingsScreen extends Screen {
             } else if (c.id() == LANG) {
                 Ui.button(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
             } else if (c.id() == MIC) {
-                Ui.button(graphics, cx, cy, cw, BTN_H, this.font.plainSubstrByWidth(ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
+                Ui.button(graphics, cx, cy, cw, BTN_H, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
             } else if (c.id() == DYN_INACTIVE || c.id() == DYN_MIN) {
                 EditBox box = c.id() == DYN_INACTIVE ? inactiveBox : minimizedBox;
                 box.setX(c.x() + c.w() - 6 - BOX_W);
@@ -338,7 +342,7 @@ public class ClientSettingsScreen extends Screen {
                     Lang.Language lg = i == 0 ? null : Lang.ENABLED.get(i - 1);
                     String label = lg == null ? "Auto (" + NAMES[Lang.fromMinecraftCode(Minecraft.getInstance().getLanguageManager().getSelected()).ordinal()] + ")"
                             : NAMES[lg.ordinal()];
-                    graphics.drawString(this.font, label, lx + 6, iy + 3, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
+                    NenkoFont.draw(graphics, this.font, label, lx + 6, iy + 3, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
                 }
             }
         }
@@ -358,7 +362,7 @@ public class ClientSettingsScreen extends Screen {
                         graphics.fill(lx + 2, iy, lx + lw - 2, iy + ITEM_H, 0x33FFFFFF);
                     }
                     int color = choice.equals(ClientSettings.micDevice) ? Theme.ACCENT : Theme.TEXT;
-                    graphics.drawString(this.font, this.font.plainSubstrByWidth(ClientSettings.micLabel(choice), lw - 14),
+                    NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(choice), lw - 14),
                             lx + 6, iy + 3, color);
                 }
             }

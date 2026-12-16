@@ -498,10 +498,10 @@ public class WaypointScreen extends Screen {
         } else if (colorPopup.isOpen()) {
             colorPopup.render(graphics, this.font, this.width, this.height, mouseX, mouseY);
         } else if (tip != null && !pickingIcon && !confirmAll) {
-            int tw = this.font.width(tip);
+            int tw = NenkoFont.width(this.font, tip);
             int tx = Math.min(mouseX + 8, this.width - tw - 8);
             graphics.fill(tx - 3, mouseY + 8, tx + tw + 3, mouseY + 21, 0xEE101018);
-            graphics.drawString(this.font, tip, tx, mouseY + 11, Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, tip, tx, mouseY + 11, Theme.TEXT);
         }
     }
 
@@ -575,12 +575,12 @@ public class WaypointScreen extends Screen {
 
     /** Rysuje [-] wartosc [+] i zwraca nic; polozenie przyciskow wyznaczaja stepMinusX/stepPlusX. */
     private void drawStepper(GuiGraphics graphics, int x, int y, String label, int value, int mouseX, int mouseY) {
-        graphics.drawString(this.font, label, x, y + 4, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, label, x, y + 4, Theme.MUTED);
         int mx = stepMinusX(x);
         int px = stepPlusX(x);
         Ui.button(graphics, mx, y, STEP_W, STEP_W, "-", Ui.inRect(mouseX, mouseY, mx, y, STEP_W, STEP_W));
         String text = value + "%";
-        graphics.drawString(this.font, text, mx + STEP_W + 3 + (36 - this.font.width(text)) / 2, y + 4, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, text, mx + STEP_W + 3 + (36 - NenkoFont.width(this.font, text)) / 2, y + 4, Theme.TEXT);
         Ui.button(graphics, px, y, STEP_W, STEP_W, "+", Ui.inRect(mouseX, mouseY, px, y, STEP_W, STEP_W));
     }
 
@@ -639,7 +639,7 @@ public class WaypointScreen extends Screen {
             target.size = Math.max(25, Math.min(800, Math.round(half * 2 / 16f * 20f) * 5));
         } else {
             String text = dragPart == WaypointModule.PART_NAME ? target.name : WaypointModule.formatDistance(50.0);
-            int base = Math.max(1, this.font.width(text));
+            int base = Math.max(1, NenkoFont.width(this.font, text));
             target.textSize = Math.max(25, Math.min(400, Math.round(Math.abs(mouseX - cx) * 2f / base * 20f) * 5));
         }
     }
@@ -706,7 +706,7 @@ public class WaypointScreen extends Screen {
         }
         String hint = editingStyle != null ? "Editing style - the name box is the style name"
                 : "Click an element: drag corners to resize, x removes it, Add brings it back";
-        graphics.drawString(this.font, hint, cx - this.font.width(hint) / 2, 8, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, hint, cx - NenkoFont.width(this.font, hint) / 2, 8, Theme.MUTED);
 
         int x = toolX();
         int y = toolY();
@@ -731,7 +731,7 @@ public class WaypointScreen extends Screen {
         if (editingStyle == null) {
             Ui.button(graphics, x + 260, y + 59, 50, 18, Lang.t("Style"), Ui.inRect(mouseX, mouseY, x + 260, y + 59, 50, 18));
             Ui.toggle(graphics, x + toolW() - 12 - 34, y + 61, 34, 14, target.visible);
-            graphics.drawString(this.font, Lang.t("Visible"), x + toolW() - 12 - 34 - 6 - this.font.width(Lang.t("Visible")), y + 63,
+            NenkoFont.draw(graphics, this.font, Lang.t("Visible"), x + toolW() - 12 - 34 - 6 - NenkoFont.width(this.font, Lang.t("Visible")), y + 63,
                     Theme.MUTED);
         }
 
@@ -750,14 +750,14 @@ public class WaypointScreen extends Screen {
             Ui.draw9(graphics, Ui.PANEL_O, mx0 - 2, my0 - 2, 90, addMenuH() + 4);
             List<Integer> hidden = hiddenParts();
             if (hidden.isEmpty()) {
-                graphics.drawString(this.font, Lang.t("All shown"), mx0 + 8, my0 + 7, Theme.MUTED);
+                NenkoFont.draw(graphics, this.font, Lang.t("All shown"), mx0 + 8, my0 + 7, Theme.MUTED);
             }
             for (int i = 0; i < hidden.size(); i++) {
                 int iy = my0 + 2 + i * 18;
                 if (Ui.inRect(mouseX, mouseY, mx0, iy, 86, 18)) {
                     graphics.fill(mx0 + 2, iy, mx0 + 84, iy + 18, 0x33FFFFFF);
                 }
-                graphics.drawString(this.font, "+ " + partLabel(hidden.get(i)), mx0 + 8, iy + 5, Theme.TEXT);
+                NenkoFont.draw(graphics, this.font, "+ " + partLabel(hidden.get(i)), mx0 + 8, iy + 5, Theme.TEXT);
             }
         }
 
@@ -945,11 +945,11 @@ public class WaypointScreen extends Screen {
                 Ui.draw9(graphics, Ui.TILE_O_ON, listX(), ry, listW(), STYLE_ROW_H - 2);
             }
             drawWaypointIcon(graphics, style.toWaypoint(), listX() + 4, ry + 3);
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(style.name, listW() - 120), listX() + 26, ry + 8,
+            NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, style.name, listW() - 120), listX() + 26, ry + 8,
                     Theme.TEXT);
             String tag = style == module.defaultStyle() ? Lang.t("default") : module.isBuiltIn(style) ? Lang.t("built-in") : "";
             if (!tag.isEmpty()) {
-                graphics.drawString(this.font, tag, listX() + listW() - 6 - this.font.width(tag), ry + 8,
+                NenkoFont.draw(graphics, this.font, tag, listX() + listW() - 6 - NenkoFont.width(this.font, tag), ry + 8,
                         style == module.defaultStyle() ? Theme.ACCENT : Theme.MUTED);
             }
         }
@@ -963,10 +963,10 @@ public class WaypointScreen extends Screen {
         graphics.enableScissor(rx, top, rx + rw, top + 96);
         module.drawPreview(graphics, chosen.toWaypoint(), rx + rw / 2, top + 48);
         graphics.disableScissor();
-        graphics.drawString(this.font, this.font.plainSubstrByWidth(chosen.name, rw - 70), rx, top + 102, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, chosen.name, rw - 70), rx, top + 102, Theme.TEXT);
         String tag = chosen == module.defaultStyle() ? Lang.t("default for new") : builtIn ? Lang.t("built-in") : "";
         if (!tag.isEmpty()) {
-            graphics.drawString(this.font, tag, rx + rw - this.font.width(tag), top + 102,
+            NenkoFont.draw(graphics, this.font, tag, rx + rw - NenkoFont.width(this.font, tag), top + 102,
                     chosen == module.defaultStyle() ? Theme.ACCENT : Theme.MUTED);
         }
 
@@ -985,9 +985,9 @@ public class WaypointScreen extends Screen {
         }
         String hint = selected != null ? "Apply goes to: " + selected.name
                 : "Select a waypoint on the Waypoints tab to apply a style.";
-        graphics.drawString(this.font, this.font.plainSubstrByWidth(hint, rw), rx, y0 + 74, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, hint, rw), rx, y0 + 74, Theme.MUTED);
         if (builtIn) {
-            graphics.drawString(this.font, Lang.t("Built-in style cannot be edited or deleted."), rx, y0 + 86, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, Lang.t("Built-in style cannot be edited or deleted."), rx, y0 + 86, Theme.MUTED);
         }
     }
 
@@ -1080,9 +1080,9 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, x, y, confirmW(), confirmH());
         Ui.draw9(graphics, Ui.PANEL_O, x, y, confirmW(), confirmH());
         String title = "Delete all waypoints?";
-        graphics.drawString(this.font, title, x + (confirmW() - this.font.width(title)) / 2, y + 12, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, title, x + (confirmW() - NenkoFont.width(this.font, title)) / 2, y + 12, Theme.TEXT);
         String info = unlockedCount() + " will be deleted.";
-        graphics.drawString(this.font, info, x + (confirmW() - this.font.width(info)) / 2, y + 28, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, info, x + (confirmW() - NenkoFont.width(this.font, info)) / 2, y + 28, Theme.MUTED);
         int bw = 90;
         int by = y + confirmH() - 30;
         Ui.button(graphics, x + confirmW() / 2 - bw - 6, by, bw, 20, Lang.t("Delete all"),
@@ -1098,7 +1098,7 @@ public class WaypointScreen extends Screen {
         listScroll = Math.max(0, Math.min(listScroll, maxListScroll()));
         graphics.enableScissor(listX() - 2, top - 2, listX() + listW() + 2, listBottom() + 2);
         if (list.isEmpty()) {
-            graphics.drawString(this.font, Lang.t("No waypoints yet."), listX() + 6, top + 8, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, Lang.t("No waypoints yet."), listX() + 6, top + 8, Theme.MUTED);
         }
         String dimension = WaypointModule.dimension();
         for (int i = 0; i < list.size(); i++) {
@@ -1111,7 +1111,7 @@ public class WaypointScreen extends Screen {
                 Ui.draw9(graphics, Ui.TILE_O_ON, listX(), y, listW(), ROW_H - 2);
             }
             drawWaypointIcon(graphics, waypoint, listX() + 6, y + 4);
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(waypoint.name, listW() - 96), listX() + 28, y + 4,
+            NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, waypoint.name, listW() - 96), listX() + 28, y + 4,
                     waypoint.visible ? Theme.TEXT : Theme.MUTED);
             String sub = waypoint.x + ", " + waypoint.y + ", " + waypoint.z;
             if (dimension.equals(waypoint.dimension) && Minecraft.getInstance().player != null) {
@@ -1122,7 +1122,7 @@ public class WaypointScreen extends Screen {
             } else {
                 sub += "  " + dimensionName(waypoint.dimension);
             }
-            graphics.drawString(this.font, this.font.plainSubstrByWidth(sub, listW() - 96), listX() + 28, y + 14,
+            NenkoFont.draw(graphics, this.font, NenkoFont.plainSubstrByWidth(this.font, sub, listW() - 96), listX() + 28, y + 14,
                     Theme.MUTED);
             Ui.toggle(graphics, listX() + listW() - 36, y + 5, 30, 12, waypoint.visible);
             if (waypoint.locked) {
@@ -1140,7 +1140,7 @@ public class WaypointScreen extends Screen {
             graphics.pose().pushMatrix();
             graphics.pose().translate(x + 8f, y + 8f);
             graphics.pose().scale(1.6f, 1.6f);
-            graphics.drawString(this.font, letter, -this.font.width(letter) / 2, -4, waypoint.color | 0xFF000000, true);
+            NenkoFont.draw(graphics, this.font, letter, -NenkoFont.width(this.font, letter) / 2, -4, waypoint.color | 0xFF000000, true);
             graphics.pose().popMatrix();
         } else {
             graphics.renderItem(waypoint.stack(), x, y);
@@ -1160,24 +1160,24 @@ public class WaypointScreen extends Screen {
         int rx = rightX();
         int ey = editTop();
         if (selected == null) {
-            graphics.drawString(this.font, Lang.t("Select a waypoint on the left or add a new one."), rx, ey + 8, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, Lang.t("Select a waypoint on the left or add a new one."), rx, ey + 8, Theme.MUTED);
             return;
         }
         // na samej gorze: widocznosc i blokada
         int half = (rightW() - 10) / 2;
-        graphics.drawString(this.font, Lang.t("Visible"), rx, ey + 3, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, Lang.t("Visible"), rx, ey + 3, Theme.TEXT);
         Ui.toggle(graphics, rx + half - 34, ey + 1, 34, 14, selected.visible);
-        graphics.drawString(this.font, Lang.t("Locked"), rx + half + 10, ey + 3, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, Lang.t("Locked"), rx + half + 10, ey + 3, Theme.TEXT);
         Ui.toggle(graphics, rx + rightW() - 34, ey + 1, 34, 14, selected.locked);
 
-        graphics.drawString(this.font, Lang.t("Name"), rx, ey + 24, Theme.MUTED);
-        int showW = this.font.width("Show name");
-        graphics.drawString(this.font, Lang.t("Show name"), rx + rightW() - 34 - 6 - showW, ey + 24, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, Lang.t("Name"), rx, ey + 24, Theme.MUTED);
+        int showW = NenkoFont.width(this.font, "Show name");
+        NenkoFont.draw(graphics, this.font, Lang.t("Show name"), rx + rightW() - 34 - 6 - showW, ey + 24, Theme.MUTED);
         Ui.toggle(graphics, rx + rightW() - 34, ey + 21, 34, 12, selected.showName);
         int bw = (rightW() - 8) / 3;
-        graphics.drawString(this.font, "X", rx, ey + 58, Theme.MUTED);
-        graphics.drawString(this.font, "Y", rx + bw + 4, ey + 58, Theme.MUTED);
-        graphics.drawString(this.font, "Z", rx + (bw + 4) * 2, ey + 58, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, "X", rx, ey + 58, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, "Y", rx + bw + 4, ey + 58, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, "Z", rx + (bw + 4) * 2, ey + 58, Theme.MUTED);
 
         // wymiar + przycisk "Here"
         int dimW = rightW() - 70;
@@ -1187,14 +1187,14 @@ public class WaypointScreen extends Screen {
                 Ui.inRect(mouseX, mouseY, rx + dimW + 4, ey + 92, 66, 18));
 
         // kolor
-        graphics.drawString(this.font, Lang.t("Color"), rx, ey + 118, Theme.MUTED);
-        graphics.drawString(this.font, "Icon size (%)", rx + half + 10, ey + 118, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, Lang.t("Color"), rx, ey + 118, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, "Icon size (%)", rx + half + 10, ey + 118, Theme.MUTED);
         boolean colorHover = Ui.inRect(mouseX, mouseY, rx, ey + 130, 44, 16);
         graphics.fill(rx, ey + 130, rx + 44, ey + 146, 0xFF000000 | selected.color);
         Ui.outline(graphics, rx - 1, ey + 129, 46, 18, colorHover ? Theme.ACCENT : Theme.TEXT);
 
         // ikona
-        graphics.drawString(this.font, Lang.t("Icon"), rx, ey + 152, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, Lang.t("Icon"), rx, ey + 152, Theme.MUTED);
         Ui.draw9(graphics, Ui.TILE, rx, ey + 162, 24, 24);
         drawWaypointIcon(graphics, selected, rx + 4, ey + 166);
         Ui.button(graphics, rx + 30, ey + 164, 100, 18, Lang.t("Choose icon"),
@@ -1203,7 +1203,7 @@ public class WaypointScreen extends Screen {
                 Ui.inRect(mouseX, mouseY, rx + 134, ey + 164, 50, 18));
 
         // ukrywanie tego waypointu przy zblizeniu
-        graphics.drawString(this.font, "Hide within (m)", rx, ey + 195, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, "Hide within (m)", rx, ey + 195, Theme.TEXT);
         Ui.toggle(graphics, rx + rightW() - 36, ey + 192, 36, 14, selected.hideNear);
     }
 
@@ -1212,7 +1212,7 @@ public class WaypointScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x99000000);
         Ui.draw9(graphics, Ui.PANEL, popX(), popY(), POP_W, POP_H);
         Ui.draw9(graphics, Ui.PANEL_O, popX(), popY(), POP_W, POP_H);
-        graphics.drawString(this.font, Lang.t("Choose icon"), popX() + 14, popY() + 10, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, Lang.t("Choose icon"), popX() + 14, popY() + 10, Theme.TEXT);
         searchBox.render(graphics, mouseX, mouseY, 0f);
 
         IconEntry hovered = null;
@@ -1236,10 +1236,10 @@ public class WaypointScreen extends Screen {
             }
         }
         if (results.isEmpty()) {
-            graphics.drawString(this.font, Lang.t("No items found."), gridX() + 4, gridY() + 8, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, Lang.t("No items found."), gridX() + 4, gridY() + 8, Theme.MUTED);
         }
         if (hovered != null) {
-            graphics.drawString(this.font, hovered.stack().getHoverName().getString(), popX() + 14,
+            NenkoFont.draw(graphics, this.font, hovered.stack().getHoverName().getString(), popX() + 14,
                     popY() + POP_H - 16, Theme.ACCENT);
         }
     }
@@ -1396,7 +1396,7 @@ public class WaypointScreen extends Screen {
             confirmDelete = false;
             return true;
         }
-        int showW = this.font.width("Show name");
+        int showW = NenkoFont.width(this.font, "Show name");
         if (Ui.inRect(mx, my, rx + rightW() - 34 - 6 - showW, ey + 20, showW + 40, 14)) {
             selected.showName = !selected.showName;
             return true;

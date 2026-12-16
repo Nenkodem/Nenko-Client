@@ -118,7 +118,7 @@ public final class ServerPreview {
         }
 
         // nazwa = wpisane IP
-        g.drawString(font, addr, x + 35, y + 1, 0xFFFFFFFF);
+        NenkoFont.draw(g, font, addr, x + 35, y + 1, 0xFFFFFFFF);
 
         // opis serwera (2 linie) albo stan
         Component line = switch (state) {
@@ -126,9 +126,9 @@ public final class ServerPreview {
             case FAILED -> Component.literal(Lang.t("Can't connect to server")).withStyle(ChatFormatting.DARK_RED);
             default -> motd;
         };
-        List<FormattedCharSequence> lines = font.split(line, w - 32 - 2);
+        List<FormattedCharSequence> lines = NenkoFont.split(font, line, w - 32 - 2);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            g.drawString(font, lines.get(i), x + 35, y + 12 + 9 * i, 0xFF808080);
+            NenkoFont.draw(g, font, lines.get(i), x + 35, y + 12 + 9 * i, 0xFF808080);
         }
 
         // gracze i slupki pingu po prawej
@@ -136,7 +136,7 @@ public final class ServerPreview {
             Component players = Component.literal(Integer.toString(online)).withStyle(ChatFormatting.GRAY)
                     .append(Component.literal("/").withStyle(ChatFormatting.DARK_GRAY))
                     .append(Component.literal(Integer.toString(max)).withStyle(ChatFormatting.GRAY));
-            g.drawString(font, players, x + w - font.width(players) - 15 - 2, y + 1, 0xFF808080);
+            NenkoFont.draw(g, font, players, x + w - NenkoFont.width(font, players) - 15 - 2, y + 1, 0xFF808080);
         }
         String sprite;
         if (state == State.FAILED) {

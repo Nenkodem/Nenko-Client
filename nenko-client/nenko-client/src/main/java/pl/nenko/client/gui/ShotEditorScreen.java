@@ -454,10 +454,10 @@ public class ShotEditorScreen extends Screen {
             }
         }
         if (hoverLabel != null) {
-            int tw = this.font.width(hoverLabel);
+            int tw = NenkoFont.width(this.font, hoverLabel);
             int tx = Math.min(hoverX, this.width - tw - 8);
             g.fill(tx - 3, hoverY - 2, tx + tw + 3, hoverY + 10, 0xF0101014);
-            g.drawString(this.font, hoverLabel, tx, hoverY, Theme.TEXT);
+            NenkoFont.draw(g, this.font, hoverLabel, tx, hoverY, Theme.TEXT);
         }
         // rozmiar pedzla
         for (Btn b : bar) {
@@ -472,7 +472,7 @@ public class ShotEditorScreen extends Screen {
             drawSendPanel(g, mouseX, mouseY);
         }
         if (!status.isEmpty()) {
-            g.drawString(this.font, status, 10, this.height - 11, statusColor);
+            NenkoFont.draw(g, this.font, status, 10, this.height - 11, statusColor);
         }
     }
 
@@ -515,7 +515,7 @@ public class ShotEditorScreen extends Screen {
             }
             drawCheck(g, x + 8, ry + 4, selected.contains(f.uuid()));
             ChatImages.head(g, f.uuid(), f.name(), x + 22, ry + 2, 12);
-            g.drawString(this.font, this.font.plainSubstrByWidth(f.name(), PANEL_W - 52), x + 38, ry + 4,
+            NenkoFont.draw(g, this.font, NenkoFont.plainSubstrByWidth(this.font, f.name(), PANEL_W - 52), x + 38, ry + 4,
                     f.online() ? Theme.TEXT : Theme.MUTED);
         }
         g.disableScissor();

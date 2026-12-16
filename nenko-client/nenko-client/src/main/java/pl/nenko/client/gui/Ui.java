@@ -118,20 +118,30 @@ public final class Ui {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
+    /** Przycisk w stylu Nenko: ciemne wypelnienie, zielona ramka, zaokraglone rogi. */
+    public static void nenkoButton(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean selected) {
+        float t = hover || selected ? 1f : 0f;
+        draw9Tinted(g, PILL, x, y, w, h, lerpColor(0xE0101418, 0xF01B3326, t));
+        draw9Tinted(g, PILL_O, x, y, w, h, lerpColor(0xFF1F8F52, 0xFF39E58A, t));
+        Minecraft mc = Minecraft.getInstance();
+        float scale = Math.min(1.1f, (w - 16f) / Math.max(1, NenkoFont.width(mc.font, label)));
+        centeredText(g, label, x + w / 2, y + Math.round((h - 9 * scale) / 2f) + 1, scale, 0xFFFFFFFF);
+    }
+
     /** Rysuje tekst od lewej strony x, w podanej skali. */
     public static void text(GuiGraphics graphics, String text, int x, int y, float scale, int color) {
         Minecraft mc = Minecraft.getInstance();
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);
         graphics.pose().scale(scale, scale);
-        graphics.drawString(mc.font, text, 0, 0, color);
+        NenkoFont.draw(graphics, mc.font, text, 0, 0, color);
         graphics.pose().popMatrix();
     }
 
     /** Rysuje tekst wysrodkowany w poziomie na cx, w podanej skali. */
     public static void centeredText(GuiGraphics graphics, String text, int cx, int y, float scale, int color) {
         Minecraft mc = Minecraft.getInstance();
-        float width = mc.font.width(text) * scale;
+        float width = NenkoFont.width(mc.font, text) * scale;
         text(graphics, text, Math.round(cx - width / 2f), y, scale, color);
     }
 
@@ -155,7 +165,7 @@ public final class Ui {
         draw9(graphics, hovered ? BTN_HOVER : BTN, x, y, w, h);
         draw9(graphics, hovered ? BTN_O_HOVER : BTN_O, x, y, w, h);
         Minecraft mc = Minecraft.getInstance();
-        graphics.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2, y + (h - 8) / 2, Theme.TEXT);
+        NenkoFont.draw(graphics, mc.font, label, x + (w - NenkoFont.width(mc.font, label)) / 2, y + (h - 8) / 2, Theme.TEXT);
     }
 
     /** Przycisk niszczacy (usuwanie): po najechaniu podswietla sie na czerwono. */
@@ -167,7 +177,7 @@ public final class Ui {
         draw9Tinted(graphics, HUD_TINT, x, y, w, h, 0xFFC83232);
         draw9Tinted(graphics, BTN_O_HOVER, x, y, w, h, 0xFFFF6A6A);
         Minecraft mc = Minecraft.getInstance();
-        graphics.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+        NenkoFont.draw(graphics, mc.font, label, x + (w - NenkoFont.width(mc.font, label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
     }
 
     /** Przelacznik (pigulka z okraglym suwakiem); w = 40 i h = 14 to rozmiar, dla ktorego jest narysowany. */
@@ -180,11 +190,11 @@ public final class Ui {
 
     /** Skraca tekst do podanej szerokosci i dopisuje "..." gdy sie nie miesci. */
     public static String ellipsize(net.minecraft.client.gui.Font font, String text, int maxW) {
-        if (font.width(text) <= maxW) {
+        if (NenkoFont.width(font, text) <= maxW) {
             return text;
         }
         String shown = text;
-        while (shown.length() > 1 && font.width(shown + "...") > maxW) {
+        while (shown.length() > 1 && NenkoFont.width(font, shown + "...") > maxW) {
             shown = shown.substring(0, shown.length() - 1);
         }
         return shown + "...";

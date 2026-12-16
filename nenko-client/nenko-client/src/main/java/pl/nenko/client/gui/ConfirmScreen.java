@@ -52,7 +52,7 @@ public class ConfirmScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, x(), y(), W, H);
         Ui.draw9(graphics, Ui.PANEL_O, x(), y(), W, H);
         Ui.text(graphics, title, x() + 16, y() + 14, 1.3f, Theme.TEXT);
-        graphics.drawString(this.font, message, x() + 16, y() + 36, Theme.MUTED);
+        NenkoFont.draw(graphics, this.font, message, x() + 16, y() + 36, Theme.MUTED);
         int bw = (W - 32 - 8) / 2;
         int by = y() + H - 32;
         Ui.dangerButton(graphics, x() + 16, by, bw, 20, confirmLabel, Ui.inRect(mouseX, mouseY, x() + 16, by, bw, 20));

@@ -477,7 +477,7 @@ public class FriendsScreen extends Screen {
         Ui.draw9(graphics, Ui.TILE_O_ON, x, y, w, 26);
         ChatImages.head(graphics, pl.nenko.client.CallManager.peerUuid(), pl.nenko.client.CallManager.peerName(), x + 5, y + 3, 20);
         String text = pl.nenko.client.CallManager.peerName() + " " + (pl.nenko.client.CallManager.isVideo() ? Lang.t("is FaceTiming you") : Lang.t("is calling you"));
-        graphics.drawString(this.font, Ui.ellipsize(this.font, text, w - 36 - 56), x + 30, y + 9, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, Ui.ellipsize(this.font, text, w - 36 - 56), x + 30, y + 9, Theme.TEXT);
         int ax = x + w - 54;
         PixelIcons.button(graphics, ax, y + 4, 24, 18, "accept", Ui.inRect(mouseX, mouseY, ax, y + 4, 24, 18), true);
         PixelIcons.button(graphics, ax + 28, y + 4, 24, 18, "hangup", Ui.inRect(mouseX, mouseY, ax + 28, y + 4, 24, 18), true);
@@ -544,19 +544,19 @@ public class FriendsScreen extends Screen {
             graphics.fill(leftX() + 22, y + 22, leftX() + 26, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
             int textX = leftX() + 32;
             int maxW = LEFT_W - 32 - 8 - (f.unread() > 0 ? 26 : 0);
-            graphics.drawString(this.font, fit(f.name(), maxW), textX, y + 5, f.online() ? Theme.TEXT : Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, fit(f.name(), maxW), textX, y + 5, f.online() ? Theme.TEXT : Theme.MUTED);
             String last = f.lastImage() ? Lang.tr("friends.photo", "Photo") : f.last();
             if (!last.isEmpty()) {
                 if (f.lastMine()) {
                     last = Lang.tr("friends.you", "You") + ": " + last;
                 }
-                graphics.drawString(this.font, fit(last, LEFT_W - 32 - 8), textX, y + 17, Theme.MUTED);
+                NenkoFont.draw(graphics, this.font, fit(last, LEFT_W - 32 - 8), textX, y + 17, Theme.MUTED);
             }
             if (f.unread() > 0) {
                 String n = f.unread() > 99 ? "99+" : String.valueOf(f.unread());
-                int bw = this.font.width(n) + 8;
+                int bw = NenkoFont.width(this.font, n) + 8;
                 graphics.fill(leftX() + LEFT_W - bw - 6, y + 5, leftX() + LEFT_W - 6, y + 17, Theme.ACCENT);
-                graphics.drawString(this.font, n, leftX() + LEFT_W - bw - 2, y + 7, 0xFF08140D);
+                NenkoFont.draw(graphics, this.font, n, leftX() + LEFT_W - bw - 2, y + 7, 0xFF08140D);
             }
         }
         graphics.disableScissor();
@@ -576,7 +576,7 @@ public class FriendsScreen extends Screen {
         Ui.button(graphics, imgBtnX(), contentBottom() - 20, 22, 18, "+",
                 Ui.inRect(mouseX, mouseY, imgBtnX(), contentBottom() - 20, 22, 18));
         if (!info.isEmpty()) {
-            graphics.drawString(this.font, info, rightX(), contentBottom() - 34 + 0, infoColor);
+            NenkoFont.draw(graphics, this.font, info, rightX(), contentBottom() - 34 + 0, infoColor);
         }
     }
 
@@ -586,7 +586,7 @@ public class FriendsScreen extends Screen {
         ChatImages.head(graphics, f.uuid(), f.name(), x, y, 28);
         Ui.text(graphics, f.name(), x + 36, y + 1, 1.5f, Theme.TEXT);
         graphics.fill(x + 36, y + 20, x + 42, y + 26, f.online() ? Theme.ACCENT : Theme.OFF);
-        graphics.drawString(this.font, f.online() ? Lang.tr("friends.online", "Online") : Lang.tr("friends.offline", "Offline"),
+        NenkoFont.draw(graphics, this.font, f.online() ? Lang.tr("friends.online", "Online") : Lang.tr("friends.offline", "Offline"),
                 x + 46, y + 19, f.online() ? Theme.ACCENT : Theme.MUTED);
         boolean canCall = f.online() && pl.nenko.client.CallManager.canCall();
         PixelIcons.button(graphics, vcX(), y + 2, 24, 18, "phone", Ui.inRect(mouseX, mouseY, vcX(), y + 2, 24, 18), canCall);
@@ -596,10 +596,10 @@ public class FriendsScreen extends Screen {
                 : Ui.inRect(mouseX, mouseY, ftX(), y + 2, 24, 18) ? Lang.t("FaceTime")
                 : Ui.inRect(mouseX, mouseY, removeX(), y + 2, 24, 18) ? Lang.t("Remove friend") : null;
         if (tip != null) {
-            int tw = this.font.width(tip) + 8;
+            int tw = NenkoFont.width(this.font, tip) + 8;
             int tx = Math.min(mouseX + 8, this.width - tw - 2);
             graphics.fill(tx, mouseY + 12, tx + tw, mouseY + 24, 0xEE0B0F0D);
-            graphics.drawString(this.font, tip, tx + 4, mouseY + 14, Theme.TEXT);
+            NenkoFont.draw(graphics, this.font, tip, tx + 4, mouseY + 14, Theme.TEXT);
         }
     }
 
@@ -616,7 +616,7 @@ public class FriendsScreen extends Screen {
             ChatImages.Tex t = ChatImages.remote(m.image());
             return (t == null ? imgW() * 9 / 16 : Math.max(20, imgW() * t.h() / t.w())) + 8;
         }
-        return this.font.split(Component.literal(m.text()), bubbleMaxW()).size() * 10 + 10;
+        return NenkoFont.split(this.font, Component.literal(m.text()), bubbleMaxW()).size() * 10 + 10;
     }
 
     private int totalHeight() {
@@ -654,10 +654,10 @@ public class FriendsScreen extends Screen {
                 y += h + 4;
                 continue;
             }
-            List<FormattedCharSequence> lines = this.font.split(Component.literal(m.text()), bubbleMaxW());
+            List<FormattedCharSequence> lines = NenkoFont.split(this.font, Component.literal(m.text()), bubbleMaxW());
             int w = 0;
             for (FormattedCharSequence l : lines) {
-                w = Math.max(w, this.font.width(l));
+                w = Math.max(w, NenkoFont.width(this.font, l));
             }
             w += 10;
             int h = lines.size() * 10 + 10;
@@ -666,7 +666,7 @@ public class FriendsScreen extends Screen {
                 graphics.fill(x, y, x + w, y + h, m.mine() ? 0xCC1F6B3F : 0xCC2C322F);
                 int ty = y + 5;
                 for (FormattedCharSequence l : lines) {
-                    graphics.drawString(this.font, l, x + 5, ty, Theme.TEXT);
+                    NenkoFont.draw(graphics, this.font, l, x + 5, ty, Theme.TEXT);
                     ty += 10;
                 }
             }
@@ -685,7 +685,7 @@ public class FriendsScreen extends Screen {
         Ui.button(graphics, bx, top, 60, BOX_H, Lang.tr("friends.add", "Add"),
                 Ui.inRect(mouseX, mouseY, bx, top, 60, BOX_H));
         if (!info.isEmpty()) {
-            graphics.drawString(this.font, fit(info, LEFT_W), x, top + BOX_H + 8, infoColor);
+            NenkoFont.draw(graphics, this.font, fit(info, LEFT_W), x, top + BOX_H + 8, infoColor);
         }
 
         // zaproszenia po prawej
@@ -712,14 +712,14 @@ public class FriendsScreen extends Screen {
 
     private void drawAddRow(GuiGraphics graphics, Row r, int x, int y, int w, int mouseX, int mouseY, int top, int bottom) {
         if (r.kind() == Kind.HEADER) {
-            graphics.drawString(this.font, r.title(), x + 2, y + 4, Theme.MUTED);
+            NenkoFont.draw(graphics, this.font, r.title(), x + 2, y + 4, Theme.MUTED);
             return;
         }
         boolean hov = Ui.inRect(mouseX, mouseY, x, y, w, ROW_H) && mouseY >= top && mouseY < bottom;
         Ui.draw9(graphics, hov ? Ui.TILE_HOVER : Ui.TILE, x, y, w, ROW_H);
         ChatImages.head(graphics, r.friend().uuid(), r.title(), x + 5, y + 3, 20);
         int maxW = w - 36 - (r.kind() == Kind.INCOMING ? SMALL * 2 + 14 : SMALL + 10);
-        graphics.drawString(this.font, fit(r.title(), maxW), x + 32, y + 9, Theme.TEXT);
+        NenkoFont.draw(graphics, this.font, fit(r.title(), maxW), x + 32, y + 9, Theme.TEXT);
         if (r.kind() == Kind.INCOMING) {
             Ui.button(graphics, x + w - SMALL * 2 - 8, y + 4, SMALL, SMALL, "+",
                     Ui.inRect(mouseX, mouseY, x + w - SMALL * 2 - 8, y + 4, SMALL, SMALL));
