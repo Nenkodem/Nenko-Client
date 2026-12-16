@@ -99,6 +99,19 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     protected void init() {
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        try {
+            initScaled();
+        } finally {
+            this.width = rw;
+            this.height = rh;
+        }
+    }
+
+    private void initScaled() {
         int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
         search = new EditBox(this.font, searchRight() - w, panelY() + 11, w, 18,
                 Component.literal("Search"));
@@ -230,6 +243,23 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        float s = FixedScale.s();
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(s, s);
+        try {
+            renderScaled(graphics, (int) (mouseX / s), (int) (mouseY / s), delta);
+        } finally {
+            graphics.pose().popMatrix();
+            this.width = rw;
+            this.height = rh;
+        }
+    }
+
+    private void renderScaled(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // lekkie przyciemnienie gry w tle - nadal widac, co sie dzieje
         graphics.fill(0, 0, this.width, this.height, 0x44000000);
 
@@ -366,9 +396,22 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        try {
+            return clickScaled(event, doubleClick);
+        } finally {
+            this.width = rw;
+            this.height = rh;
+        }
+    }
+
+    private boolean clickScaled(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
-            double mx = event.x();
-            double my = event.y();
+            double mx = event.x() / FixedScale.s();
+            double my = event.y() / FixedScale.s();
             int by = barY();
             // zakladki
             for (int i = 0; i < TAB_COUNT; i++) {
@@ -432,6 +475,14 @@ public class ClickGuiScreen extends Screen {
                     } else {
                         Minecraft.getInstance().setScreen(new ModuleSettingsScreen(module, this));
                     }
+                    return true;
+                }
+            }
+            if (search != null) {
+                boolean inSearch = Ui.inRect(mx, my, search.getX(), search.getY(), search.getWidth(), search.getHeight());
+                search.setFocused(inSearch);
+                if (inSearch) {
+                    this.setFocused(search);
                     return true;
                 }
             }

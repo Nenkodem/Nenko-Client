@@ -33,8 +33,13 @@ public abstract class NenkoMenuBase extends Screen {
         }
     }
 
-    private static final int ICON_W = 22;
-    private static final int LOGO_W = 190;
+    /** Wymiary w jednostkach wirtualnych (stala wielkosc niezaleznie od GUI Scale). */
+    protected static final int BTN_H = 32;
+    protected static final int STEP = 38;
+    protected static final int BTN_W = 230;
+    protected static final int HALF_W = 113;
+    private static final int ICON_W = 30;
+    private static final int LOGO_W = 240;
     private static final net.minecraft.resources.Identifier LOGO = net.minecraft.resources.Identifier.fromNamespaceAndPath(
             pl.nenko.client.NenkoClient.MOD_ID, "textures/gui/logo.png");
 
@@ -52,16 +57,26 @@ public abstract class NenkoMenuBase extends Screen {
     /** Przelacza na zwykle menu Minecrafta. */
     protected abstract void switchToVanilla();
 
-    protected abstract int headingY();
+    /** Wysokosc bloku przyciskow (do wysrodkowania calosci na ekranie). */
+    protected abstract int blockH();
+
+    /** Y pierwszego przycisku: logo + przyciski sa wysrodkowane w pionie. */
+    protected int baseY() {
+        return top() + logoH() + 22;
+    }
+
+    private int top() {
+        return Math.max(40, (this.height - (logoH() + 22 + blockH())) / 2);
+    }
 
     /** Zgodnosc z dotychczasowymi wywolaniami: ikona jest ignorowana (przyciski sa bez ikon). */
     protected static Item button(int x, int y, int w, String label, String icon, Runnable action) {
-        return new Item(x, y, w, 22, label, action, null, true);
+        return new Item(x, y, w, BTN_H, label, action, null, true);
     }
 
     /** Maly kwadratowy przycisk z gladka ikona uicon_* (label to podpowiedz po najechaniu). */
     protected static Item iconButton(int x, int y, String icon, String tip, Runnable action, boolean active) {
-        return new Item(x, y, 22, 22, tip, action, icon, active);
+        return new Item(x, y, BTN_H, BTN_H, tip, action, icon, active);
     }
 
     private int logoH() {
@@ -73,7 +88,7 @@ public abstract class NenkoMenuBase extends Screen {
     }
 
     private int logoY() {
-        return headingY() - 14;
+        return top();
     }
 
     private List<IconBtn> icons() {
@@ -91,7 +106,7 @@ public abstract class NenkoMenuBase extends Screen {
         }
         defs.add(new String[] {"minecraft", Lang.t("Minecraft menu")});
         List<IconBtn> out = new ArrayList<>();
-        int x = this.width - 6 - defs.size() * (ICON_W + 4) + 4;
+        int x = this.width - 8 - defs.size() * (ICON_W + 5) + 5;
         for (String[] d : defs) {
             Runnable action = switch (d[0]) {
                 case "settings" -> () -> mc.setScreen(new ClientSettingsScreen(self));
@@ -101,8 +116,8 @@ public abstract class NenkoMenuBase extends Screen {
                 case "replay" -> () -> mc.setScreen(new ReplaysScreen(self));
                 default -> this::switchToVanilla;
             };
-            out.add(new IconBtn(x, 6, d[0], d[1], action));
-            x += ICON_W + 4;
+            out.add(new IconBtn(x, 8, d[0], d[1], action));
+            x += ICON_W + 5;
         }
         return out;
     }
@@ -122,29 +137,36 @@ public abstract class NenkoMenuBase extends Screen {
         return (al << 24) | (r << 16) | (gr << 8) | bl;
     }
 
-    /** Prostokat z zaokraglonymi rogami (promien r) narysowany poziomymi pasami. */
-    private static void roundRect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
-        for (int dy = 0; dy < h; dy++) {
-            int k = dy < r ? dy : dy >= h - r ? h - 1 - dy : r;
-            int inset = k >= r ? 0 : r - (int) Math.round(Math.sqrt((double) r * r - (double) (r - k) * (r - k)));
-            g.fill(x + inset, y + dy, x + w - inset, y + dy + 1, color);
-        }
+    /** Okragly przycisk (pill): wypelnienie + ramka z gotowych obrazkow, tylko 2 rysowania na przycisk. */
+    private static void pill(GuiGraphics g, int x, int y, int w, int h, float t) {
+        Ui.draw9Tinted(g, Ui.PILL, x, y, w, h, lerp(0xEE12402A, 0xF01F6A41, t));
+        Ui.draw9Tinted(g, Ui.PILL_O, x, y, w, h, lerp(0xFF1F8F52, 0xFF39E58A, t));
     }
 
     private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
-        roundRect(g, x, y, w, h, 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
-        roundRect(g, x + 1, y + 1, w - 2, h - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
-        int bar = Math.round(4 * t);
-        if (bar > 0) {
-            g.fill(x + 4, y + 5, x + 4 + bar, y + h - 5, Theme.ACCENT);
-        }
-        int tw = this.font.width(label);
-        g.drawString(this.font, label, x + (w - tw) / 2 + Math.round(2 * t), y + (h - 8) / 2 + 1,
-                lerp(0xFFD6DCD9, 0xFFFFFFFF, t));
+        pill(g, x, y, w, h, t);
+        Ui.centeredText(g, label, x + w / 2, y + (h - 12) / 2 + 1, 1.5f, lerp(0xFFDDE5E0, 0xFFFFFFFF, t));
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        float s = FixedScale.s();
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        g.pose().pushMatrix();
+        g.pose().scale(s, s);
+        try {
+            renderScaled(g, (int) (mouseX / s), (int) (mouseY / s), delta);
+        } finally {
+            g.pose().popMatrix();
+            this.width = rw;
+            this.height = rh;
+        }
+    }
+
+    private void renderScaled(GuiGraphics g, int mouseX, int mouseY, float delta) {
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
@@ -158,38 +180,31 @@ public abstract class NenkoMenuBase extends Screen {
                 fancy(g, it.x(), it.y(), it.w(), it.h(), it.label(), t);
                 continue;
             }
-            roundRect(g, it.x(), it.y(), it.w(), it.h(), 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
-            roundRect(g, it.x() + 1, it.y() + 1, it.w() - 2, it.h() - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
-            Icons.drawUi(g, it.icon(), it.x() + 4, it.y() + 4, 14, it.active() ? Theme.TEXT : 0xFF6B7570);
+            pill(g, it.x(), it.y(), it.w(), it.h(), t);
+            Icons.drawUi(g, it.icon(), it.x() + (it.w() - 18) / 2, it.y() + (it.h() - 18) / 2, 18,
+                    it.active() ? Theme.TEXT : 0xFF6B7570);
             if (it.hit(mouseX, mouseY)) {
                 hovered = it;
             }
         }
-        if (hovered != null) {
-            int tw = this.font.width(hovered.label());
-            int tx = Math.max(4, Math.min(hovered.x(), this.width - tw - 8));
-            int ty = hovered.y() + hovered.h() + 4;
-            roundRect(g, tx - 3, ty - 3, tw + 6, 14, 3, 0xF0101418);
-            g.drawString(this.font, hovered.label(), tx, ty, Theme.TEXT);
-        }
-        String tip = null;
-        IconBtn tipBtn = null;
+        String tip = hovered != null ? hovered.label() : null;
+        int tipX = hovered != null ? hovered.x() : 0;
+        int tipY = hovered != null ? hovered.y() + hovered.h() : 0;
         for (IconBtn b : icons()) {
             float t = step("i:" + b.icon(), b.hit(mouseX, mouseY));
-            roundRect(g, b.x(), b.y(), ICON_W, ICON_W, 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
-            roundRect(g, b.x() + 1, b.y() + 1, ICON_W - 2, ICON_W - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
-            Icons.draw(g, b.icon(), b.x() + 4, b.y() + 4, 14, Theme.TEXT);
+            pill(g, b.x(), b.y(), ICON_W, ICON_W, t);
+            Icons.draw(g, b.icon(), b.x() + (ICON_W - 18) / 2, b.y() + (ICON_W - 18) / 2, 18, Theme.TEXT);
             if (t > 0.5f) {
                 tip = b.label();
-                tipBtn = b;
+                tipX = b.x() + ICON_W - this.font.width(b.label());
+                tipY = b.y() + ICON_W;
             }
         }
         if (tip != null) {
             int tw = this.font.width(tip);
-            int tx = Math.min(tipBtn.x() + ICON_W - tw - 6, this.width - tw - 8);
-            tx = Math.max(4, tx);
-            int ty = tipBtn.y() + ICON_W + 4;
-            roundRect(g, tx - 3, ty - 3, tw + 6, 14, 3, 0xF0101418);
+            int tx = Math.max(4, Math.min(tipX, this.width - tw - 10));
+            int ty = tipY + 6;
+            Ui.draw9Tinted(g, Ui.PILL, tx - 6, ty - 4, tw + 12, 16, 0xF0101418);
             g.drawString(this.font, tip, tx, ty, Theme.TEXT);
         }
     }
@@ -197,25 +212,34 @@ public abstract class NenkoMenuBase extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
-            double mx = event.x();
-            double my = event.y();
-            for (IconBtn b : icons()) {
-                if (b.hit(mx, my)) {
-                    b.action().run();
-                    return true;
-                }
-            }
-            if (mx >= logoX() && mx < logoX() + LOGO_W && my >= logoY() && my < logoY() + logoH()) {
-                Minecraft.getInstance().setScreen(new ClickGuiScreen(this));
-                return true;
-            }
-            for (Item it : items()) {
-                if (it.hit(mx, my)) {
-                    if (it.active()) {
-                        it.action().run();
+            int rw = this.width;
+            int rh = this.height;
+            this.width = FixedScale.vw();
+            this.height = FixedScale.vh();
+            try {
+                double mx = event.x() / FixedScale.s();
+                double my = event.y() / FixedScale.s();
+                for (IconBtn b : icons()) {
+                    if (b.hit(mx, my)) {
+                        b.action().run();
+                        return true;
                     }
+                }
+                if (mx >= logoX() && mx < logoX() + LOGO_W && my >= logoY() && my < logoY() + logoH()) {
+                    Minecraft.getInstance().setScreen(new ClickGuiScreen(this));
                     return true;
                 }
+                for (Item it : items()) {
+                    if (it.hit(mx, my)) {
+                        if (it.active()) {
+                            it.action().run();
+                        }
+                        return true;
+                    }
+                }
+            } finally {
+                this.width = rw;
+                this.height = rh;
             }
         }
         return super.mouseClicked(event, doubleClick);

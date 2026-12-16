@@ -35,13 +35,9 @@ public class NenkoMainMenu extends NenkoMenuBase {
         return false;
     }
 
-    private int baseY() {
-        return Math.max(54, this.height / 4 - 4);
-    }
-
     @Override
-    protected int headingY() {
-        return baseY() - 46;
+    protected int blockH() {
+        return (modMenu(this) != null ? 3 : 2) * STEP + 14 + BTN_H;
     }
 
     @Override
@@ -58,21 +54,21 @@ public class NenkoMainMenu extends NenkoMenuBase {
         int cx = this.width / 2;
         int y = baseY();
         List<Item> items = new ArrayList<>();
-        items.add(button(cx - 100, y, 200, Component.translatable("menu.singleplayer").getString(), null,
+        items.add(button(cx - BTN_W / 2, y, BTN_W, Component.translatable("menu.singleplayer").getString(), null,
                 () -> mc.setScreen(new SelectWorldScreen(self))));
-        y += 24;
-        items.add(button(cx - 100, y, 200, Component.translatable("menu.multiplayer").getString(), null,
+        y += STEP;
+        items.add(button(cx - BTN_W / 2, y, BTN_W, Component.translatable("menu.multiplayer").getString(), null,
                 () -> mc.setScreen(mc.options.skipMultiplayerWarning
                         ? new JoinMultiplayerScreen(self) : new SafetyScreen(self))));
-        y += 24;
+        y += STEP;
         if (modMenu(self) != null) {
-            items.add(button(cx - 100, y, 200, Lang.t("Mods"), null, () -> mc.setScreen(modMenu(self))));
-            y += 24;
+            items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Mods"), null, () -> mc.setScreen(modMenu(self))));
+            y += STEP;
         }
         y += 14;
-        items.add(button(cx - 100, y, 98, Component.translatable("menu.options").getString(), null,
+        items.add(button(cx - BTN_W / 2, y, HALF_W, Component.translatable("menu.options").getString(), null,
                 () -> mc.setScreen(new OptionsScreen(self, mc.options))));
-        items.add(button(cx + 2, y, 98, Component.translatable("menu.quit").getString(), null, mc::stop));
+        items.add(button(cx + 2, y, HALF_W, Component.translatable("menu.quit").getString(), null, mc::stop));
         return items;
     }
 

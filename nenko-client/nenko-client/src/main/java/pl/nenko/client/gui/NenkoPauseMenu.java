@@ -35,13 +35,9 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         return true;
     }
 
-    private int baseY() {
-        return Math.max(54, this.height / 4 - 4);
-    }
-
     @Override
-    protected int headingY() {
-        return baseY() - 46;
+    protected int blockH() {
+        return 3 * STEP + 14 + BTN_H;
     }
 
     @Override
@@ -86,30 +82,30 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         int y = baseY();
         List<Item> items = new ArrayList<>();
         Runnable back = vanillaAction("menu.returnToGame");
-        items.add(button(cx - 100, y, 200, label("menu.returnToGame"), null,
+        items.add(button(cx - BTN_W / 2, y, BTN_W, label("menu.returnToGame"), null,
                 back != null ? back : () -> mc.setScreen(null)));
         addReplayControls(items, y);
-        y += 24;
+        y += STEP;
         Runnable adv = vanillaAction("gui.advancements");
         Runnable stats = vanillaAction("gui.stats");
         if (adv != null && stats != null) {
-            items.add(button(cx - 100, y, 98, label("gui.advancements"), null, adv));
-            items.add(button(cx + 2, y, 98, label("gui.stats"), null, stats));
-            y += 24;
+            items.add(button(cx - BTN_W / 2, y, HALF_W, label("gui.advancements"), null, adv));
+            items.add(button(cx + 2, y, HALF_W, label("gui.stats"), null, stats));
+            y += STEP;
         }
         y += 14;
         Runnable options = vanillaAction("menu.options");
         Runnable lan = vanillaAction("menu.shareToLan");
         if (options != null) {
-            items.add(button(cx - 100, y, lan != null ? 98 : 200, label("menu.options"), null, options));
+            items.add(button(cx - BTN_W / 2, y, lan != null ? HALF_W : BTN_W, label("menu.options"), null, options));
             if (lan != null) {
-                items.add(button(cx + 2, y, 98, label("menu.shareToLan"), null, lan));
+                items.add(button(cx + 2, y, HALF_W, label("menu.shareToLan"), null, lan));
             }
-            y += 24;
+            y += STEP;
         }
         Runnable quit = vanillaAction("menu.returnToMenu", "menu.disconnect");
         if (quit != null) {
-            items.add(button(cx - 100, y, 200, label(mc.hasSingleplayerServer() ? "menu.returnToMenu"
+            items.add(button(cx - BTN_W / 2, y, BTN_W, label(mc.hasSingleplayerServer() ? "menu.returnToMenu"
                     : "menu.disconnect"), null, quit));
         }
         return items;
@@ -120,7 +116,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         if (this.minecraft == null || this.minecraft.level == null || ReplayPlayer.isPlaying() || !ReplayModule.active()) {
             return;
         }
-        int x = this.width / 2 + 104;
+        int x = this.width / 2 + BTN_W / 2 + 6;
         if (!ReplayRecorder.isAvailable()) {
             items.add(iconButton(x, y, "play", Lang.t("Replay starts on your next server join"), () -> {
             }, false));
@@ -131,8 +127,8 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             Screen self = this;
             items.add(iconButton(x, y, paused ? "play" : "pause",
                     paused ? Lang.t("Resume recording") : Lang.t("Pause recording"), ReplayRecorder::togglePause, true));
-            items.add(iconButton(x + 24, y, "stop", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true));
-            items.add(iconButton(x + 48, y, "trash", Lang.t("Delete recording"), () ->
+            items.add(iconButton(x + BTN_H + 4, y, "stop", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true));
+            items.add(iconButton(x + 2 * (BTN_H + 4), y, "trash", Lang.t("Delete recording"), () ->
                     Minecraft.getInstance().setScreen(new ConfirmScreen(self, "Delete recording?",
                             "The current recording will be permanently deleted.", "Delete",
                             ReplayRecorder::deleteRecording)), true));
