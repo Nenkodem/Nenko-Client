@@ -33,8 +33,22 @@ public final class CapeManager {
         return OWNERS.contains(id.toString().replace("-", ""));
     }
 
+    public static boolean ownsSelf() {
+        return net.minecraft.client.Minecraft.getInstance().getUser() != null
+                && owns(net.minecraft.client.Minecraft.getInstance().getUser().getProfileId());
+    }
+
+    /** Czy peleryna jest zalozona: u siebie wg ustawienia, u innych wg backendu. */
+    public static boolean worn(UUID id) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.getUser() != null && id.equals(mc.getUser().getProfileId())) {
+            return ClientSettings.capeOn;
+        }
+        return NenkoNet.capeWorn(id);
+    }
+
     public static PlayerSkin apply(UUID id, PlayerSkin base) {
-        if (base == null || failed || !owns(id)) {
+        if (base == null || failed || !owns(id) || !worn(id)) {
             return base;
         }
         PlayerSkin[] cached = CACHE.get(id);

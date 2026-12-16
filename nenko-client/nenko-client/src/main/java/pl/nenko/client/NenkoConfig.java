@@ -59,6 +59,7 @@ public final class NenkoConfig {
         ClientSettings.serverPreview = Boolean.parseBoolean(props.getProperty("client.srvprev", "true"));
         ClientSettings.nenkoMenu = Boolean.parseBoolean(props.getProperty("client.nmenu", "true"));
         ClientSettings.nenkoPause = Boolean.parseBoolean(props.getProperty("client.npause", "true"));
+        ClientSettings.capeOn = Boolean.parseBoolean(props.getProperty("client.cape", "false"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
@@ -168,6 +169,7 @@ public final class NenkoConfig {
         props.setProperty("client.srvprev", String.valueOf(ClientSettings.serverPreview));
         props.setProperty("client.nmenu", String.valueOf(ClientSettings.nenkoMenu));
         props.setProperty("client.npause", String.valueOf(ClientSettings.nenkoPause));
+        props.setProperty("client.cape", String.valueOf(ClientSettings.capeOn));
         for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
             props.setProperty("bind." + e.getKey(), e.getValue().saveString());
         }

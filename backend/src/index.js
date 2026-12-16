@@ -1,6 +1,8 @@
 // Nenko Client API: logowanie kontem Minecraft (potwierdzane przez Mojang) + obecnosc graczy online.
 // Tabele: challenges, sessions, users (patrz schema.sql).
 
+// konta z peleryna Nenko (UUID bez myslnikow)
+const CAPE_OWNERS = new Set(['5629489e3a0843069dfd71d272f360d2', '59ffd0310973449c972a703529f19d46']);
 const ONLINE_WINDOW_MS = 150 * 1000; // gracz jest "online", jesli odezwal sie w ostatnich 150 s
 const SESSION_MS = 24 * 3600 * 1000;
 const CHALLENGE_MS = 120 * 1000;
@@ -320,12 +322,27 @@ export default {
       const list = Array.isArray(body.uuids) ? body.uuids : [];
       const uuids = list.slice(0, 100).map((u) => String(u).replace(/-/g, '').toLowerCase())
         .filter((u) => /^[0-9a-f]{32}$/.test(u));
-      if (uuids.length === 0) return json({ online: [] });
+      if (uuids.length === 0) return json({ online: [], capes: [] });
       const marks = uuids.map(() => '?').join(',');
       const rows = await env.DB.prepare(
         'SELECT uuid FROM users WHERE last_seen > ? AND uuid IN (' + marks + ')')
         .bind(now - ONLINE_WINDOW_MS, ...uuids).all();
-      return json({ online: rows.results.map((r) => r.uuid) });
+      let capes = [];
+      try {
+        const c = await env.DB.prepare(
+          'SELECT uuid FROM cosmetics WHERE cape = 1 AND uuid IN (' + marks + ')').bind(...uuids).all();
+        capes = c.results.map((r) => r.uuid);
+      } catch (e) { /* tabela cosmetics jeszcze nie istnieje */ }
+      return json({ online: rows.results.map((r) => r.uuid), capes });
+    }
+
+    // 4b) kosmetyki: zalozona peleryna (tylko dla wlascicieli)
+    if (path === '/cosmetics/set') {
+      if (!CAPE_OWNERS.has(me.uuid)) return json({ error: 'forbidden' }, 403);
+      await env.DB.prepare(
+        'INSERT INTO cosmetics (uuid, cape) VALUES (?, ?) ON CONFLICT(uuid) DO UPDATE SET cape = excluded.cape')
+        .bind(me.uuid, body.cape ? 1 : 0).run();
+      return json({ ok: true });
     }
 
     // ---------- znajomi ----------

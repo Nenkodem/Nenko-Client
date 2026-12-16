@@ -208,8 +208,16 @@ public class ClickGuiScreen extends Screen {
         return pl.nenko.client.module.impl.ReplayModule.active();
     }
 
+    private boolean cosmeticsShown() {
+        return pl.nenko.client.CapeManager.ownsSelf();
+    }
+
+    private int cosmeticsX() {
+        return galleryX() - 6 - 24;
+    }
+
     private int searchRight() {
-        return (galleryShown() ? galleryX() : replayShown() ? replayX() : friendsX()) - 8;
+        return (cosmeticsShown() ? cosmeticsX() : galleryShown() ? galleryX() : replayShown() ? replayX() : friendsX()) - 8;
     }
 
     private int tabX(int index) {
@@ -293,6 +301,9 @@ public class ClickGuiScreen extends Screen {
             Ui.draw9(graphics, rh ? Ui.BTN_O_HOVER : Ui.BTN_O, replayX(), y, REPLAY_W, 20);
             Icons.draw(graphics, "replay", replayX() + (REPLAY_W - 14) / 2, y + 3, 14, Theme.TEXT);
         }
+        if (cosmeticsShown()) {
+            barIcon(graphics, "cosmetics", cosmeticsX(), y, mouseX, mouseY, Lang.t("Cosmetics"));
+        }
         if (galleryShown()) {
             barIcon(graphics, "gallery", galleryX(), y, mouseX, mouseY, Lang.t("Screenshots"));
         }
@@ -372,6 +383,10 @@ public class ClickGuiScreen extends Screen {
             }
             if (Ui.inRect(mx, my, friendsX(), by, FRIENDS_W, 20)) {
                 Minecraft.getInstance().setScreen(new FriendsScreen(this));
+                return true;
+            }
+            if (cosmeticsShown() && Ui.inRect(mx, my, cosmeticsX(), by, 24, 20)) {
+                Minecraft.getInstance().setScreen(new CosmeticsScreen(this));
                 return true;
             }
             if (galleryShown() && Ui.inRect(mx, my, galleryX(), by, GALLERY_W, 20)) {

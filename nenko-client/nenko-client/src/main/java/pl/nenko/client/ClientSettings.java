@@ -42,6 +42,8 @@ public final class ClientSettings {
     public static boolean nenkoMenu = true;
     /** Wlasne menu pauzy Nenko (true) albo zwykle pauza Minecrafta (false). */
     public static boolean nenkoPause = true;
+    /** Czy zalozona jest peleryna Nenko (kosmetyki). */
+    public static boolean capeOn;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

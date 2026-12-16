@@ -16,3 +16,4 @@
 - Nametags merge with server-made nametags instead of showing two at once.
 - Chat message search is a field under the chat that looks like the chat input; its length follows the chat width.
 - Death waypoints show a redrawn symmetric skull and no name label.
+- Online features send far fewer background requests (friends, online players).

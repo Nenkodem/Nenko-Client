@@ -41,7 +41,9 @@ import java.util.function.Consumer;
 public final class NenkoNet {
     private static final String BASE = "https://nenko-api.nenkodem.workers.dev";
     private static final long PRESENCE_EVERY_MS = 60_000;
-    private static final long LOOKUP_EVERY_MS = 8_000;
+    private static final long LOOKUP_EVERY_MS = 60_000;
+    private static final long LOOKUP_MIN_MS = 15_000;
+    private static int lastLookupCount = -1;
     private static final long AUTH_RETRY_MS = 60_000;
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -60,7 +62,8 @@ public final class NenkoNet {
     private record Response(int status, JsonObject json) {
     }
 
-    private static final long FRIENDS_EVERY_MS = 15_000;
+    private static final long FRIENDS_EVERY_MS = 60_000;
+    private static final long FRIENDS_OPEN_MS = 15_000;
     private static volatile FriendsData friendsData = new FriendsData(List.of(), List.of(), List.of());
     private static boolean friendsBaseline;
     private static Set<String> prevOnline = Set.of();
@@ -73,6 +76,9 @@ public final class NenkoNet {
     private static volatile String status = "waiting...";
     private static volatile String token;
     private static volatile Set<String> online = Set.of();
+    /** Gracze z zalozona pelerynka wg backendu (null = backend jeszcze tego nie zwrocil). */
+    private static volatile Set<String> capes;
+    private static boolean capeSynced;
     private static volatile boolean busy;
     private static long lastPresence;
     private static long lastLookup;
@@ -84,6 +90,23 @@ public final class NenkoNet {
     /** Czy ten gracz uzywa Nenko Client (wedlug ostatniego sprawdzenia). */
     public static boolean isNenko(UUID id) {
         return ClientSettings.onlineFeatures && online.contains(id.toString().replace("-", ""));
+    }
+
+    /** Czy ten gracz ma zalozona peleryne (wg backendu; bez odpowiedzi backendu zakladamy, ze tak). */
+    public static boolean capeWorn(UUID id) {
+        Set<String> set = capes;
+        return set == null || set.contains(id.toString().replace("-", ""));
+    }
+
+    /** Zapisuje na backendzie, czy peleryna jest zalozona. */
+    public static void sendCape(boolean on) {
+        if (!isConnected()) {
+            capeSynced = false;
+            return;
+        }
+        JsonObject body = new JsonObject();
+        body.addProperty("cape", on);
+        run(() -> post("/cosmetics/set", body, true));
     }
 
     /** Logo + spacja do dopisania przed nickiem. */
@@ -126,14 +149,21 @@ public final class NenkoNet {
             run(() -> authenticate(mc, profileId, name, keys));
             return;
         }
+        if (!capeSynced && CapeManager.ownsSelf()) {
+            capeSynced = true;
+            sendCape(ClientSettings.capeOn);
+            return;
+        }
         if (now - lastPresence >= PRESENCE_EVERY_MS) {
             lastPresence = now;
             run(() -> post("/presence", new JsonObject(), true));
-        } else if (now - lastFriends >= FRIENDS_EVERY_MS) {
+        } else if (now - lastFriends >= (mc.screen instanceof pl.nenko.client.gui.FriendsScreen ? FRIENDS_OPEN_MS : FRIENDS_EVERY_MS)) {
             lastFriends = now;
             run(NenkoNet::fetchFriends);
-        } else if (now - lastLookup >= LOOKUP_EVERY_MS && mc.getConnection() != null) {
+        } else if (mc.getConnection() != null && (now - lastLookup >= LOOKUP_EVERY_MS
+                || (now - lastLookup >= LOOKUP_MIN_MS && mc.getConnection().getOnlinePlayers().size() != lastLookupCount))) {
             lastLookup = now;
+            lastLookupCount = mc.getConnection().getOnlinePlayers().size();
             LocalPlayer self = mc.player;
             List<String> ids = new ArrayList<>();
             Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
@@ -382,6 +412,13 @@ public final class NenkoNet {
                 set.add(e.getAsString());
             }
             online = set;
+            if (result.has("capes")) {
+                Set<String> c = new HashSet<>();
+                for (JsonElement e : result.getAsJsonArray("capes")) {
+                    c.add(e.getAsString());
+                }
+                capes = c;
+            }
         }
     }
 
