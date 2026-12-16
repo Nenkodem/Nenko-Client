@@ -31,10 +31,9 @@ public class ModuleManager {
     public ModuleManager() {
         // elementy HUD (kazdy osobno); domyslne pozycje, mozna je zmienic w edytorze HUD
         add(new TextWidget("fps", "FPS", false, 6, 6,
-                () -> Minecraft.getInstance().getFps() + " FPS"));
+                () -> Minecraft.getInstance().getFps() + " FPS").withTemplate("000 FPS"));
         add(new CpsWidget(6, 26));
-        add(new TextWidget("ping", "Ping", false, 6, 46,
-                () -> getPing() + " " + pl.nenko.client.Lang.tr("hud.ms")));
+        add(new pl.nenko.client.module.impl.PingWidget(6, 46, ModuleManager::getPing));
         add(new ComboWidget(6, 66));
         add(new ArmorHudWidget());
         add(new EffectTimerWidget(10000, 1));

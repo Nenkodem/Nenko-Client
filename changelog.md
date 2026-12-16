@@ -6,6 +6,10 @@
 - **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
 - **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
 - Container Tooltip: options for real shulker colours and rounded slots.
+- HUD text widgets (FPS, CPS, Ping, Combo): optional border, and the box can keep a fixed width or resize dynamically with the text.
+- Ping can change colour from green to red above a ping you choose.
+- Armor HUD: horizontal or vertical layout, optional durability numbers, and colouring that turns red below a durability you choose.
+- New menu font (Poppins) with a setting to go back to the Minecraft font.
 
 ## Changed
 - Menu bar buttons (Friends, Profiles, Edit HUD) are now icons with a name on hover.

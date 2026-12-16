@@ -28,6 +28,8 @@ public final class Ui {
     public static final Skin PANEL = skin("panel", 100, 48, 12, false);
     /** Przycisk Nenko: prostokat z zaokraglonymi rogami: wypelnienie i sama ramka. */
     public static final Skin PILL = skin("nbtn", 96, 28, 9, false);
+    /** Cienka ramka elementow HUD (te same rogi co HUD_TINT). */
+    public static final Skin HUD_BORDER = skin("nbtn_o", 96, 28, 6, true);
     public static final Skin PILL_O = skin("nbtn_o", 96, 28, 9, true);
     public static final Skin PANEL_O = skin("panel_o", 100, 48, 12, true);
     public static final Skin SIDEBAR = skin("sidebar", 76, 36, 9, false);

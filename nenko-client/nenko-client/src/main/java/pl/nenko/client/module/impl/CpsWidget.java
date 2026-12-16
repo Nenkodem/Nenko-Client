@@ -15,6 +15,7 @@ public class CpsWidget extends TextWidget {
 
     public CpsWidget(int x, int y) {
         super("cps", "CPS", false, x, y, CpsWidget::label);
+        withTemplate("00 | 00 CPS");
     }
 
     private static int cps() {

@@ -19,6 +19,7 @@ public class ComboWidget extends TextWidget {
     public ComboWidget(int x, int y) {
         super("combo", "Combo", false, x, y, ComboWidget::label);
         instance = this;
+        withTemplate("00 " + pl.nenko.client.Lang.tr("hud.combo"));
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             ComboWidget self = instance;
             if (self != null && self.isEnabled() && player == mc.player && level.isClientSide()

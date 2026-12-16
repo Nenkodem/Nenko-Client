@@ -18,12 +18,17 @@ public abstract class HudWidget extends Module {
     private static final int[] TEXT_PRESETS = {0xFFFFFFFF, 0xFFC8C8C8, 0xFF2ECC71, 0xFF55FFFF, 0xFF5599FF,
             0xFFFF77FF, 0xFFFF5555, 0xFFFFC832};
 
+    private static final int[] BORDER_PRESETS = {0xFF2ECC71, 0xFFFFFFFF, 0xFFC8C8C8, 0xFF55FFFF, 0xFF5599FF,
+            0xFFFF77FF, 0xFFFF5555, 0xFFFFC832};
+
     private int x;
     private int y;
     private float scale;
     private BoolSetting backgroundEnabled;
     private ColorSetting backgroundColor;
     private ColorSetting textColor;
+    private BoolSetting borderEnabled;
+    private ColorSetting borderColor;
 
     protected HudWidget(String id, String name, boolean enabledByDefault, int x, int y, float scale) {
         super(id, name, enabledByDefault);
@@ -37,6 +42,35 @@ public abstract class HudWidget extends Module {
         backgroundEnabled = addSetting(new BoolSetting("bg", "Background", true));
         backgroundColor = addSetting(new ColorSetting("bgcolor", "Background color", BG_PRESETS[0], BG_PRESETS));
         textColor = addSetting(new ColorSetting("textcolor", "Text color", TEXT_PRESETS[0], TEXT_PRESETS));
+    }
+
+    /** Dodaje opcje obramowki (dla elementow z tekstem): wl./wyl. i kolor. */
+    protected void addBorderSettings() {
+        borderEnabled = addSetting(new BoolSetting("border", "Border", false));
+        borderColor = addSetting(new ColorSetting("bordercolor", "Border color", BORDER_PRESETS[0], BORDER_PRESETS));
+        borderColor.setVisibleWhen(borderEnabled::get);
+    }
+
+    /** Rysuje tlo i/lub obramowke elementu o rozmiarze w x h. */
+    protected void drawFrame(GuiGraphics graphics, int w, int h) {
+        if (isBackgroundShown()) {
+            pl.nenko.client.gui.Ui.draw9Tinted(graphics, pl.nenko.client.gui.Ui.HUD_TINT, 0, 0, w, h, getBackgroundColor());
+        }
+        if (borderEnabled != null && borderEnabled.get()) {
+            pl.nenko.client.gui.Ui.draw9Tinted(graphics, pl.nenko.client.gui.Ui.HUD_BORDER, 0, 0, w, h, borderColor.get());
+        }
+    }
+
+    /** Plynny kolor od zielonego (t = 0) przez zolty do czerwonego (t = 1). */
+    protected static int gradient(float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int from = t < 0.5f ? 0x55FF55 : 0xFFFF55;
+        int to = t < 0.5f ? 0xFFFF55 : 0xFF5555;
+        float k = t < 0.5f ? t * 2f : (t - 0.5f) * 2f;
+        int r = (int) (((from >> 16) & 255) + ((((to >> 16) & 255) - ((from >> 16) & 255)) * k));
+        int g = (int) (((from >> 8) & 255) + ((((to >> 8) & 255) - ((from >> 8) & 255)) * k));
+        int b = (int) ((from & 255) + (((to & 255) - (from & 255)) * k));
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     /** Czy rysowac tlo (gdy element nie ma ustawien wygladu - tak). */

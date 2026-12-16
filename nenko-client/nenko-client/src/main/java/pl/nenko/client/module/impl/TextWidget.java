@@ -2,7 +2,7 @@ package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
 import pl.nenko.client.Theme;
-import pl.nenko.client.gui.Ui;
+import pl.nenko.client.module.BoolSetting;
 import pl.nenko.client.module.HudWidget;
 
 import java.util.function.Supplier;
@@ -14,6 +14,9 @@ public class TextWidget extends HudWidget {
     private static final int MIN_WIDTH = 40;
 
     private final Supplier<String> text;
+    private final BoolSetting dynamic;
+    private String template;
+    private int maxWidth;
     private String cached = "";
     private long cachedAt;
 
@@ -22,11 +25,27 @@ public class TextWidget extends HudWidget {
         super(id, name, enabledByDefault, x, y, 1.0f);
         this.text = text;
         addStyleSettings();
+        addBorderSettings();
+        dynamic = addSetting(new BoolSetting("dynamic", "Dynamic width", false));
+    }
+
+    /** Najdluzszy typowy tekst: przy stalej szerokosci okienko ma co najmniej taka szerokosc. */
+    public TextWidget withTemplate(String template) {
+        this.template = template;
+        return this;
     }
 
     @Override
     public int getWidth() {
-        return Math.max(MIN_WIDTH, PADDING * 2 + mc.font.width(value()));
+        int w = PADDING * 2 + mc.font.width(value());
+        if (dynamic.get()) {
+            return Math.max(MIN_WIDTH, w);
+        }
+        if (template != null) {
+            maxWidth = Math.max(maxWidth, PADDING * 2 + mc.font.width(template));
+        }
+        maxWidth = Math.max(maxWidth, w);
+        return Math.max(MIN_WIDTH, maxWidth);
     }
 
     @Override
@@ -56,9 +75,7 @@ public class TextWidget extends HudWidget {
 
     @Override
     protected void drawContent(GuiGraphics graphics) {
-        if (isBackgroundShown()) {
-            Ui.draw9Tinted(graphics, Ui.HUD_TINT, 0, 0, getWidth(), HEIGHT, getBackgroundColor());
-        }
+        drawFrame(graphics, getWidth(), HEIGHT);
         String value = value();
         // sam tekst (np. "144 FPS"), wysrodkowany w okienku
         graphics.drawString(mc.font, value, (getWidth() - mc.font.width(value)) / 2, (HEIGHT - 8) / 2, getTextColor());
