@@ -23,6 +23,10 @@ public final class CapeManager {
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     private static final Identifier ELYTRA = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko_elytra.png");
 
+    /** Krotkie id tekstur (bez "textures/" i ".png") - tego wymaga ClientAsset.ResourceTexture w 1.21.9+. */
+    private static final Identifier CAPE_ID = Identifier.fromNamespaceAndPath("nenkoclient", "cape/nenko");
+    private static final Identifier ELYTRA_ID = Identifier.fromNamespaceAndPath("nenkoclient", "cape/nenko_elytra");
+
     private static final Map<UUID, PlayerSkin[]> CACHE = new HashMap<>();
     private static boolean failed;
 
@@ -65,9 +69,9 @@ public final class CapeManager {
                 Object value = components[i].getAccessor().invoke(base);
                 String name = components[i].getName().toLowerCase();
                 if (name.contains("cape")) {
-                    value = make(types[i], CAPE);
+                    value = make(types[i], CAPE, CAPE_ID);
                 } else if (name.contains("elytra")) {
-                    value = make(types[i], ELYTRA);
+                    value = make(types[i], ELYTRA, ELYTRA_ID);
                 }
                 values[i] = value;
             }
@@ -83,7 +87,7 @@ public final class CapeManager {
     }
 
     /** Buduje wartosc skladowej skorki: albo sam Identifier, albo ClientAsset.ResourceTexture (1.21.9+). */
-    private static Object make(Class<?> type, Identifier id) throws Exception {
+    private static Object make(Class<?> type, Identifier id, Identifier shortId) throws Exception {
         if (type.isInstance(id)) {
             return id;
         }
@@ -108,6 +112,6 @@ public final class CapeManager {
             throw new IllegalStateException("no texture constructor for " + type);
         }
         best.setAccessible(true);
-        return best.getParameterCount() == 1 ? best.newInstance(id) : best.newInstance(id, id);
+        return best.getParameterCount() == 1 ? best.newInstance(shortId) : best.newInstance(shortId, id);
     }
 }
