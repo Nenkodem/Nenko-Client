@@ -18,6 +18,7 @@
     "GuiCrosshairMixin",
     "ChatComponentMixin",
     "ChatScreenMixin",
+    "AbstractClientPlayerCapeMixin",
     "ConnectionRecordMixin",
     "PauseScreenMixin",
     "TitleScreenMixin",
