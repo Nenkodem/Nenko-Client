@@ -27,7 +27,11 @@ public abstract class NenkoMenuBase extends Screen {
         }
     }
 
-    private record IconBtn(int x, int y, String icon, String label, Runnable action) {
+    /** Dodatkowa ikona w gornym rzedzie (np. sterowanie nagrywaniem): gladka ikona uicon_*, moze byc nieaktywna. */
+    protected record Extra(String icon, String label, Runnable action, boolean active) {
+    }
+
+    private record IconBtn(int x, int y, String icon, String label, Runnable action, boolean ui, boolean active) {
         boolean hit(double mx, double my) {
             return mx >= x && mx < x + ICON_W && my >= y && my < y + ICON_W;
         }
@@ -48,6 +52,11 @@ public abstract class NenkoMenuBase extends Screen {
 
     /** Lista przyciskow ukladana przez podklase. */
     protected abstract List<Item> items();
+
+    /** Dodatkowe ikony po lewej stronie gornego rzedu (domyslnie brak). */
+    protected List<Extra> extras() {
+        return List.of();
+    }
 
     /** Przelacza na zwykle menu Minecrafta. */
     protected abstract void switchToVanilla();
@@ -86,7 +95,16 @@ public abstract class NenkoMenuBase extends Screen {
         }
         defs.add(new String[] {"minecraft", Lang.t("Minecraft menu")});
         List<IconBtn> out = new ArrayList<>();
-        int x = this.width - 6 - defs.size() * (ICON_W + 4) + 4;
+        List<Extra> extras = extras();
+        int total = (defs.size() + extras.size()) * (ICON_W + 4) - 4 + (extras.isEmpty() ? 0 : 8);
+        int x = this.width - 6 - total;
+        for (Extra e : extras) {
+            out.add(new IconBtn(x, 6, e.icon(), e.label(), e.action(), true, e.active()));
+            x += ICON_W + 4;
+        }
+        if (!extras.isEmpty()) {
+            x += 8;
+        }
         for (String[] d : defs) {
             Runnable action = switch (d[0]) {
                 case "settings" -> () -> mc.setScreen(new ClientSettingsScreen(self));
@@ -96,7 +114,7 @@ public abstract class NenkoMenuBase extends Screen {
                 case "replay" -> () -> mc.setScreen(new ReplaysScreen(self));
                 default -> this::switchToVanilla;
             };
-            out.add(new IconBtn(x, 6, d[0], d[1], action));
+            out.add(new IconBtn(x, 6, d[0], d[1], action, false, true));
             x += ICON_W + 4;
         }
         return out;
@@ -153,11 +171,15 @@ public abstract class NenkoMenuBase extends Screen {
         String tip = null;
         IconBtn tipBtn = null;
         for (IconBtn b : icons()) {
-            float t = step("i:" + b.icon(), b.hit(mouseX, mouseY));
+            float t = step("i:" + b.icon(), b.active() && b.hit(mouseX, mouseY));
             roundRect(g, b.x(), b.y(), ICON_W, ICON_W, 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
             roundRect(g, b.x() + 1, b.y() + 1, ICON_W - 2, ICON_W - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
-            Icons.draw(g, b.icon(), b.x() + 4, b.y() + 4, 14, Theme.TEXT);
-            if (t > 0.5f) {
+            if (b.ui()) {
+                Icons.drawUi(g, b.icon(), b.x() + 4, b.y() + 4, 14, b.active() ? Theme.TEXT : 0xFF6B7570);
+            } else {
+                Icons.draw(g, b.icon(), b.x() + 4, b.y() + 4, 14, Theme.TEXT);
+            }
+            if (t > 0.5f || (!b.active() && b.hit(mouseX, mouseY))) {
                 tip = b.label();
                 tipBtn = b;
             }
@@ -179,7 +201,9 @@ public abstract class NenkoMenuBase extends Screen {
             double my = event.y();
             for (IconBtn b : icons()) {
                 if (b.hit(mx, my)) {
-                    b.action().run();
+                    if (b.active()) {
+                        b.action().run();
+                    }
                     return true;
                 }
             }
