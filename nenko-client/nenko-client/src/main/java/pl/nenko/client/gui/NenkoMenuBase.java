@@ -139,7 +139,7 @@ public abstract class NenkoMenuBase extends Screen {
 
     /** Okragly przycisk (pill): wypelnienie + ramka z gotowych obrazkow, tylko 2 rysowania na przycisk. */
     private static void pill(GuiGraphics g, int x, int y, int w, int h, float t) {
-        Ui.draw9Tinted(g, Ui.PILL, x, y, w, h, lerp(0xEE12402A, 0xF01F6A41, t));
+        Ui.draw9Tinted(g, Ui.PILL, x, y, w, h, lerp(0xE0101418, 0xF01B3326, t));
         Ui.draw9Tinted(g, Ui.PILL_O, x, y, w, h, lerp(0xFF1F8F52, 0xFF39E58A, t));
     }
 
