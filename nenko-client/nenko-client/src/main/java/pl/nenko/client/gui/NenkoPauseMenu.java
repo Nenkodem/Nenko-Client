@@ -122,10 +122,10 @@ public class NenkoPauseMenu extends NenkoMenuBase {
         }
         int x = this.width / 2 + 104;
         if (!ReplayRecorder.isAvailable()) {
-            items.add(iconButton(x, y, "record", Lang.t("Replay starts on your next server join"), () -> {
+            items.add(iconButton(x, y, "play", Lang.t("Replay starts on your next server join"), () -> {
             }, false));
         } else if (!ReplayRecorder.isMarked()) {
-            items.add(iconButton(x, y, "record", Lang.t("Start recording"), ReplayRecorder::startRecording, true));
+            items.add(iconButton(x, y, "play", Lang.t("Start recording"), ReplayRecorder::startRecording, true));
         } else {
             boolean paused = ReplayRecorder.isPaused();
             Screen self = this;

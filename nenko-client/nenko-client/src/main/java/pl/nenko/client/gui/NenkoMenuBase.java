@@ -132,8 +132,8 @@ public abstract class NenkoMenuBase extends Screen {
     }
 
     private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
-        roundRect(g, x, y, w, h, 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
-        roundRect(g, x + 1, y + 1, w - 2, h - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
+        roundRect(g, x, y, w, h, 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
+        roundRect(g, x + 1, y + 1, w - 2, h - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
         int bar = Math.round(4 * t);
         if (bar > 0) {
             g.fill(x + 4, y + 5, x + 4 + bar, y + h - 5, Theme.ACCENT);
@@ -158,8 +158,8 @@ public abstract class NenkoMenuBase extends Screen {
                 fancy(g, it.x(), it.y(), it.w(), it.h(), it.label(), t);
                 continue;
             }
-            roundRect(g, it.x(), it.y(), it.w(), it.h(), 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
-            roundRect(g, it.x() + 1, it.y() + 1, it.w() - 2, it.h() - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
+            roundRect(g, it.x(), it.y(), it.w(), it.h(), 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
+            roundRect(g, it.x() + 1, it.y() + 1, it.w() - 2, it.h() - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
             Icons.drawUi(g, it.icon(), it.x() + 4, it.y() + 4, 14, it.active() ? Theme.TEXT : 0xFF6B7570);
             if (it.hit(mouseX, mouseY)) {
                 hovered = it;
@@ -176,8 +176,8 @@ public abstract class NenkoMenuBase extends Screen {
         IconBtn tipBtn = null;
         for (IconBtn b : icons()) {
             float t = step("i:" + b.icon(), b.hit(mouseX, mouseY));
-            roundRect(g, b.x(), b.y(), ICON_W, ICON_W, 5, lerp(0x55FFFFFF, 0xFF2ECC71, t));
-            roundRect(g, b.x() + 1, b.y() + 1, ICON_W - 2, ICON_W - 2, 4, lerp(0xE0101418, 0xF01B3326, t));
+            roundRect(g, b.x(), b.y(), ICON_W, ICON_W, 5, lerp(0xFF1F8F52, 0xFF39E58A, t));
+            roundRect(g, b.x() + 1, b.y() + 1, ICON_W - 2, ICON_W - 2, 4, lerp(0xEE12402A, 0xF01F6A41, t));
             Icons.draw(g, b.icon(), b.x() + 4, b.y() + 4, 14, Theme.TEXT);
             if (t > 0.5f) {
                 tip = b.label();
