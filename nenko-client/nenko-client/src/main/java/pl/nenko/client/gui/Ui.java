@@ -26,9 +26,9 @@ public final class Ui {
     }
 
     public static final Skin PANEL = skin("panel", 100, 48, 12, false);
-    /** Okragly przycisk Nenko (pill): wypelnienie i sama ramka. */
-    public static final Skin PILL = skin("nbtn", 96, 44, 15, false);
-    public static final Skin PILL_O = skin("nbtn_o", 96, 44, 15, true);
+    /** Przycisk Nenko: prostokat z zaokraglonymi rogami: wypelnienie i sama ramka. */
+    public static final Skin PILL = skin("nbtn", 96, 28, 9, false);
+    public static final Skin PILL_O = skin("nbtn_o", 96, 28, 9, true);
     public static final Skin PANEL_O = skin("panel_o", 100, 48, 12, true);
     public static final Skin SIDEBAR = skin("sidebar", 76, 36, 9, false);
     public static final Skin TAB = skin("tab", 52, 24, 6, false);
