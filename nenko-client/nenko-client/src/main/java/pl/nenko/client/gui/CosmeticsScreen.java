@@ -106,7 +106,7 @@ public class CosmeticsScreen extends Screen {
         if (SkinPreview.available()) {
             int mx = prevX() + prevW() / 2;
             float yaw = (System.currentTimeMillis() / 18 % 360);
-            SkinPreview.draw(graphics, mx - areaH / 3, areaTop, mx + areaH / 3, areaTop + areaH, (int) (areaH / 2.3f), yaw);
+            SkinPreview.draw(graphics, mx - areaH / 4, areaTop, areaH / 2, areaH, yaw);
         } else {
             graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, cx, cy, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
         }

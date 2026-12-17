@@ -95,14 +95,17 @@ public abstract class NenkoMenuBase extends Screen {
         Minecraft mc = Minecraft.getInstance();
         Screen self = this;
         List<String[]> defs = new ArrayList<>();
-        defs.add(new String[] {"settings", Lang.t("Settings")});
-        defs.add(new String[] {"gallery", Lang.t("Gallery")});
-        defs.add(new String[] {"friends", Lang.tr("ui.friends", "Friends")});
-        if (pl.nenko.client.CapeManager.ownsSelf()) {
-            defs.add(new String[] {"cosmetics", Lang.t("Cosmetics")});
-        }
-        if (ReplayModule.active()) {
-            defs.add(new String[] {"replay", Lang.t("Replays")});
+        boolean inWorld = mc.level != null;
+        if (!inWorld) {
+            defs.add(new String[] {"settings", Lang.t("Settings")});
+            defs.add(new String[] {"gallery", Lang.t("Gallery")});
+            defs.add(new String[] {"friends", Lang.tr("ui.friends", "Friends")});
+            if (pl.nenko.client.CapeManager.ownsSelf()) {
+                defs.add(new String[] {"cosmetics", Lang.t("Cosmetics")});
+            }
+            if (ReplayModule.active()) {
+                defs.add(new String[] {"replay", Lang.t("Replays")});
+            }
         }
         defs.add(new String[] {"minecraft", Lang.t("Minecraft menu")});
         List<IconBtn> out = new ArrayList<>();

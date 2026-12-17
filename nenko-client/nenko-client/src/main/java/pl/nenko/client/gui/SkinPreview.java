@@ -1,52 +1,133 @@
 package pl.nenko.client.gui;
 
+import com.mojang.authlib.GameProfile;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.entity.LivingEntity;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.world.entity.player.PlayerSkin;
 import pl.nenko.client.CapeManager;
+import pl.nenko.client.NenkoClient;
 
-/** Podglad modelu gracza (z peleryna Nenko) w oknie kosmetykow; obraca sie jak na talerzu. */
+/**
+ * Podglad skina gracza (z peleryna Nenko) w oknie kosmetykow; dziala bez swiata.
+ * Uzywa wbudowanego PlayerSkinWidget, wszystko wyszukiwane wg typow (w grze nazwy sa zamienione).
+ */
 public final class SkinPreview {
+    private static AbstractWidget widget;
+    private static Field rotY;
+    private static boolean failed;
+    private static boolean tried;
+    private static int wid;
+    private static int hei;
+
     private SkinPreview() {
     }
 
-    /** Czy mozna narysowac model (potrzebny gracz w swiecie). */
     public static boolean available() {
-        return Minecraft.getInstance().player != null;
+        return !failed;
     }
 
-    /** Rysuje gracza w prostokacie x0,y0 - x1,y1; yaw w stopniach (0 = widok od tylu). */
-    public static void draw(GuiGraphics g, int x0, int y0, int x1, int y1, int scale, float yaw) {
-        LivingEntity e = Minecraft.getInstance().player;
-        if (e == null) {
-            return;
+    private static PlayerSkin skin() {
+        Minecraft mc = Minecraft.getInstance();
+        UUID id = mc.getUser().getProfileId();
+        PlayerSkin base = null;
+        try {
+            GameProfile profile = mc.getGameProfile();
+            Object manager = mc.getSkinManager();
+            for (Method m : manager.getClass().getMethods()) {
+                if (m.getParameterCount() == 1 && m.getReturnType() == PlayerSkin.class
+                        && m.getParameterTypes()[0].isInstance(profile)) {
+                    base = (PlayerSkin) m.invoke(manager, profile);
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
         }
-        float body = e.yBodyRot;
-        float rotY = e.getYRot();
-        float rotX = e.getXRot();
-        float headO = e.yHeadRotO;
-        float head = e.yHeadRot;
-        e.yBodyRot = yaw;
-        e.setYRot(yaw);
-        e.setXRot(0f);
-        e.yHeadRot = yaw;
-        e.yHeadRotO = yaw;
-        float s = e.getScale();
-        Vector3f translation = new Vector3f(0f, e.getBbHeight() / 2f + 0.0625f * s, 0f);
-        Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI);
+        if (base == null) {
+            base = net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+        }
         CapeManager.previewForce = true;
         try {
-            InventoryScreen.renderEntityInInventory(g, x0, y0, x1, y1, scale / s, translation, rotation, null, e);
+            return CapeManager.apply(id, base);
         } finally {
             CapeManager.previewForce = false;
-            e.yBodyRot = body;
-            e.setYRot(rotY);
-            e.setXRot(rotX);
-            e.yHeadRotO = headO;
-            e.yHeadRot = head;
+        }
+    }
+
+    private static void create(int w, int h) {
+        tried = true;
+        wid = w;
+        hei = h;
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            Supplier<PlayerSkin> supplier = SkinPreview::skin;
+            for (Constructor<?> c : net.minecraft.client.gui.components.PlayerSkinWidget.class.getDeclaredConstructors()) {
+                Class<?>[] p = c.getParameterTypes();
+                if (p.length != 4 || p[0] != int.class || p[1] != int.class || p[3] != Supplier.class) {
+                    continue;
+                }
+                Object models = null;
+                for (Method m : Minecraft.class.getMethods()) {
+                    if (m.getParameterCount() == 0 && p[2].isAssignableFrom(m.getReturnType())) {
+                        models = m.invoke(mc);
+                        break;
+                    }
+                }
+                if (models == null) {
+                    continue;
+                }
+                c.setAccessible(true);
+                widget = (AbstractWidget) c.newInstance(w, h, models, supplier);
+                break;
+            }
+            if (widget == null) {
+                failed = true;
+                return;
+            }
+            // pola obrotu: pierwsze nie-statyczne, nie-finalne float = X, drugie = Y
+            int seen = 0;
+            for (Field f : widget.getClass().getDeclaredFields()) {
+                if (f.getType() == float.class && !Modifier.isStatic(f.getModifiers()) && !Modifier.isFinal(f.getModifiers())) {
+                    seen++;
+                    if (seen == 2) {
+                        f.setAccessible(true);
+                        rotY = f;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            failed = true;
+            NenkoClient.LOGGER.warn("Nenko: podglad skina niedostepny", t);
+        }
+    }
+
+    /** Rysuje obracajacy sie model w prostokacie x,y,w,h. */
+    public static void draw(GuiGraphics g, int x, int y, int w, int h, float yaw) {
+        if (failed) {
+            return;
+        }
+        if (!tried || widget == null || w != wid || h != hei) {
+            create(w, h);
+            if (failed) {
+                return;
+            }
+        }
+        try {
+            if (rotY != null) {
+                rotY.setFloat(widget, yaw);
+            }
+            widget.setX(x);
+            widget.setY(y);
+            widget.render(g, -1000, -1000, 0f);
+        } catch (Throwable t) {
+            failed = true;
+            NenkoClient.LOGGER.warn("Nenko: podglad skina nie dziala", t);
         }
     }
 }

@@ -224,7 +224,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private boolean cosmeticsShown() {
-        return pl.nenko.client.CapeManager.ownsSelf();
+        return pl.nenko.client.CapeManager.ownsSelf() && Minecraft.getInstance().level == null;
     }
 
     private int cosmeticsX() {
