@@ -82,7 +82,7 @@ public final class NenkoFont {
     }
 
     public static void draw(GuiGraphics g, Font font, String text, int x, int y, int color) {
-        g.drawString(font, c(text), x, y, color);
+        g.drawString(font, c(text), x, y, color, ClientSettings.minecraftFont);
     }
 
     public static void draw(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
@@ -90,7 +90,7 @@ public final class NenkoFont {
     }
 
     public static void draw(GuiGraphics g, Font font, Component text, int x, int y, int color) {
-        g.drawString(font, text, x, y, color);
+        g.drawString(font, text, x, y, color, ClientSettings.minecraftFont);
     }
 
     public static void draw(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
@@ -98,7 +98,7 @@ public final class NenkoFont {
     }
 
     public static void draw(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color) {
-        g.drawString(font, text, x, y, color);
+        g.drawString(font, text, x, y, color, ClientSettings.minecraftFont);
     }
 
     public static void draw(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color,
