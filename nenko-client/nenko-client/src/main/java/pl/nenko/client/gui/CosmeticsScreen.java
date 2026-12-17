@@ -22,9 +22,9 @@ import pl.nenko.client.Theme;
 public class CosmeticsScreen extends Screen {
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     private static final int PAD = 16;
-    private static final int LIST_W = 90;
-    private static final int CARD_W = 90;
-    private static final int CARD_H = 100;
+    private static final int LIST_W = 120;
+    private static final int CARD_W = 120;
+    private static final int CARD_H = 140;
 
     private final Screen parent;
 
@@ -34,11 +34,11 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int pw() {
-        return Math.min(this.width - 40, 560);
+        return Math.min(this.width - 60, 760);
     }
 
     private int ph() {
-        return Math.min(this.height - 40, 340);
+        return Math.min(this.height - 60, 440);
     }
 
     private int px() {
@@ -57,16 +57,18 @@ public class CosmeticsScreen extends Screen {
         return py() + 48;
     }
 
+    private static final int PREV_W = 210;
+
     private int prevX() {
-        return px() + PAD + LIST_W + PAD;
+        return px() + pw() - PAD - PREV_W;
     }
 
     private int prevW() {
-        return px() + pw() - PAD - prevX();
+        return PREV_W;
     }
 
     private int btnW() {
-        return Math.min(200, prevW());
+        return prevW();
     }
 
     private int btnX() {
@@ -74,11 +76,39 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int btnY() {
-        return py() + ph() - PAD - 30;
+        return py() + ph() - PAD - 34;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        float sc = FixedScale.s();
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(sc, sc);
+        try {
+            renderScaled(graphics, (int) (mouseX / sc), (int) (mouseY / sc), delta);
+        } finally {
+            graphics.pose().popMatrix();
+            this.width = rw;
+            this.height = rh;
+        }
+    }
+
+    private boolean dragging;
+    private int lastMx;
+
+    private void renderScaled(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (dragging) {
+            if (Minecraft.getInstance().mouseHandler.isLeftPressed()) {
+                SkinPreview.rotate((mouseX - lastMx) * 1.5f);
+                lastMx = mouseX;
+            } else {
+                dragging = false;
+            }
+        }
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
@@ -96,19 +126,16 @@ public class CosmeticsScreen extends Screen {
         graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, lx + (CARD_W - thumbH * 10 / 16) / 2, ly + 6, 16f, 16f,
                 thumbH * 10 / 16, thumbH, 160, 256, 1024, 512);
 
-        // duzy podglad wybranej peleryny
+        // podglad skina (obracany myszka) po prawej
         int areaTop = py() + 48;
-        int areaH = btnY() - 14 - areaTop;
-        int capeH = Math.max(40, Math.min(areaH, 240));
-        int capeW = capeH * 10 / 16;
-        int cx = prevX() + (prevW() - capeW) / 2;
-        int cy = areaTop + (areaH - capeH) / 2;
+        int areaH = btnY() - 10 - areaTop;
         if (SkinPreview.available()) {
-            int mx = prevX() + prevW() / 2;
-            float yaw = (System.currentTimeMillis() / 18 % 360);
-            SkinPreview.draw(graphics, mx - areaH / 4, areaTop, areaH / 2, areaH, yaw);
+            SkinPreview.draw(graphics, prevX(), areaTop, prevW(), areaH);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, cx, cy, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
+            int capeH = Math.max(40, Math.min(areaH, 240));
+            int capeW = capeH * 10 / 16;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, prevX() + (prevW() - capeW) / 2,
+                    areaTop + (areaH - capeH) / 2, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
         }
 
         Ui.nenkoButton(graphics, btnX(), btnY(), btnW(), 30,
@@ -118,12 +145,30 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && CapeManager.ownsSelf()
-                && Ui.inRect(event.x(), event.y(), btnX(), btnY(), btnW(), 30)) {
-            ClientSettings.capeOn = !ClientSettings.capeOn;
-            NenkoConfig.save(NenkoClient.MODULES);
-            NenkoNet.sendCape(ClientSettings.capeOn);
-            return true;
+        double sc = FixedScale.s();
+        double mx = event.x() / sc;
+        double my = event.y() / sc;
+        int rw = this.width;
+        int rh = this.height;
+        this.width = FixedScale.vw();
+        this.height = FixedScale.vh();
+        try {
+            if (event.button() == 0 && CapeManager.ownsSelf()) {
+                if (Ui.inRect(mx, my, btnX(), btnY(), btnW(), 30)) {
+                    ClientSettings.capeOn = !ClientSettings.capeOn;
+                    NenkoConfig.save(NenkoClient.MODULES);
+                    NenkoNet.sendCape(ClientSettings.capeOn);
+                    return true;
+                }
+                if (Ui.inRect(mx, my, prevX(), py() + 48, prevW(), btnY() - 10 - (py() + 48))) {
+                    dragging = true;
+                    lastMx = (int) mx;
+                    return true;
+                }
+            }
+        } finally {
+            this.width = rw;
+            this.height = rh;
         }
         return super.mouseClicked(event, doubleClick);
     }
