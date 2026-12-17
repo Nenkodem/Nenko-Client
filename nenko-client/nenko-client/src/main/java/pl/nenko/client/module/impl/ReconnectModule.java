@@ -101,11 +101,14 @@ public class ReconnectModule extends Module {
         try {
             Screen parent = new JoinMultiplayerScreen(new TitleScreen());
             for (java.lang.reflect.Method m : net.minecraft.client.gui.screens.ConnectScreen.class.getDeclaredMethods()) {
-                if (!m.getName().equals("startConnecting") || !java.lang.reflect.Modifier.isStatic(m.getModifiers())
-                        || m.getParameterCount() < 5) {
+                Class<?>[] types = m.getParameterTypes();
+                // nazwy metod sa w grze zamienione, wiec szukamy po sygnaturze: statyczna, z Screen i ServerData
+                if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || types.length < 5
+                        || !java.util.Arrays.asList(types).contains(ServerData.class)
+                        || !java.util.Arrays.asList(types).contains(Screen.class)
+                        || !java.util.Arrays.asList(types).contains(ServerAddress.class)) {
                     continue;
                 }
-                Class<?>[] types = m.getParameterTypes();
                 Object[] args = new Object[types.length];
                 for (int i = 0; i < types.length; i++) {
                     if (types[i] == Screen.class) {

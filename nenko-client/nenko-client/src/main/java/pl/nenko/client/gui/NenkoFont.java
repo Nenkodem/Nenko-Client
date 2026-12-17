@@ -28,15 +28,17 @@ public final class NenkoFont {
             built = true;
             try {
                 Identifier id = Identifier.fromNamespaceAndPath("nenkoclient", "nenko");
+                // W grze nazwy metod sa zamienione (intermediary), wiec metode withFont rozpoznajemy po typie argumentu.
                 for (Method m : Style.class.getMethods()) {
-                    if (!m.getName().equals("withFont") || m.getParameterCount() != 1) {
+                    if (m.getParameterCount() != 1 || m.getReturnType() != Style.class
+                            || java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
                         continue;
                     }
                     Class<?> p = m.getParameterTypes()[0];
                     Object arg = null;
-                    if (p.isInstance(id)) {
+                    if (p == Identifier.class) {
                         arg = id;
-                    } else {
+                    } else if (!p.isPrimitive() && p != Boolean.class && p != Integer.class && p != String.class) {
                         for (Class<?> n : p.getDeclaredClasses()) {
                             if (n.isInterface() || !p.isAssignableFrom(n)) {
                                 continue;

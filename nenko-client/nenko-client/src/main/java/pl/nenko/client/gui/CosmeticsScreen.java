@@ -16,16 +16,15 @@ import pl.nenko.client.NenkoNet;
 import pl.nenko.client.Theme;
 
 /**
- * Kosmetyki: po lewej lista posiadanych rzeczy, po prawej duzy podglad wybranej (peleryna i elytra),
+ * Kosmetyki: po lewej lista posiadanych rzeczy (same miniatury), po prawej duzy podglad wybranej peleryny,
  * a pod nim przycisk Zaloz / Zdejmij.
  */
 public class CosmeticsScreen extends Screen {
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
-    private static final Identifier ELYTRA = Identifier.fromNamespaceAndPath("nenkoclient",
-            "textures/cape/nenko_elytra.png");
     private static final int PAD = 16;
-    private static final int LIST_W = 170;
-    private static final int CARD_H = 44;
+    private static final int LIST_W = 90;
+    private static final int CARD_W = 90;
+    private static final int CARD_H = 100;
 
     private final Screen parent;
 
@@ -89,27 +88,22 @@ public class CosmeticsScreen extends Screen {
                     Theme.MUTED);
             return;
         }
-        // lista (na razie jedna rzecz)
+        // lista (na razie jedna rzecz): sama miniatura peleryny, bez nazwy
         int lx = listX();
         int ly = listY();
-        Ui.nenkoButton(graphics, lx, ly, LIST_W, CARD_H, "", false, true);
-        NenkoFont.draw(graphics, this.font, Lang.t("Nenko Cape"), lx + 12, ly + 10, Theme.TEXT);
-        NenkoFont.draw(graphics, this.font, ClientSettings.capeOn ? Lang.t("Equipped") : Lang.t("Not equipped"),
-                lx + 12, ly + 26, ClientSettings.capeOn ? Theme.ACCENT : Theme.MUTED);
+        Ui.nenkoButton(graphics, lx, ly, CARD_W, CARD_H, "", false, true);
+        int thumbH = CARD_H - 12;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, lx + (CARD_W - thumbH * 10 / 16) / 2, ly + 6, 16f, 16f,
+                thumbH * 10 / 16, thumbH, 160, 256, 1024, 512);
 
-        // duzy podglad: peleryna (tyl) i elytra
+        // duzy podglad wybranej peleryny
         int areaTop = py() + 48;
         int areaH = btnY() - 14 - areaTop;
-        int capeH = Math.max(40, Math.min(areaH, 220));
+        int capeH = Math.max(40, Math.min(areaH, 240));
         int capeW = capeH * 10 / 16;
-        int elW = Math.min(prevW() - capeW - 36, capeH * 12 / 11);
-        int elH = elW * 11 / 12;
-        int totalW = capeW + 28 + elW;
-        int cx = prevX() + (prevW() - totalW) / 2;
+        int cx = prevX() + (prevW() - capeW) / 2;
         int cy = areaTop + (areaH - capeH) / 2;
         graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, cx, cy, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ELYTRA, cx + capeW + 28, cy + (capeH - elH) / 2, 352f, 0f, elW, elH,
-                384, 352, 1024, 512);
 
         Ui.nenkoButton(graphics, btnX(), btnY(), btnW(), 30,
                 ClientSettings.capeOn ? Lang.t("Unequip") : Lang.t("Equip"),

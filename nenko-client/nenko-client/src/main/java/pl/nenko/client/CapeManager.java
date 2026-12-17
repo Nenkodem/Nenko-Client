@@ -61,17 +61,23 @@ public final class CapeManager {
         }
         PlayerSkin result = base;
         try {
+            // Nazw skladowych nie da sie uzywac (w grze sa zamienione), wiec bierzemy je wg typu i kolejnosci:
+            // skladowe tego samego typu co pierwsza (tekstury) to kolejno: ciala, peleryna, elytra.
             RecordComponent[] components = PlayerSkin.class.getRecordComponents();
             Class<?>[] types = new Class<?>[components.length];
             Object[] values = new Object[components.length];
+            Class<?> textureType = components[0].getType();
+            int textureIndex = 0;
             for (int i = 0; i < components.length; i++) {
                 types[i] = components[i].getType();
                 Object value = components[i].getAccessor().invoke(base);
-                String name = components[i].getName().toLowerCase();
-                if (name.contains("cape")) {
-                    value = make(types[i], CAPE, CAPE_ID);
-                } else if (name.contains("elytra")) {
-                    value = make(types[i], ELYTRA, ELYTRA_ID);
+                if (types[i] == textureType) {
+                    if (textureIndex == 1) {
+                        value = make(types[i], CAPE, CAPE_ID);
+                    } else if (textureIndex == 2) {
+                        value = make(types[i], ELYTRA, ELYTRA_ID);
+                    }
+                    textureIndex++;
                 }
                 values[i] = value;
             }
