@@ -19,6 +19,7 @@
     "ChatComponentMixin",
     "ChatScreenMixin",
     "AbstractClientPlayerCapeMixin",
+    "PlayerTabOverlayMixin",
     "ConnectionRecordMixin",
     "PauseScreenMixin",
     "TitleScreenMixin",

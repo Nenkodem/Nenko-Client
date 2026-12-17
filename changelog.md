@@ -7,7 +7,7 @@
 - **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
 - Container Tooltip: options for real shulker colours and rounded slots.
 - HUD text widgets (FPS, CPS, Ping, Combo): optional border, and the box can keep a fixed width or resize dynamically with the text.
-- Ping can change colour from green to red above a ping you choose.
+- Ping can change colour from green to red above a ping you choose, and can show the ping of every player in the Tab list.
 - Armor HUD: horizontal or vertical layout, optional durability numbers, and colouring that turns red below a durability you choose.
 - New menu font (Poppins) with a setting to go back to the Minecraft font.
 

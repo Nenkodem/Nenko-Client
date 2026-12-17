@@ -155,6 +155,7 @@ public final class Lang {
             Map.entry("Starts turning red below (%)", "Zaczyna czerwienieć poniżej (%)"),
             Map.entry("Color by ping", "Kolor zależny od pingu"),
             Map.entry("Starts turning red at (ms)", "Zaczyna czerwienieć od (ms)"),
+            Map.entry("Show ping in player list", "Pokaż ping na liście graczy (Tab)"),
             Map.entry("Reconnect", "Połącz ponownie"),
             Map.entry("Cosmetics", "Kosmetyki"),
             Map.entry("You don't have any cosmetics yet.", "Nie masz jeszcze żadnych kosmetyków."),
