@@ -29,6 +29,8 @@ public final class CapeManager {
 
     private static final Map<UUID, PlayerSkin[]> CACHE = new HashMap<>();
     private static boolean failed;
+    /** Ustawiane na czas rysowania podgladu w oknie kosmetykow: pokazuje pelerynke nawet gdy niezalozona. */
+    public static volatile boolean previewForce;
 
     private CapeManager() {
     }
@@ -46,7 +48,7 @@ public final class CapeManager {
     public static boolean worn(UUID id) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.getUser() != null && id.equals(mc.getUser().getProfileId())) {
-            return ClientSettings.capeOn;
+            return ClientSettings.capeOn || previewForce;
         }
         return NenkoNet.capeWorn(id);
     }

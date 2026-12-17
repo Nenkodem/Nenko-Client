@@ -103,7 +103,13 @@ public class CosmeticsScreen extends Screen {
         int capeW = capeH * 10 / 16;
         int cx = prevX() + (prevW() - capeW) / 2;
         int cy = areaTop + (areaH - capeH) / 2;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, cx, cy, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
+        if (SkinPreview.available()) {
+            int mx = prevX() + prevW() / 2;
+            float yaw = (System.currentTimeMillis() / 18 % 360);
+            SkinPreview.draw(graphics, mx - areaH / 3, areaTop, mx + areaH / 3, areaTop + areaH, (int) (areaH / 2.3f), yaw);
+        } else {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, cx, cy, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
+        }
 
         Ui.nenkoButton(graphics, btnX(), btnY(), btnW(), 30,
                 ClientSettings.capeOn ? Lang.t("Unequip") : Lang.t("Equip"),
