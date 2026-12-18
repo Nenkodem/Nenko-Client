@@ -54,17 +54,9 @@
 
 ---
 
-## 📥 Installation
-1. Install [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version.
-2. Download the matching `nenko-client-<version>+<minecraft>.jar` and put it in your `mods` folder.
-3. Launch the game and press **Right Shift** (or click the Nenko logo in the menu).
-
 ## 🔒 Privacy
 Online features (friends, chat, image sharing, calls, online players) talk to the Nenko server. It stores your Minecraft **UUID and username**, your friend list and requests, and the messages and images you send to friends (messages are deleted after 30 days, images after 7 days). Your account is verified with a cryptographic proof – **no password and no Mojang session token ever leaves your game.** The mod works fully without the online features; if you do not use them, nothing more than the login is exchanged.
 
 ## ⚖️ License
 This repository is **source-available, not open source – all rights reserved.** You may read the code, but you may **not** copy, modify, redistribute or reuse it without written permission. See [LICENSE](LICENSE).
 Nenko Client is **not affiliated with Mojang or Microsoft.** Minecraft is a trademark of Mojang Studios. The Poppins font is licensed under the SIL Open Font License 1.1.
-
-## 🗂️ Repository layout
-`nenko-client/` – the mod · `backend/` – Cloudflare Worker for online features · `verify-proxy/` – small session verification proxy · `changelog.md` – changes since the last release
