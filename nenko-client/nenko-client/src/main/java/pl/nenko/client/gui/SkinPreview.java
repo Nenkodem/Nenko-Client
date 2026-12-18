@@ -190,9 +190,31 @@ public final class SkinPreview {
             widget.setX(x);
             widget.setY(y);
             widget.render(g, -1000, -1000, 0f);
+            drawCape(g, x, y, w, h);
         } catch (Throwable t) {
             failed = true;
             NenkoClient.LOGGER.warn("Nenko: podglad skina nie dziala", t);
         }
+    }
+
+    private static final net.minecraft.resources.Identifier CAPE_TEX =
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
+
+    /**
+     * Widget Minecrafta nie rysuje peleryny, wiec doklejamy plaska: widoczna tylko gdy model stoi tyłem,
+     * jej szerokosc zmienia sie z kosinusem kata obrotu (przyblizenie).
+     */
+    private static void drawCape(GuiGraphics g, int x, int y, int w, int h) {
+        double rad = Math.toRadians(yaw);
+        double c = Math.cos(rad);
+        if (c > -0.05) {
+            return;
+        }
+        float modelH = h * 0.80f;
+        float top = y + h * 0.12f + modelH * 8f / 32f;
+        int ch = Math.round(modelH * 16f / 32f);
+        int cw = Math.max(2, Math.round(modelH * 10f / 32f * (float) -c));
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CAPE_TEX, x + w / 2 - cw / 2,
+                Math.round(top), 16f, 16f, cw, ch, 160, 256, 1024, 512);
     }
 }
