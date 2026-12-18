@@ -41,15 +41,29 @@ read and reviewed. It is NOT open source.
    - Fabric Loader, Fabric API and other dependencies keep their own
      licenses and are not covered by this license.
 
-4. No warranty
+4. Online services
+   The official Nenko servers (friends, chat, calls, cosmetics and related
+   services) are provided only for use through the official, unmodified
+   builds. You may not attack, overload, scrape, reverse engineer for abuse,
+   impersonate other users on, or otherwise misuse these services, and the
+   owner may block any account or client at any time.
+
+5. Contributions
+   If you send code, assets or other material to this repository (for
+   example in an issue or pull request), you grant the copyright holder a
+   perpetual, worldwide, royalty-free right to use, modify and distribute it
+   as part of Nenko Client, and you confirm that you have the right to do so.
+
+6. No warranty
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
    NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
    OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
 
-5. Termination
+7. Termination
    Any use that violates this license automatically ends your rights under
-   it. All rights not expressly granted are reserved.
+   it. All rights not expressly granted are reserved. If any part of this
+   license is found unenforceable, the rest remains in effect.
 
 Contact for permission requests: open an issue in this repository.
