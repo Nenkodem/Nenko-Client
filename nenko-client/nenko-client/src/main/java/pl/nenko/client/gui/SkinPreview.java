@@ -207,14 +207,17 @@ public final class SkinPreview {
     private static void drawCape(GuiGraphics g, int x, int y, int w, int h) {
         double rad = Math.toRadians(yaw);
         double c = Math.cos(rad);
-        if (c > -0.05) {
+        if (c > 0.12) {
             return;
         }
-        float modelH = h * 0.80f;
-        float top = y + h * 0.12f + modelH * 8f / 32f;
-        int ch = Math.round(modelH * 16f / 32f);
-        int cw = Math.max(2, Math.round(modelH * 10f / 32f * (float) -c));
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CAPE_TEX, x + w / 2 - cw / 2,
-                Math.round(top), 16f, 16f, cw, ch, 160, 256, 1024, 512);
+        float modelH = h * 0.92f;
+        float u = modelH / 32f;
+        float top = y + h * 0.04f + 8f * u;
+        int ch = Math.round(16f * u);
+        int cw = Math.max(3, Math.round(10f * u * (float) Math.abs(c)));
+        // plaszczyzna peleryny jest ok. 2,6 jednostki za srodkiem ciala, wiec przy obrocie przesuwa sie w bok
+        float shift = (float) (-Math.sin(rad)) * 2.6f * u;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CAPE_TEX,
+                Math.round(x + w / 2f + shift - cw / 2f), Math.round(top), 16f, 16f, cw, ch, 160, 256, 1024, 512);
     }
 }
