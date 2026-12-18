@@ -154,7 +154,7 @@ public final class CapeManager {
 
     /** Sprezyste kolysanie peleryny: po kroku vanilli nadpisujemy pozycje peleryny prosta sprezyna z tlumieniem. */
     public static void physics(net.minecraft.world.entity.player.Player p) {
-        if (!ClientSettings.capePhysics || !p.level().isClientSide() || !owns(p.getUUID()) || !worn(p.getUUID())) {
+        if (!p.level().isClientSide() || !owns(p.getUUID()) || !worn(p.getUUID())) {
             return;
         }
         java.lang.reflect.Field[] f = cloak();

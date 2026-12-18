@@ -49,7 +49,6 @@ public class ClientSettingsScreen extends Screen {
     private static final int SHOT = 4;
     private static final int SRV = 5;
     private static final int FONT = 6;
-    private static final int CAPE_PHYS = 7;
     private static final int MIC = 10;
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
@@ -146,7 +145,7 @@ public class ClientSettingsScreen extends Screen {
 
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
-        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, CAPE_PHYS, SHOT, SRV}});
+        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV}});
         java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
@@ -215,7 +214,6 @@ public class ClientSettingsScreen extends Screen {
             case SHOT -> Lang.t("Screenshot manager");
             case SRV -> Lang.t("Server preview in Direct Connection");
             case FONT -> Lang.t("Minecraft font in menus");
-            case CAPE_PHYS -> Lang.t("Cape physics");
             case MIC -> Lang.t("Call microphone");
             case PTT -> Lang.t("Push to talk");
             case PTT_KEY -> Lang.t("Push-to-talk key");
@@ -228,7 +226,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == CAPE_PHYS || id == SHOT || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
+        return id == ANIM || id == FONT || id == SHOT || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
     }
 
     private boolean toggleValue(int id) {
@@ -237,7 +235,6 @@ public class ClientSettingsScreen extends Screen {
             case SHOT -> ClientSettings.screenshotManager;
             case SRV -> ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont;
-            case CAPE_PHYS -> ClientSettings.capePhysics;
             case PTT -> ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits;
@@ -251,7 +248,6 @@ public class ClientSettingsScreen extends Screen {
             case SHOT -> ClientSettings.screenshotManager = !ClientSettings.screenshotManager;
             case SRV -> ClientSettings.serverPreview = !ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
-            case CAPE_PHYS -> ClientSettings.capePhysics = !ClientSettings.capePhysics;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd = !ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
