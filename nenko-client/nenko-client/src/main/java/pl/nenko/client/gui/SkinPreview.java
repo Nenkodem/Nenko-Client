@@ -119,7 +119,7 @@ public final class SkinPreview {
         }
     }
 
-    private static float yaw = 200f;
+    private static float yaw = -5f;
 
     public static void rotate(float d) {
         yaw += d;

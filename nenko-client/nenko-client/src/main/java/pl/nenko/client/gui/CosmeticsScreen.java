@@ -97,12 +97,26 @@ public class CosmeticsScreen extends Screen {
         }
     }
 
+    /** Czy lewy przycisk jest trzymany (GLFW bezposrednio; uchwyt okna wg typu, bo nazwy sa zamienione). */
+    private static boolean leftDown() {
+        try {
+            Object window = Minecraft.getInstance().getWindow();
+            for (java.lang.reflect.Method m : window.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == long.class) {
+                    return org.lwjgl.glfw.GLFW.glfwGetMouseButton((Long) m.invoke(window), 0) == 1;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return Minecraft.getInstance().mouseHandler.isLeftPressed();
+    }
+
     private boolean dragging;
     private int lastMx;
 
     private void renderScaled(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         if (dragging) {
-            if (Minecraft.getInstance().mouseHandler.isLeftPressed()) {
+            if (leftDown()) {
                 SkinPreview.rotate((mouseX - lastMx) * 1.5f);
                 lastMx = mouseX;
             } else {
