@@ -1,0 +1,55 @@
+Nenko Client - Source-Available License (All Rights Reserved)
+
+Copyright (c) 2026 Nenko (GitHub: Nenkodem). All rights reserved.
+
+This repository (the "Software") contains the source code, assets, backend
+code and documentation of Nenko Client. It is published so that it can be
+read and reviewed. It is NOT open source.
+
+1. What you may do
+   - View and read the source code in this repository.
+   - Fork the repository on GitHub, only to the extent GitHub's Terms of
+     Service allow it, and only to view it or to propose changes back to
+     this repository.
+   - Download and use the official, unmodified builds of Nenko Client that
+     the copyright holder publishes (for example on Modrinth), for your own
+     personal, non-commercial use, under the terms of this license.
+
+2. What you may NOT do without prior written permission from the copyright holder
+   - Copy, reproduce or reuse any part of the Software (code, textures,
+     icons, logo, cape, models, text, translations, backend code) in
+     another project or product.
+   - Modify the Software or create derivative works, including "forks",
+     "clients" or "mods" based on it.
+   - Distribute, sell, sublicense, rent, host, or otherwise make the
+     Software or any build of it available to others, in source or binary
+     form, except for the official builds published by the copyright holder.
+   - Run your own copy of the backend (the Cloudflare Worker in `backend/`)
+     or connect modified clients to the official Nenko servers.
+   - Remove or alter copyright notices, or present the Software as your own.
+   - Use the Nenko name, logo or branding in a way that suggests your work
+     is the official Nenko Client or is endorsed by it.
+
+3. Third-party components
+   - The Poppins font (`poppins.ttf`) is Copyright 2020 The Poppins Project
+     Authors and is licensed under the SIL Open Font License 1.1 (see
+     `OFL.txt` in the same folder). That license applies to the font only.
+   - Minecraft is a trademark and property of Mojang Studios / Microsoft.
+     Nenko Client is an unofficial mod and is not affiliated with, endorsed
+     by or approved by Mojang or Microsoft. No Minecraft code or assets are
+     included in this repository.
+   - Fabric Loader, Fabric API and other dependencies keep their own
+     licenses and are not covered by this license.
+
+4. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+   NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+5. Termination
+   Any use that violates this license automatically ends your rights under
+   it. All rights not expressly granted are reserved.
+
+Contact for permission requests: open an issue in this repository.

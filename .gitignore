@@ -1,0 +1,22 @@
+# build
+build/
+.gradle/
+out/
+*.jar
+run/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# secrets and local config
+.env
+.env.*
+*.pem
+*.jks
+*.keystore
+.dev.vars
+.wrangler/
+node_modules/
+.vercel/
