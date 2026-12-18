@@ -122,4 +122,63 @@ public final class CapeManager {
         best.setAccessible(true);
         return best.getParameterCount() == 1 ? best.newInstance(shortId) : best.newInstance(shortId, id);
     }
+
+    private static java.lang.reflect.Field[] cloakFields;
+    private static boolean cloakTried;
+    private static final Map<UUID, double[]> VEL = new HashMap<>();
+
+    /** Pola "cloak" gracza (6 publicznych double) wg typu i kolejnosci, bo nazw nie ma w grze. */
+    private static java.lang.reflect.Field[] cloak() {
+        if (!cloakTried) {
+            cloakTried = true;
+            try {
+                java.util.List<java.lang.reflect.Field> list = new java.util.ArrayList<>();
+                Class<?> c = net.minecraft.world.entity.player.Player.class;
+                while (c != null && c != net.minecraft.world.entity.LivingEntity.class) {
+                    for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                        if (f.getType() == double.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                            f.setAccessible(true);
+                            list.add(f);
+                        }
+                    }
+                    c = c.getSuperclass();
+                }
+                if (list.size() == 6) {
+                    cloakFields = list.toArray(new java.lang.reflect.Field[0]);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return cloakFields;
+    }
+
+    /** Sprezyste kolysanie peleryny: po kroku vanilli nadpisujemy pozycje peleryny prosta sprezyna z tlumieniem. */
+    public static void physics(net.minecraft.world.entity.player.Player p) {
+        if (!ClientSettings.capePhysics || !p.level().isClientSide() || !owns(p.getUUID()) || !worn(p.getUUID())) {
+            return;
+        }
+        java.lang.reflect.Field[] f = cloak();
+        if (f == null) {
+            return;
+        }
+        try {
+            double[] pos = {p.getX(), p.getY(), p.getZ()};
+            double[] vel = VEL.computeIfAbsent(p.getUUID(), k -> new double[3]);
+            for (int i = 0; i < 3; i++) {
+                // kolejnosc pol: xCloakO,yCloakO,zCloakO,xCloak,yCloak,zCloak; "O" = pozycja sprzed tego ticku
+                double prev = f[i].getDouble(p);
+                double c = prev;
+                if (Math.abs(pos[i] - c) > 10) {
+                    c = pos[i];
+                    vel[i] = 0;
+                } else {
+                    vel[i] = vel[i] * 0.85 + (pos[i] - c) * 0.07;
+                    c += vel[i];
+                }
+                f[3 + i].setDouble(p, c);
+            }
+        } catch (Throwable t) {
+            cloakFields = null;
+        }
+    }
 }

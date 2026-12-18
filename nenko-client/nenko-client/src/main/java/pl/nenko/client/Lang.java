@@ -72,6 +72,7 @@ public final class Lang {
             Map.entry("Gallery", "Galeria"),
             Map.entry("Replays", "Replaye"),
             Map.entry("Minecraft font in menus", "Czcionka Minecrafta w menu"),
+            Map.entry("Cape physics", "Fizyka peleryny"),
             Map.entry("Server preview in Direct Connection", "Podgląd serwera w „Połącz od razu”"),
             Map.entry("Pinging...", "Łączenie..."),
             Map.entry("Can't connect to server", "Nie można połączyć z serwerem"),
