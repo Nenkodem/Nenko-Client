@@ -1,17 +1,10 @@
-# Nenko Client (Fabric, Minecraft 1.21.11)
+# Nenko Client (mod project)
 
-Funkcje: HUD (FPS, CPS, XYZ, ping), Keystrokes, Zoom (C), Fullbright, menu (Right Shift).
+Fabric mod for Minecraft 1.21.4 – 1.21.11. Description: see the [main README](../../README.md). License: see [LICENSE](../../LICENSE) – all rights reserved.
 
-## Budowanie
-Wymagane: JDK 21+ oraz Gradle (albo wrapper z Fabric Example Mod).
+## Building
+Requires JDK 21 and Gradle 9.
 
-    gradle wrapper        # jednorazowo, jesli nie masz gradlew
-    ./gradlew build       # na Windows: gradlew.bat build
+    gradle build -Ptarget=1.21.11      # also: 1.21.10, 1.21.8, 1.21.5, 1.21.4
 
-Gotowy plik: `build/libs/nenko-client-1.0.0.jar`.
-Wrzuc go do folderu `mods` razem z Fabric Loaderem i Fabric API dla 1.21.11.
-Podczas pracy: `./gradlew runClient`.
-
-## Licencja
-
-Wszelkie prawa zastrzezone (patrz `LICENSE` w katalogu glownym repozytorium). Kopiowanie, modyfikowanie i rozpowszechnianie bez zgody autora jest zabronione. Czcionka Poppins dziala na licencji SIL OFL 1.1.
+The jar is created in `build/libs/`.

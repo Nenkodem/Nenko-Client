@@ -6,7 +6,7 @@
   "id": "nenkoclient",
   "version": "${version}",
   "name": "Nenko Client",
-  "description": "Nenko Client - HUD, zoom, fullbright, keystrokes i wlasne menu (Right Shift).",
+  "description": "Nenko Client - HUD, zoom, freelook, replay, waypoints, screenshot gallery, friends with calls and a redesigned menu.",
   "authors": ["Nenko"],
   "icon": "assets/nenkoclient/icon.png",
   "license": "All Rights Reserved",
