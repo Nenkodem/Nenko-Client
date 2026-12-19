@@ -52,11 +52,21 @@ public class ReconnectModule extends Module {
         connecting = false;
         Minecraft mc = Minecraft.getInstance();
         String label = Lang.t("Reconnect");
-        int w = Math.max(100, mc.font.width(label) + 20);
+        // przycisk pod najnizszym przyciskiem ekranu ("Back to server list"), taki sam rozmiar
+        net.minecraft.client.gui.components.AbstractWidget lowest = null;
+        for (var w : Screens.getButtons(screen)) {
+            if (w instanceof Button && (lowest == null || w.getY() > lowest.getY())) {
+                lowest = (net.minecraft.client.gui.components.AbstractWidget) w;
+            }
+        }
+        final int bx = lowest != null ? lowest.getX() : screen.width / 2 - 100;
+        final int bw = lowest != null ? lowest.getWidth() : 200;
+        final int bh = lowest != null ? lowest.getHeight() : 20;
+        final int by = lowest != null ? lowest.getY() + bh + 4 : screen.height / 2 + 60;
         Screens.getButtons(screen).add(Button.builder(Component.literal(label), b -> {
             attempt = 0;
             connect(screen);
-        }).bounds(6, 6, w, 20).build());
+        }).bounds(bx, by, bw, bh).build());
 
         if (instance.auto.get() && attempt < DELAYS.length) {
             nextAt = System.currentTimeMillis() + DELAYS[attempt] * 1000L;
@@ -80,7 +90,7 @@ public class ReconnectModule extends Module {
             } else {
                 text = Lang.t("Auto reconnect stopped");
             }
-            graphics.drawString(mc.font, text, 6, 30, 0xFFE0E0E0);
+            graphics.drawString(mc.font, text, bx + bw / 2 - mc.font.width(text) / 2, by + bh + 6, 0xFFE0E0E0);
         });
         ScreenEvents.remove(screen).register(s -> {
             if (!connecting) {

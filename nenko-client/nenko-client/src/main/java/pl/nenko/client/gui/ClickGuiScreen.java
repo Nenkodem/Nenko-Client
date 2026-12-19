@@ -58,6 +58,9 @@ public class ClickGuiScreen extends Screen {
     private static String query = "";
 
     private EditBox search;
+    private int sbx;
+    private int sby;
+    private int sbw;
 
     private final long openTime = System.currentTimeMillis();
 
@@ -115,8 +118,13 @@ public class ClickGuiScreen extends Screen {
 
     private void initScaled() {
         int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
-        search = new EditBox(this.font, searchRight() - w, panelY() + 11, w, 18,
+        sbx = searchRight() - w;
+        sby = panelY() + 11;
+        sbw = w;
+        // wlasna ramka (rysowana w render); pole tekstowe bez ramki, wewnatrz niej
+        search = new EditBox(this.font, sbx + 9, sby + 5, w - 18, 10,
                 Component.literal("Search"));
+        search.setBordered(false);
         search.setHint(Component.literal(Lang.t("Search...")));
         search.setMaxLength(24);
         search.setValue(query);
@@ -285,6 +293,10 @@ public class ClickGuiScreen extends Screen {
             int x = grid.x() + (i % grid.cols()) * (grid.tileW() + GAP);
             int y = grid.y() + (i / grid.cols()) * (grid.tileH() + GAP);
             drawTile(graphics, list.get(i), x, y + offset, grid.tileW(), grid.tileH(), mouseX, mouseY);
+        }
+        Ui.draw9(graphics, Ui.BTN, sbx, sby, sbw, 18);
+        if (search.isFocused()) {
+            Ui.draw9(graphics, Ui.BTN_O, sbx, sby, sbw, 18);
         }
         search.render(graphics, mouseX, mouseY, delta);
     }
@@ -485,7 +497,7 @@ public class ClickGuiScreen extends Screen {
                 }
             }
             if (search != null) {
-                boolean inSearch = Ui.inRect(mx, my, search.getX(), search.getY(), search.getWidth(), search.getHeight());
+                boolean inSearch = Ui.inRect(mx, my, sbx, sby, sbw, 18);
                 search.setFocused(inSearch);
                 if (inSearch) {
                     this.setFocused(search);

@@ -20,6 +20,8 @@ public class ConfirmScreen extends Screen {
     private final String message;
     private final String confirmLabel;
     private final Runnable onConfirm;
+    private Runnable onCancel;
+    private boolean done;
 
     public ConfirmScreen(Screen previous, String title, String message, String confirmLabel, Runnable onConfirm) {
         super(Component.literal(title));
@@ -28,6 +30,12 @@ public class ConfirmScreen extends Screen {
         this.message = Lang.t(message);
         this.confirmLabel = Lang.t(confirmLabel);
         this.onConfirm = onConfirm;
+    }
+
+    /** Wywolywane po anulowaniu (przycisk Anuluj albo Esc). */
+    public ConfirmScreen onCancel(Runnable r) {
+        this.onCancel = r;
+        return this;
     }
 
     private int x() {
@@ -39,6 +47,7 @@ public class ConfirmScreen extends Screen {
     }
 
     private void confirm() {
+        done = true;
         Minecraft.getInstance().setScreen(previous);
         onConfirm.run();
     }
@@ -89,6 +98,9 @@ public class ConfirmScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().setScreen(previous);
+        if (!done && onCancel != null) {
+            onCancel.run();
+        }
     }
 
     @Override

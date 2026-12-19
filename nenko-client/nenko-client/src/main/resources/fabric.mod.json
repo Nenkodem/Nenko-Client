@@ -12,7 +12,8 @@
   "license": "All Rights Reserved",
   "environment": "client",
   "entrypoints": {
-    "client": ["pl.nenko.client.NenkoClient"]
+    "client": ["pl.nenko.client.NenkoClient"],
+    "modmenu": ["pl.nenko.client.ModMenuEntry"]
   },
   "depends": {
     "fabricloader": ">=0.18.1",

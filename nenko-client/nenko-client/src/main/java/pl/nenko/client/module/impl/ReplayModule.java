@@ -64,6 +64,10 @@ public class ReplayModule extends Module {
                     instance.toggle();
                     pl.nenko.client.NenkoConfig.save(NenkoClient.MODULES);
                     ReconnectModule.rejoin(server);
+                }).onCancel(() -> {
+                    // modul zostaje wlaczony, nagrywanie zacznie sie po nastepnym wejsciu na serwer
+                    instance.toggle();
+                    pl.nenko.client.NenkoConfig.save(NenkoClient.MODULES);
                 }));
         return true;
     }
