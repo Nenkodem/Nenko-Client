@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -39,7 +38,8 @@ public final class Compat {
 
     public static void renderShape(PoseStack poseStack, VertexConsumer lines, VoxelShape shape,
                                    double x, double y, double z, int color, float width) {
-        ShapeRenderer.renderShape(poseStack, lines, shape, x, y, z, color);
+        net.minecraft.client.renderer.LevelRenderer.renderShape(poseStack, lines, shape, x, y, z,
+                ((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f, ((color >>> 24) & 0xFF) / 255f);
     }
 
     public static void openFolder(Path dir) {
@@ -102,7 +102,7 @@ public final class Compat {
         return new CommonListenerCookie(profile,
                 mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null),
                 ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
-                new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY);
+                new TitleScreen(), new java.util.HashMap<>(), null, false, java.util.Map.of(), ServerLinks.EMPTY);
     }
 
     public static String playerName(PlayerInfo info) {

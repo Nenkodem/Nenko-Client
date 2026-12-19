@@ -38,6 +38,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacyGui = mc.legacy_gui == 'true'
     // 1.21.4: DynamicTexture(NativeImage) bez podpisu tekstury
     def legacyTex = mc.legacy_dyntex == 'true'
+    // 1.21.1: blit bez RenderType, NativeImage w ABGR (getPixelRGBA), getTimer zamiast getDeltaTracker
+    def legacy1211 = mc.legacy_1211 == 'true'
     // nakladki: najpierw wspolna (mc.overlay), potem wlasna wersji (nadpisuje)
     def overlayDirs = []
     if (mc.overlay) overlayDirs << file("versions/${mc.overlay}/java")
@@ -62,6 +64,15 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')
                 l = l.replaceAll(/(pose\(\)\.translate\(.*)\);$/, '$1, 0f);')
                 l = l.replaceAll(/(pose\(\)\.scale\(.*)\);$/, '$1, 1f);')
+                return l
+            }
+        }
+        if (legacy1211) {
+            filter { String l ->
+                l = l.replace('net.minecraft.client.renderer.RenderType::guiTextured, ', '').replace('RenderType::guiTextured, ', '')
+                l = l.replaceAll(/(\w+)\.getPixel\(/, 'pl.nenko.client.compat.Px.get($1, ')
+                l = l.replaceAll(/(\w+)\.setPixel\(/, 'pl.nenko.client.compat.Px.set($1, ')
+                l = l.replace('getDeltaTracker()', 'getTimer()')
                 return l
             }
         }
@@ -90,6 +101,9 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     }
     if (legacyInput) {
         from('versions/_legacy_input/java')
+    }
+    if (legacy1211) {
+        from('versions/_legacy_1211/java')
     }
     overlayDirs.each { from(it) }
     into genSrc
