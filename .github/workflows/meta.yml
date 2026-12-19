@@ -6,6 +6,14 @@ on:
         description: 'Minecraft version to inspect'
         required: false
         default: '26.4.1'
+      fapi:
+        description: 'Fabric API version to scan'
+        required: false
+        default: ''
+      find:
+        description: 'Regex of class names to find in client jar'
+        required: false
+        default: ''
       classes:
         description: 'Space separated classes to javap'
         required: false
@@ -32,3 +40,18 @@ jobs:
           echo '--- classes with Extractor'
           unzip -l client.jar | awk '{print $4}' | grep -E 'Extractor' | head -20
           for c in $CLASSES; do echo "=========== $c"; javap -p -cp client.jar "$c" || true; done
+      - name: Fabric API modules
+        env:
+          FAPI: ${{ github.event.inputs.fapi }}
+        run: |
+          [ -z "$FAPI" ] && exit 0
+          curl -s -o fapi.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar"
+          mkdir fm && cd fm && unzip -q ../fapi.jar 'META-INF/jars/*' || true
+          ls META-INF/jars | head -80
+          for j in META-INF/jars/*.jar; do unzip -l "$j" | awk '{print $4}' | grep -E '(keymapping|keybinding|KeyMapping|KeyBinding|WorldRenderEvents|LevelRenderEvents|ScreenEvents|Screens\.class|HudRenderCallback|HudElement|HudLayer)' | sed "s|^|$(basename $j): |"; done
+      - name: Find classes by name
+        env:
+          FIND: ${{ github.event.inputs.find }}
+        run: |
+          [ -z "$FIND" ] && exit 0
+          unzip -l client.jar | awk '{print $4}' | grep -E "$FIND" | head -60
