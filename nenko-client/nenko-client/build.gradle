@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id "${loom_plugin}" version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -21,9 +21,15 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${mc.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${mc.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${mc.fabric_api_version}"
+    if (mc.unobfuscated == 'true') {
+        // 26.x: Minecraft bez obfuskacji, nie trzeba mapowan ani remapowania modow
+        implementation "net.fabricmc:fabric-loader:${mc.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${mc.fabric_api_version}"
+    } else {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${mc.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${mc.fabric_api_version}"
+    }
 }
 
 // kod: wspolny katalog src/main/java, a pliki z versions/<wersja>/java zastepuja te o tej samej sciezce
@@ -130,6 +136,6 @@ tasks.withType(JavaCompile).configureEach {
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(mc.java_version)
+    targetCompatibility = JavaVersion.toVersion(mc.java_version)
 }

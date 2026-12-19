@@ -18,6 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { mc: '26.4.1', java: '25', experimental: true, extra: '-Ploom_plugin=net.fabricmc.fabric-loom -Ploom_version=1.20.1' }
           - { mc: '1.21.11', java: '21', experimental: false }
           - { mc: '1.21.10', java: '21', experimental: true }
           - { mc: '1.21.8', java: '21', experimental: true }
@@ -40,7 +41,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build JAR
-        run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }}
+        run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
 
       - name: Upload JAR
         uses: actions/upload-artifact@v6
