@@ -145,6 +145,25 @@ public final class SkinPreview {
                     }
                 }
                 if (models == null) {
+                    // starsze wersje: zestaw modeli siedzi w polu renderera encji
+                    for (Object holder : new Object[]{mc.getEntityRenderDispatcher(), mc}) {
+                        for (Class<?> k = holder.getClass(); k != null && models == null; k = k.getSuperclass()) {
+                            for (Field f : k.getDeclaredFields()) {
+                                if (!Modifier.isStatic(f.getModifiers()) && p[2].isAssignableFrom(f.getType())) {
+                                    f.setAccessible(true);
+                                    models = f.get(holder);
+                                    if (models != null) {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (models != null) {
+                            break;
+                        }
+                    }
+                }
+                if (models == null) {
                     continue;
                 }
                 c.setAccessible(true);
@@ -153,6 +172,7 @@ public final class SkinPreview {
             }
             if (widget == null) {
                 failed = true;
+                NenkoClient.LOGGER.warn("Nenko: podglad skina niedostepny (brak pasujacego konstruktora widgetu)");
                 return;
             }
             // pola obrotu: pierwsze nie-statyczne, nie-finalne float = X, drugie = Y
