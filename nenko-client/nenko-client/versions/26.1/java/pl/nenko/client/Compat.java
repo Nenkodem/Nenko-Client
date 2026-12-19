@@ -59,6 +59,10 @@ public final class Compat {
         void render(PoseStack poseStack, MultiBufferSource consumers, Vec3 cameraPos);
     }
 
+    public static void filter(net.minecraft.client.gui.components.EditBox box, java.util.function.Predicate<String> filter) {
+        ((FilterBox) box).nenko$setFilter(filter);
+    }
+
     public static void registerWorldRender(WorldBlocks r) {
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.AFTER_TRANSLUCENT_FEATURES.register(context ->
                 r.render(context.poseStack(), context.bufferSource(),

@@ -92,7 +92,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('net.minecraft.client.gui.screens.OptionsScreen', 'net.minecraft.client.gui.screens.options.OptionsScreen').replace('new OptionsScreen(self, mc.options)', 'new OptionsScreen(self, mc.options, false)')
                 l = l.replace('c.nonEmptyStream()', 'c.nonEmptyItemCopyStream()').replace('c.stream().forEach(list::add)', 'c.allItemsCopyStream().forEach(list::add)')
                 l = l.replace('mc.player.displayClientMessage(', 'pl.nenko.client.Compat.message(mc.player, ')
-                l = l.replaceAll(/^(\s*)(\w+)\.setFilter\(.*\);\s*$/, '$1// setFilter: niedostepne w 26.x')
+                l = l.replaceAll(/^(\s*)(\w+)\.setFilter\((.*)\);\s*$/, '$1pl.nenko.client.Compat.filter($2, $3);')
                 return l
             }
         }

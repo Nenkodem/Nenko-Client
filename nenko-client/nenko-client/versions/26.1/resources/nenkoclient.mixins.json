@@ -8,6 +8,7 @@
     "MinecraftTargetMixin",
     "GameRendererMixin",
     "MouseHandlerMixin",
+    "EditBoxFilterMixin",
     "EntityTurnMixin",
     "LivingEntityRendererMixin",
     "EntityRendererMixin",
