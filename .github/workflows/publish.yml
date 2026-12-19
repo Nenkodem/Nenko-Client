@@ -62,6 +62,9 @@ jobs:
               '1.21.1': (['1.21', '1.21.1'], 'release'),
           }
           changelog = open('changelog.md', encoding='utf8').read()
+          # wersje dodane pozniej dostaja krotka notke zamiast calego changeloga
+          support_note = '## New\n- Added support for Minecraft 1.21 – 1.21.3.\n'
+          notes = {'1.21.3': support_note, '1.21.1': support_note}
           dry = os.environ.get('DRY') == 'true'
           for mc, (games, channel) in targets.items():
               jars = [j for j in glob.glob('jars/jar-%s/*.jar' % mc) if 'sources' not in j and 'dev' not in j]
@@ -70,7 +73,7 @@ jobs:
               data = {
                   'name': '%s+%s' % (version, mc),
                   'version_number': '%s+%s' % (version, mc),
-                  'changelog': changelog,
+                  'changelog': notes.get(mc, changelog),
                   'dependencies': [{'project_id': 'P7dR8mSH', 'dependency_type': 'required'}],
                   'game_versions': games,
                   'version_type': channel,
