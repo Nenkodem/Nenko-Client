@@ -67,6 +67,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('RenderPipelines.GUI_TEXTURED', 'RenderType::guiTextured')
                 l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')
                 l = l.replaceAll(/(pose\(\)\.translate\(.*)\);$/, '$1, 0f);')
+                l = l.replace('translate(0.0001f, 0f, 0f)', 'translate(0f, 0f, 300f)')
                 l = l.replaceAll(/(pose\(\)\.scale\(.*)\);$/, '$1, 1f);')
                 return l
             }

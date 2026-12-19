@@ -237,7 +237,11 @@ public final class SkinPreview {
         int cw = Math.max(3, Math.round(10f * u * (float) Math.abs(c)));
         // plaszczyzna peleryny jest ok. 2,6 jednostki za srodkiem ciala, wiec przy obrocie przesuwa sie w bok
         float shift = (float) (-Math.sin(rad)) * 2.6f * u;
+        // na starszych wersjach model ma glebie: nakladka musi byc przed nim (tam translate dostaje z = 300)
+        g.pose().pushMatrix();
+        g.pose().translate(0.0001f, 0f);
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CAPE_TEX,
                 Math.round(x + w / 2f + shift - cw / 2f), Math.round(top), 16f, 16f, cw, ch, 160, 256, 1024, 512);
+        g.pose().popMatrix();
     }
 }
