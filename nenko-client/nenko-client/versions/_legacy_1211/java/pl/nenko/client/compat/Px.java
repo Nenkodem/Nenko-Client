@@ -50,4 +50,18 @@ public final class Px {
         g.blit(tex, x, y, w, h, u, v, uw, vh, tw, th);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
     }
+
+    public static void sprite(net.minecraft.client.gui.GuiGraphics g, net.minecraft.resources.ResourceLocation id,
+                              int x, int y, int w, int h) {
+        g.blitSprite(id, x, y, w, h);
+    }
+
+    public static void sprite(net.minecraft.client.gui.GuiGraphics g, net.minecraft.resources.ResourceLocation id,
+                              int x, int y, int w, int h, int tint) {
+        float a = ((tint >>> 24) & 0xFF) / 255f;
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255f,
+                ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, a == 0f ? 1f : a);
+        g.blitSprite(id, x, y, w, h);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
 }

@@ -69,6 +69,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         }
         if (legacy1211) {
             filter { String l ->
+                l = l.replaceAll(/(\w+)\.blitSprite\((?:net\.minecraft\.client\.renderer\.)?RenderType::guiTextured,\s*/, 'pl.nenko.client.compat.Px.sprite($1, ')
                 l = l.replaceAll(/(\w+)\.blit\((?:net\.minecraft\.client\.renderer\.)?RenderType::guiTextured,\s*/, 'pl.nenko.client.compat.Px.blit($1, ')
                 l = l.replaceAll(/(\w+)\.getPixel\(/, 'pl.nenko.client.compat.Px.get($1, ')
                 l = l.replaceAll(/(\w+)\.setPixel\(/, 'pl.nenko.client.compat.Px.set($1, ')
