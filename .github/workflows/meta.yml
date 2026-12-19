@@ -5,14 +5,22 @@ jobs:
   meta:
     runs-on: ubuntu-latest
     steps:
-      - name: Fabric API versions
+      - name: Game versions 26.x and Java
         run: |
-          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o '<version>[^<]*</version>' | sed 's/<[^>]*>//g' | grep -E '\+(1\.20\.1|1\.21(\.[0-9]+)?|26\.[0-9.]+)$' | sort -V | awk -F+ '{last[$2]=$0} END{for(k in last) print last[k]}' | sort -V
-      - name: Loader and loom
+          curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o m.json
+          python3 - <<'PY'
+          import json, urllib.request
+          m = json.load(open('m.json'))
+          print('latest', m['latest'])
+          for v in m['versions']:
+              if v['id'].startswith('26.') and v['type'] == 'release':
+                  d = json.load(urllib.request.urlopen(v['url']))
+                  print(v['id'], d.get('javaVersion'), v['releaseTime'])
+          PY
+      - name: Loader
+        run: curl -s https://meta.fabricmc.net/v2/versions/loader | python3 -c "import json,sys; d=json.load(sys.stdin); print([x['version'] for x in d[:4]])"
+      - name: Loom
         run: |
-          curl -s https://meta.fabricmc.net/v2/versions/loader | head -c 400; echo
-          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -E '<(latest|release)>'
-          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-loom-remap/maven-metadata.xml | grep -E '<(latest|release)>'
-      - name: Game versions
-        run: |
-          curl -s https://meta.fabricmc.net/v2/versions/game | python3 -c "import json,sys; print([v['version'] for v in json.load(sys.stdin) if v['stable']][:40])"
+          for a in fabric-loom fabric-loom-remap; do echo "== $a"; curl -s https://maven.fabricmc.net/net/fabricmc/$a/maven-metadata.xml | grep -oE '<version>[^<]*</version>' | sed 's/<[^>]*>//g' | tail -6; done
+      - name: Fabric API for 26
+        run: curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE '<version>[^<]*</version>' | sed 's/<[^>]*>//g' | grep -E '\+26\.' | sort -V | tail -15
