@@ -77,6 +77,16 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('.renderItemDecorations(', '.itemDecorations(').replace('.renderFakeItem(', '.fakeItem(').replace('.renderItem(', '.item(')
                 l = l.replaceAll(/void render\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'void extractRenderState(GuiGraphicsExtractor $1, int $2, int $3, float $4)')
                 l = l.replace('super.render(', 'super.extractRenderState(')
+                l = l.replaceAll(/(\w+)\.render\((graphics|g), /, '$1.extractRenderState($2, ')
+                l = l.replace('KeyBindingHelper.registerKeyBinding(', 'KeyMappingHelper.registerKeyMapping(').replace('KeyBindingHelper', 'KeyMappingHelper')
+                l = l.replace('client.keybinding.v1', 'client.keymapping.v1')
+                l = l.replace('ScreenEvents.afterRender(', 'ScreenEvents.afterExtract(').replace('Screens.getButtons(', 'Screens.getWidgets(')
+                l = l.replace('net.minecraft.client.GuiMessageTag', 'net.minecraft.client.multiplayer.chat.GuiMessageTag').replace('net.minecraft.client.GuiMessage;', 'net.minecraft.client.multiplayer.chat.GuiMessage;')
+                l = l.replace('PlayerFaceRenderer.draw(', 'PlayerFaceExtractor.extractRenderState(').replace('PlayerFaceRenderer', 'PlayerFaceExtractor')
+                l = l.replace('net.minecraft.client.gui.screens.OptionsScreen', 'net.minecraft.client.gui.screens.options.OptionsScreen').replace('new OptionsScreen(self, mc.options)', 'new OptionsScreen(self, mc.options, false)')
+                l = l.replace('c.nonEmptyStream()', 'c.nonEmptyItemCopyStream()').replace('c.stream().forEach(list::add)', 'c.allItemsCopyStream().forEach(list::add)')
+                l = l.replace('mc.player.displayClientMessage(', 'pl.nenko.client.Compat.message(mc.player, ')
+                l = l.replaceAll(/^(\s*)(\w+)\.setFilter\(.*\);\s*$/, '$1// setFilter: niedostepne w 26.x')
                 return l
             }
         }
