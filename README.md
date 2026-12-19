@@ -35,7 +35,8 @@
 - **Chat** – message **search**, longer history (you choose the size), **player heads** before nicknames, stacking of repeated messages, persistent local chat history.
 - **Container Tooltip** – peek into shulker boxes and other containers from the tooltip, with real shulker colours and rounded slots.
 - **Crosshair** – a clean, customisable crosshair.
-- **Borderless Fullscreen** and **Reconnect** (a Reconnect button on the disconnect screen and optional auto reconnect).
+- **Borderless Fullscreen** – a fullscreen window without borders.
+- **Reconnect** – a Reconnect button on the disconnect screen and optional auto reconnect.
 
 ### ⚡ Performance
 - **Dynamic FPS** – lower FPS when the window is inactive or minimized.
