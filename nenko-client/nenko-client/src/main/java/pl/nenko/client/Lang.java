@@ -157,6 +157,8 @@ public final class Lang {
             Map.entry("Starts turning red at (ms)", "Zaczyna czerwienieć od (ms)"),
             Map.entry("Show ping in player list", "Pokaż ping na liście graczy (Tab)"),
             Map.entry("Reconnect", "Połącz ponownie"),
+            Map.entry("Enable Replay?", "Włączyć Replay?"),
+            Map.entry("Replay must be on before you join. Reconnect now?", "Replay musi być włączony przed wejściem. Połączyć ponownie?"),
             Map.entry("Cosmetics", "Kosmetyki"),
             Map.entry("You don't have any cosmetics yet.", "Nie masz jeszcze żadnych kosmetyków."),
             Map.entry("Nenko Cape", "Peleryna Nenko"),

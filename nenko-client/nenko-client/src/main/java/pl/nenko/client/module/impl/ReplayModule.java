@@ -8,6 +8,7 @@ import pl.nenko.client.module.ChoiceSetting;
 import pl.nenko.client.module.KeySetting;
 import pl.nenko.client.module.Module;
 import pl.nenko.client.module.Setting;
+import pl.nenko.client.ReplayPlayer;
 import pl.nenko.client.ReplayRecorder;
 
 /**
@@ -44,6 +45,27 @@ public class ReplayModule extends Module {
         length.setVisibleWhen(instantOn::get);
         Setting saveKey = addSetting(new KeySetting("key", "Save clip key", () -> NenkoClient.REPLAY_SAVE_KEY));
         saveKey.setVisibleWhen(instantOn::get);
+    }
+
+    /**
+     * Wlaczenie modulu na serwerze: nagrywanie wymaga sesji od wejscia, wiec pytamy o ponowne polaczenie.
+     * Zwraca true, gdy pokazano pytanie (wtedy wlaczenie nastapi dopiero po potwierdzeniu).
+     */
+    public static boolean confirmEnable(net.minecraft.client.gui.screens.Screen from) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (instance == null || instance.isEnabled() || mc.level == null || mc.getCurrentServer() == null
+                || mc.hasSingleplayerServer() || ReplayPlayer.isPlaying()) {
+            return false;
+        }
+        net.minecraft.client.multiplayer.ServerData server = mc.getCurrentServer();
+        mc.setScreen(new pl.nenko.client.gui.ConfirmScreen(from, "Enable Replay?",
+                "Replay must be on before you join. Reconnect now?",
+                "Reconnect", () -> {
+                    instance.toggle();
+                    pl.nenko.client.NenkoConfig.save(NenkoClient.MODULES);
+                    ReconnectModule.rejoin(server);
+                }));
+        return true;
     }
 
     public static boolean active() {

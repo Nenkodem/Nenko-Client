@@ -90,6 +90,14 @@ public class ReconnectModule extends Module {
         });
     }
 
+    /** Rozlacza i od razu wchodzi ponownie na ten sam serwer (np. po wlaczeniu Replay). */
+    public static void rejoin(ServerData server) {
+        Minecraft mc = Minecraft.getInstance();
+        last = server;
+        mc.disconnect(new TitleScreen(), false);
+        connect(null);
+    }
+
     /** Laczy z ostatnim serwerem; ConnectScreen.startConnecting wolane refleksja, bo sygnatura rozni sie miedzy wersjami. */
     private static void connect(Screen from) {
         if (last == null) {

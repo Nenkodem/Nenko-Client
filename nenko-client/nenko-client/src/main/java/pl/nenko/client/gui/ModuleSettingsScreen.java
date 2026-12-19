@@ -678,6 +678,10 @@ public class ModuleSettingsScreen extends Screen {
 
             // wiersz 0: wlaczenie funkcji (caly wiersz jest klikalny)
             if (Ui.inRect(mx, my, rowLeft(0), rowY(0), rowW(0), ROW_H)) {
+                if (module instanceof pl.nenko.client.module.impl.ReplayModule
+                        && pl.nenko.client.module.impl.ReplayModule.confirmEnable(this)) {
+                    return true;
+                }
                 if (!module.isBlocked()) {
                     module.toggle();
                 }

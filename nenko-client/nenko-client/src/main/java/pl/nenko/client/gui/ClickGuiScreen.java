@@ -470,6 +470,10 @@ public class ClickGuiScreen extends Screen {
                     boolean onSwitch = Ui.inRect(mx, my, tx - 4, ty - 4, TOGGLE_W + 8, TOGGLE_H + 8);
                     // przelacznik wlacza/wylacza, reszta kafelka otwiera ustawienia (jesli sa)
                     if (onSwitch || module.getSettings().isEmpty()) {
+                        if (module instanceof pl.nenko.client.module.impl.ReplayModule
+                                && pl.nenko.client.module.impl.ReplayModule.confirmEnable(this)) {
+                            return true;
+                        }
                         module.toggle();
                         NenkoConfig.save(NenkoClient.MODULES);
                     } else if (module instanceof pl.nenko.client.module.impl.WaypointModule) {

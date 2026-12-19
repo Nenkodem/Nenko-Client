@@ -24,9 +24,9 @@ public class ConfirmScreen extends Screen {
     public ConfirmScreen(Screen previous, String title, String message, String confirmLabel, Runnable onConfirm) {
         super(Component.literal(title));
         this.previous = previous;
-        this.title = title;
-        this.message = message;
-        this.confirmLabel = confirmLabel;
+        this.title = Lang.t(title);
+        this.message = Lang.t(message);
+        this.confirmLabel = Lang.t(confirmLabel);
         this.onConfirm = onConfirm;
     }
 
