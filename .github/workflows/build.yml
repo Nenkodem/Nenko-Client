@@ -1,8 +1,14 @@
 name: Build
 
-run-name: ${{ inputs.label != '' && inputs.label || 'Build' }}
+run-name: ${{ inputs.label != '' && inputs.label || github.event.head_commit.message || 'Build' }}
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'backend/**'
   workflow_dispatch:
     inputs:
       label:
