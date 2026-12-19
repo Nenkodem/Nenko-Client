@@ -33,7 +33,7 @@ read and reviewed. It is NOT open source.
 3. Third-party components
    - The Poppins font (`poppins.ttf`) is Copyright 2020 The Poppins Project
      Authors and is licensed under the SIL Open Font License 1.1 (see
-     `OFL.txt` in the same folder). That license applies to the font only.
+     `licenses/Poppins-OFL.txt` inside the mod). That license applies to the font only.
    - Minecraft is a trademark and property of Mojang Studios / Microsoft.
      Nenko Client is an unofficial mod and is not affiliated with, endorsed
      by or approved by Mojang or Microsoft. No Minecraft code or assets are
