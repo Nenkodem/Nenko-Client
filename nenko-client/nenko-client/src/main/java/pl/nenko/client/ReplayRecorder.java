@@ -60,8 +60,6 @@ public final class ReplayRecorder {
     }
 
     private static volatile Pending pending;
-    /** Bajty zapisane w biezacej sesji (gdy modul jest wylaczony, sesja ma limit rozmiaru). */
-    private static long written;
 
     private ReplayRecorder() {
     }
@@ -81,7 +79,7 @@ public final class ReplayRecorder {
         if (info.flow() != PacketFlow.CLIENTBOUND || info.id() != ConnectionProtocol.CONFIGURATION) {
             return;
         }
-        if (ReplayPlayer.owns(connection)) {
+        if (!ReplayModule.active() || ReplayPlayer.owns(connection)) {
             return;
         }
         synchronized (LOCK) {
@@ -96,8 +94,7 @@ public final class ReplayRecorder {
                 startNanos = System.nanoTime();
                 address = connection.getLoggableAddress(false);
                 resetRecording();
-                mark = ReplayModule.active() && ReplayModule.autoStart() ? Long.valueOf(0L) : null;
-                written = 0;
+                mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie mozna zaczac nagrywania", e);
                 active = null;
@@ -132,10 +129,6 @@ public final class ReplayRecorder {
                 out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
                 out.writeInt(data.length);
                 out.write(data);
-                written += data.length + 9L;
-                if (written > 1_500_000_000L && !ReplayModule.active() && mark == null) {
-                    closeLocked(true);
-                }
             }
         } catch (Exception e) {
             // pojedynczy nieudany pakiet pomijamy
@@ -441,15 +434,6 @@ public final class ReplayRecorder {
         }, "nenko-replay-save");
         thread.setDaemon(true);
         thread.start();
-    }
-
-    /** Modul wylaczony: porzuca biezace nagranie, ale sesja trwa, zeby mozna go bylo wlaczyc w kazdej chwili. */
-    public static void moduleDisabled() {
-        synchronized (LOCK) {
-            if (active != null) {
-                resetRecording();
-            }
-        }
     }
 
     public static void stop() {

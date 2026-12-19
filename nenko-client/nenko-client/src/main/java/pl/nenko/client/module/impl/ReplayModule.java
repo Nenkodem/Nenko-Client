@@ -66,7 +66,7 @@ public class ReplayModule extends Module {
 
     @Override
     public void onDisable() {
-        ReplayRecorder.moduleDisabled();
+        ReplayRecorder.stop();
     }
 
     @Override
