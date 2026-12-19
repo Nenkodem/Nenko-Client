@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
@@ -24,6 +25,9 @@ public abstract class ChatComponentMixin {
     /** Zapobiega petli: nasze ponowne dodanie przerobionej wiadomosci nie jest przerabiane drugi raz. */
     @Unique
     private boolean nenko$busy;
+
+    @Shadow
+    protected abstract void addMessage(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag tag);
 
     @ModifyConstant(method = {"addMessageToQueue", "addMessageToDisplayQueue"},
             constant = @Constant(intValue = 100), require = 0)
@@ -58,7 +62,7 @@ public abstract class ChatComponentMixin {
         if (result != message) {
             nenko$busy = true;
             try {
-                self.addMessage(result, signature, source, tag);
+                this.addMessage(result, signature, source, tag);
             } finally {
                 nenko$busy = false;
             }
