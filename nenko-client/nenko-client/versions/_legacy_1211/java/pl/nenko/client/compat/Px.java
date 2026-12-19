@@ -22,12 +22,16 @@ public final class Px {
     /** blit jak w nowszych wersjach: (tekstura, x, y, u, v, w, h, tw, th). */
     public static void blit(net.minecraft.client.gui.GuiGraphics g, net.minecraft.resources.ResourceLocation tex,
                             int x, int y, float u, float v, int w, int h, int tw, int th) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         g.blit(tex, x, y, w, h, u, v, w, h, tw, th);
     }
 
     /** (tekstura, x, y, u, v, w, h, uw, vh, tw, th). */
     public static void blit(net.minecraft.client.gui.GuiGraphics g, net.minecraft.resources.ResourceLocation tex,
                             int x, int y, float u, float v, int w, int h, int uw, int vh, int tw, int th) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         g.blit(tex, x, y, w, h, u, v, uw, vh, tw, th);
     }
 
@@ -37,6 +41,8 @@ public final class Px {
         float a = ((tint >>> 24) & 0xFF) / 255f;
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255f,
                 ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, a == 0f ? 1f : a);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         g.blit(tex, x, y, w, h, u, v, w, h, tw, th);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
     }
@@ -47,6 +53,8 @@ public final class Px {
         float a = ((tint >>> 24) & 0xFF) / 255f;
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255f,
                 ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, a == 0f ? 1f : a);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         g.blit(tex, x, y, w, h, u, v, uw, vh, tw, th);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
     }

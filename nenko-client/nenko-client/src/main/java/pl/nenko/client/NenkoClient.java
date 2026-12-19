@@ -77,15 +77,20 @@ public class NenkoClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                     (s, graphics, mouseX, mouseY, tickDelta) -> {
+                        final int fx = (int) (mouseX / pl.nenko.client.gui.FixedScale.s());
+                        final int fy = (int) (mouseY / pl.nenko.client.gui.FixedScale.s());
+                        pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                         pl.nenko.client.ReplayPlayer.renderStatus(graphics);
                         // powiadomienia i okienko rozmowy na wierzchu menu (a nie zamazane pod tlem ekranu)
                         Compat.nextStratum(graphics);
                         Toasts.render(graphics);
                         pl.nenko.client.gui.CallUi.render(graphics);
                         if (!(s instanceof pl.nenko.client.gui.ShotEditorScreen)) {
-                            pl.nenko.client.ScreenshotManager.render(graphics, mouseX, mouseY);
+                            pl.nenko.client.ScreenshotManager.render(graphics, fx, fy);
                         }
+                        });
                     });
+            pl.nenko.client.gui.ScaleGuard.onInit(client, screen);
             pl.nenko.client.module.impl.ReconnectModule.onScreen(screen);
             if (screen instanceof net.minecraft.client.gui.screens.DirectJoinServerScreen) {
                 pl.nenko.client.gui.ServerPreview.attach(screen);
@@ -112,6 +117,7 @@ public class NenkoClient implements ClientModInitializer {
                 (handler, client) -> ServerRules.onLeave(client));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            pl.nenko.client.gui.ScaleGuard.tick(client);
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.WaypointScreen(false));
@@ -162,7 +168,7 @@ public class NenkoClient implements ClientModInitializer {
             }
         });
 
-        Compat.registerHud(graphics -> {
+        Compat.registerHud(graphics -> pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                     Minecraft mc = Minecraft.getInstance();
                     pl.nenko.client.CallManager.captureHook();
                     // w edytorze HUD elementy rysuje sam edytor
@@ -180,7 +186,7 @@ public class NenkoClient implements ClientModInitializer {
                     if (mc.screen == null) {
                         pl.nenko.client.gui.CallUi.render(graphics);
                     }
-                });
+                }));
 
         LOGGER.info("Nenko Client zaladowany!");
     }
