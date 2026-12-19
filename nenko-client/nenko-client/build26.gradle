@@ -1,0 +1,7 @@
+plugins {
+    // 26.x: Minecraft bez obfuskacji, Loom bez remapowania
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+apply from: 'common.gradle'

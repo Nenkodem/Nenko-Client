@@ -8,3 +8,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
+// wersje 26.x buduje inna wtyczka Loom (build26.gradle)
+def targetProp = gradle.startParameter.projectProperties.get('target')
+if (targetProp != null && targetProp.startsWith('26')) {
+    rootProject.buildFileName = 'build26.gradle'
+}
