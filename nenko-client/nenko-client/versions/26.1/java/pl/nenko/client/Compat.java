@@ -60,7 +60,9 @@ public final class Compat {
     }
 
     public static void registerWorldRender(WorldBlocks r) {
-        // 26.x: rysowanie w swiecie przeszlo na model extract/submit; podswietlanie blokow jeszcze niedostepne
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.AFTER_TRANSLUCENT_FEATURES.register(context ->
+                r.render(context.poseStack(), context.bufferSource(),
+                        net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().position()));
     }
 
     /** Styl z czcionka nenkoclient:icons. */
