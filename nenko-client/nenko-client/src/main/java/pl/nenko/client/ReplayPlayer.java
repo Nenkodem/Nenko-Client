@@ -561,8 +561,8 @@ public final class ReplayPlayer {
     }
 
     /**
-     * Widok nagrywajacego: Shift wlacza osobna kamere (lot swobodny), kolejny Shift wraca do widoku nagrywajacego.
-     * W locie: WASD, Spacja w gore, Ctrl w dol, klik na gracza = patrzysz jego oczami.
+     * Widok nagrywajacego: Shift wlacza osobna kamere (lot swobodny). W locie: WASD, Spacja w gore, Shift w dol,
+     * klik na gracza (takze nagrywajacego) = patrzysz jego oczami, Shift z takiego widoku wraca do lotu.
      */
     private static void spectate(Minecraft mc) {
         long handle = Compat.windowHandle(mc.getWindow());
@@ -575,23 +575,26 @@ public final class ReplayPlayer {
             return;
         }
         net.minecraft.world.entity.Entity cam = mc.getCameraEntity();
-        if (shift && !shiftWas) {
-            if (cam == mc.player) {
-                startFly(mc);
-            } else {
-                mc.setCameraEntity(mc.player);
-            }
+        if (shift && !shiftWas && (flyCam == null || cam != flyCam)) {
+            // Shift z widoku nagrywajacego (albo z widoku innego gracza) wlacza osobna kamere w tym miejscu
+            startFly(mc, cam);
+            flyShiftReady = false;
             cam = mc.getCameraEntity();
         }
+        if (!shift) {
+            flyShiftReady = true;
+        }
         if (flyCam != null && cam == flyCam) {
-            flyTick(mc, handle, click && !clickWas);
+            flyTick(mc, handle, click && !clickWas, shift && flyShiftReady);
         }
         shiftWas = shift;
         clickWas = click;
     }
 
-    private static void startFly(Minecraft mc) {
-        var p = mc.player;
+    private static boolean flyShiftReady;
+
+    private static void startFly(Minecraft mc, net.minecraft.world.entity.Entity from) {
+        var p = from != null ? from : mc.player;
         var a = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
         a.setPos(p.getX(), p.getEyeY() - a.getEyeHeight(), p.getZ());
         a.setYRot(p.getYRot());
@@ -605,12 +608,12 @@ public final class ReplayPlayer {
         mc.setCameraEntity(a);
     }
 
-    private static void flyTick(Minecraft mc, long handle, boolean clicked) {
+    private static void flyTick(Minecraft mc, long handle, boolean clicked, boolean down) {
         var o = mc.options;
         var a = flyCam;
         double fwd = (keyDown(handle, o.keyUp) ? 1 : 0) - (keyDown(handle, o.keyDown) ? 1 : 0);
         double str = (keyDown(handle, o.keyLeft) ? 1 : 0) - (keyDown(handle, o.keyRight) ? 1 : 0);
-        double vert = (keyDown(handle, o.keyJump) ? 1 : 0) - (keyDown(handle, o.keySprint) ? 1 : 0);
+        double vert = (keyDown(handle, o.keyJump) ? 1 : 0) - (down ? 1 : 0);
         double yaw = Math.toRadians(a.getYRot());
         double sin = Math.sin(yaw);
         double cos = Math.cos(yaw);
