@@ -13,6 +13,7 @@
 - Redesigned **title screen** and **pause menu** with rounded buttons and a fixed size that does not depend on your GUI scale.
 - A row of icons in the corner opens **Settings, Gallery, Friends, Replays**, and switches to the regular Minecraft menu and back (remembered separately for the main and pause menu).
 - Click the logo or press the **menu key** (Right Shift by default) to open the **Nenko Client menu** with all modules, a **search field** and a **HUD editor**.
+- **Server preview in Direct Connection** – type an address and see the server exactly like in the server list.
 - Clean **Poppins** menu font (switchable back to the Minecraft font in Settings), smooth icons, animations, **17 languages** picked automatically from your game language.
 
 ### 📊 HUD
@@ -34,7 +35,11 @@
 - **Chat** – message **search**, longer history (you choose the size), **player heads** before nicknames, stacking of repeated messages, persistent local chat history.
 - **Container Tooltip** – peek into shulker boxes and other containers from the tooltip, with real shulker colours and rounded slots.
 - **Crosshair** – a clean, customisable crosshair.
-- **Borderless Fullscreen**, **Dynamic FPS** (lower FPS when the window is inactive or minimized) and **Reconnect** (a Reconnect button on the disconnect screen and optional auto reconnect).
+- **Borderless Fullscreen** and **Reconnect** (a Reconnect button on the disconnect screen and optional auto reconnect).
+
+### ⚡ Performance
+- **Dynamic FPS** – lower FPS when the window is inactive or minimized.
+- **Distance limits** – skips drawing small, far-away things (dropped items, item frames, armor stands, chests, signs, beds and similar) to save FPS.
 
 ### 🎬 Replay
 - Record gameplay and watch it later from any angle, with **on-screen controls and a scrub bar**.
@@ -46,8 +51,7 @@
 
 ### 👥 Friends and calls
 - Add **friends**, **chat** with them and share **images**.
-- **Voice calls** and **FaceTime-style video calls** between friends, with a floating call window, push to talk, do-not-disturb and distance limits.
-- **Server preview in Direct Connection** – type an address and see the server exactly like in the server list.
+- **Voice calls** and **FaceTime-style video calls** between friends, with a floating call window, push to talk and do-not-disturb.
 
 ### 🛡️ Fair play
 - **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by putting something like `[nenko:freelook,saturation]` in its MOTD. Disabled modules are dimmed, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules can never be disabled.
