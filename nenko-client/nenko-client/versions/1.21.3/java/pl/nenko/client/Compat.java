@@ -95,7 +95,7 @@ public final class Compat {
         if (result != null) {
             profile = result.profile();
         }
-        mc.getSkinManager().getOrLoad(profile).thenAccept(opt -> opt.ifPresent(out));
+        mc.getSkinManager().getOrLoad(profile).thenAccept(out);
     }
 
     public static CommonListenerCookie cookie(Minecraft mc, com.mojang.authlib.GameProfile profile) {
