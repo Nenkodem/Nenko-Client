@@ -55,6 +55,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         exclude overlayFiles
         if (legacyId) {
             filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
+            filter { String line -> line.replaceAll(/\b(screen|mc\.screen)\.resize\(/, '$1.resize(net.minecraft.client.Minecraft.getInstance(), ') }
             filter { String line -> line.replace('vanilla.init(this.width, this.height);', 'vanilla.init(net.minecraft.client.Minecraft.getInstance(), this.width, this.height);') }
         }
         if (legacyTex) {
@@ -64,7 +65,6 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             filter { String l ->
                 l = l.replace('import net.minecraft.client.renderer.RenderPipelines;', 'import net.minecraft.client.renderer.RenderType;')
                 l = l.replace('RenderPipelines.GUI_TEXTURED', 'RenderType::guiTextured')
-                l = l.replaceAll(/\b(screen|mc\.screen)\.resize\(/, '$1.resize(net.minecraft.client.Minecraft.getInstance(), ')
                 l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')
                 l = l.replaceAll(/(pose\(\)\.translate\(.*)\);$/, '$1, 0f);')
                 l = l.replaceAll(/(pose\(\)\.scale\(.*)\);$/, '$1, 1f);')
