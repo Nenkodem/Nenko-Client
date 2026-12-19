@@ -38,7 +38,7 @@ public class ReplayControlsScreen extends Screen {
     }
 
     private static int btnX(int guiW, int i) {
-        return barX(guiW) + barW(guiW) / 2 - 46 + i * 24;
+        return barX(guiW) + barW(guiW) / 2 - 34 + i * 24;
     }
 
     private static int trackX(int guiW) {
@@ -82,10 +82,10 @@ public class ReplayControlsScreen extends Screen {
         }
         NenkoFont.draw(g, mc.font, speed, x + w - 10 - NenkoFont.width(mc.font, speed), y + 8, Theme.MUTED);
 
-        String[] icons = {"slow", ReplayPlayer.isPaused() ? "resume" : "pause", "fast", "cam"};
-        for (int i = 0; i < 4; i++) {
+        String[] icons = {"slow", ReplayPlayer.isPaused() ? "resume" : "pause", "fast"};
+        for (int i = 0; i < 3; i++) {
             int bx = btnX(gw, i);
-            boolean active = i != 3 || ReplayPlayer.hasPositions();
+            boolean active = true;
             boolean hover = interactive && active && Ui.inRect(mouseX, mouseY, bx, y + 4, BTN, BTN);
             Ui.draw9(g, hover ? Ui.BTN_HOVER : Ui.BTN, bx, y + 4, BTN, BTN);
             PixelIcons.draw(g, icons[i], bx, y + 4, BTN, active);
@@ -123,13 +123,12 @@ public class ReplayControlsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
             int y = barY(this.height);
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 3; i++) {
                 if (Ui.inRect(event.x(), event.y(), btnX(this.width, i), y + 4, BTN, BTN)) {
                     switch (i) {
                         case 0 -> ReplayPlayer.slower();
                         case 1 -> ReplayPlayer.togglePause();
-                        case 2 -> ReplayPlayer.faster();
-                        default -> ReplayPlayer.toggleCamera();
+                        default -> ReplayPlayer.faster();
                     }
                     return true;
                 }

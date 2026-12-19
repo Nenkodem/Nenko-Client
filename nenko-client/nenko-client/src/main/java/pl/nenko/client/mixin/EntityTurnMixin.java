@@ -19,6 +19,9 @@ public abstract class EntityTurnMixin {
 
         // replay w widoku gracza: kamera jest zablokowana, myszka jej nie obraca
         if ((Object) this == mc.player && ReplayPlayer.isPlaying() && ReplayPlayer.isFirstPerson()) {
+            if (ReplayPlayer.isFlying()) {
+                ReplayPlayer.flyTurn(yaw, pitch);
+            }
             ci.cancel();
             return;
         }

@@ -210,7 +210,6 @@ public final class ReplayPlayer {
             return;
         }
         if (mc.level != null) {
-            Toasts.push(Lang.t("Leave the world to watch a replay"));
             return;
         }
         loading = true;
@@ -283,6 +282,7 @@ public final class ReplayPlayer {
             hasPositions = hasPos;
             firstPerson = hasPos;
             modeApplied = false;
+            flyCam = null;
             sawLevel = false;
             seekTarget = Double.NaN;
 
@@ -339,12 +339,6 @@ public final class ReplayPlayer {
         speedIndex = Math.max(0, speedIndex - 1);
     }
 
-    public static void toggleCamera() {
-        if (hasPositions) {
-            firstPerson = !firstPerson;
-            modeApplied = false;
-        }
-    }
 
     // ---------- tick ----------
 
@@ -543,11 +537,118 @@ public final class ReplayPlayer {
         clickWas = click;
     }
 
+    /** Osobna kamera widza (lot swobodny); nagrywajacy gracz zostaje w swiecie i jest widoczny. */
+    private static net.minecraft.world.entity.Entity flyCam;
+
+    /** Czy kamera widza leci swobodnie (mysz obraca ta kamera, nie nagrywajacego). */
+    public static boolean isFlying() {
+        Minecraft mc = Minecraft.getInstance();
+        return playing && flyCam != null && mc.getCameraEntity() == flyCam;
+    }
+
+    /** Ruch myszki w locie swobodnym. */
+    public static void flyTurn(double yaw, double pitch) {
+        if (flyCam == null) {
+            return;
+        }
+        flyCam.setYRot(flyCam.getYRot() + (float) yaw * 0.15f);
+        flyCam.setXRot(Math.max(-90f, Math.min(90f, flyCam.getXRot() + (float) pitch * 0.15f)));
+    }
+
+    private static boolean keyDown(long handle, net.minecraft.client.KeyMapping k) {
+        int code = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(k).getValue();
+        return code > 0 && org.lwjgl.glfw.GLFW.glfwGetKey(handle, code) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+    }
+
+    /**
+     * Widok nagrywajacego: Shift wlacza osobna kamere (lot swobodny), kolejny Shift wraca do widoku nagrywajacego.
+     * W locie: WASD, Spacja w gore, Ctrl w dol, klik na gracza = patrzysz jego oczami.
+     */
+    private static void spectate(Minecraft mc) {
+        long handle = Compat.windowHandle(mc.getWindow());
+        boolean shift = org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+                || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        boolean click = org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        if (mc.screen != null) {
+            shiftWas = shift;
+            clickWas = click;
+            return;
+        }
+        net.minecraft.world.entity.Entity cam = mc.getCameraEntity();
+        if (shift && !shiftWas) {
+            if (cam == mc.player) {
+                startFly(mc);
+            } else {
+                mc.setCameraEntity(mc.player);
+            }
+            cam = mc.getCameraEntity();
+        }
+        if (flyCam != null && cam == flyCam) {
+            flyTick(mc, handle, click && !clickWas);
+        }
+        shiftWas = shift;
+        clickWas = click;
+    }
+
+    private static void startFly(Minecraft mc) {
+        var p = mc.player;
+        var a = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        a.setPos(p.getX(), p.getEyeY() - a.getEyeHeight(), p.getZ());
+        a.setYRot(p.getYRot());
+        a.setXRot(p.getXRot());
+        a.xo = a.getX();
+        a.yo = a.getY();
+        a.zo = a.getZ();
+        a.yRotO = a.getYRot();
+        a.xRotO = a.getXRot();
+        flyCam = a;
+        mc.setCameraEntity(a);
+    }
+
+    private static void flyTick(Minecraft mc, long handle, boolean clicked) {
+        var o = mc.options;
+        var a = flyCam;
+        double fwd = (keyDown(handle, o.keyUp) ? 1 : 0) - (keyDown(handle, o.keyDown) ? 1 : 0);
+        double str = (keyDown(handle, o.keyLeft) ? 1 : 0) - (keyDown(handle, o.keyRight) ? 1 : 0);
+        double vert = (keyDown(handle, o.keyJump) ? 1 : 0) - (keyDown(handle, o.keySprint) ? 1 : 0);
+        double yaw = Math.toRadians(a.getYRot());
+        double sin = Math.sin(yaw);
+        double cos = Math.cos(yaw);
+        double speed = 0.5;
+        a.xo = a.getX();
+        a.yo = a.getY();
+        a.zo = a.getZ();
+        a.yRotO = a.getYRot();
+        a.xRotO = a.getXRot();
+        a.setPos(a.getX() + (-sin * fwd + cos * str) * speed, a.getY() + vert * speed, a.getZ() + (cos * fwd + sin * str) * speed);
+        if (clicked && mc.level != null) {
+            Vec3 from = a.getEyePosition();
+            Vec3 to = from.add(a.getViewVector(1.0f).scale(96));
+            net.minecraft.world.entity.player.Player best = null;
+            double bestDist = Double.MAX_VALUE;
+            for (net.minecraft.world.entity.player.Player other : mc.level.players()) {
+                var hit = other.getBoundingBox().inflate(0.3).clip(from, to);
+                if (hit.isPresent()) {
+                    double d = from.distanceToSqr(hit.get());
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = other;
+                    }
+                }
+            }
+            if (best != null) {
+                mc.setCameraEntity(best);
+            }
+        }
+    }
+
     private static void applyCamera(Minecraft mc) {
         if (mc.player == null || mc.gameMode == null) {
             return;
         }
-        if (!firstPerson && mc.screen == null) {
+        if (firstPerson) {
+            spectate(mc);
+        } else if (mc.screen == null) {
             trackPlayers(mc);
         } else if (mc.getCameraEntity() != mc.player) {
             mc.setCameraEntity(mc.player);
@@ -576,6 +677,7 @@ public final class ReplayPlayer {
     }
 
     private static void cleanup() {
+        flyCam = null;
         playing = false;
         loading = false;
         Minecraft mc = Minecraft.getInstance();

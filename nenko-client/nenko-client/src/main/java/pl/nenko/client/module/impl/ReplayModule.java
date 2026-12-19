@@ -62,9 +62,6 @@ public class ReplayModule extends Module {
 
     @Override
     public void onEnable() {
-        if (mc.level != null && !ReplayRecorder.isAvailable()) {
-            Toasts.push(Lang.t("Replay starts recording on your next server join"));
-        }
     }
 
     @Override

@@ -95,9 +95,6 @@ public final class ReplayRecorder {
                 address = connection.getLoggableAddress(false);
                 resetRecording();
                 mark = ReplayModule.autoStart() ? Long.valueOf(0L) : null;
-                if (mark != null) {
-                    Toasts.push(Lang.t("Replay recording started"));
-                }
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: nie mozna zaczac nagrywania", e);
                 active = null;
@@ -230,7 +227,6 @@ public final class ReplayRecorder {
             paused = false;
             PAUSES.clear();
         }
-        Toasts.push(Lang.t("Replay recording started"));
     }
 
     /** Wstrzymuje / wznawia nagrywanie (przerwa nie wchodzi do klipu). */
@@ -248,7 +244,6 @@ public final class ReplayRecorder {
                 pauseStart = nowMs();
             }
         }
-        Toasts.push(isPaused() ? Lang.t("Replay recording paused") : Lang.t("Replay recording resumed"));
     }
 
     /** Konczy nagranie; pyta o zapis albo zapisuje/usuwa wg ustawienia. */
@@ -283,13 +278,11 @@ public final class ReplayRecorder {
             }
             resetRecording();
         }
-        Toasts.push(Lang.t("Replay recording deleted"));
     }
 
     /** Klawisz: start, a przy kolejnym nacisnieciu koniec nagrania. */
     public static void toggleRecording() {
         if (!isAvailable()) {
-            Toasts.push(Lang.t("Replay: not recording (join a server with the module on)"));
         } else if (isMarked()) {
             finishRecording();
         } else {
@@ -330,11 +323,6 @@ public final class ReplayRecorder {
         Minecraft mc = Minecraft.getInstance();
         String text = null;
         int color = 0xFFFF5555;
-        if (isMarked()) {
-            long sec = recordedMs() / 1000;
-            text = (isPaused() ? Lang.t("PAUSED ") : "REC ") + String.format("%d:%02d", sec / 60, sec % 60);
-            color = isPaused() ? 0xFFFFC832 : 0xFFFF5555;
-        }
         float progress = saveProgress;
         if (text == null && progress < 0) {
             return;
@@ -435,7 +423,7 @@ public final class ReplayRecorder {
                         saveProgress = Math.min(1f, (float) done / total);
                     }
                 }
-                Minecraft.getInstance().execute(() -> Toasts.push(Lang.t("Clip saved: ") + fileName));
+                
             } catch (IOException e) {
                 NenkoClient.LOGGER.warn("Replay: zapis klipu nie powiodl sie", e);
                 Minecraft.getInstance().execute(() -> Toasts.push(Lang.t("Replay: saving failed")));
@@ -482,7 +470,6 @@ public final class ReplayRecorder {
         final String addr;
         synchronized (LOCK) {
             if (active == null || out == null) {
-                Toasts.push(Lang.t("Replay: not recording (join a server with the module on)"));
                 return;
             }
             try {
