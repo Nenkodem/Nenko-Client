@@ -30,6 +30,7 @@ jobs:
         env:
           V: ${{ github.event.inputs.version }}
           CLASSES: ${{ github.event.inputs.classes }}
+          FAPI: ${{ github.event.inputs.fapi }}
         run: |
           curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o m.json
           URL=$(python3 -c "import json,os; m=json.load(open('m.json')); print([v['url'] for v in m['versions'] if v['id']==os.environ['V']][0])")
@@ -39,7 +40,13 @@ jobs:
           unzip -l client.jar | awk '{print $4}' | grep -E '^net/minecraft/client/gui/[A-Za-z]+\.class$' | sed 's/.class$//;s|/|.|g' | tr '\n' ' '; echo
           echo '--- classes with Extractor'
           unzip -l client.jar | awk '{print $4}' | grep -E 'Extractor' | head -20
-          for c in $CLASSES; do echo "=========== $c"; javap -p -cp client.jar "$c" || true; done
+          CP=client.jar
+          if [ -n "$FAPI" ]; then
+            curl -s -o fapi.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FAPI/fabric-api-$FAPI.jar"
+            mkdir -p fm0 && (cd fm0 && unzip -q ../fapi.jar 'META-INF/jars/*' || true)
+            for j in fm0/META-INF/jars/*.jar; do CP="$CP:$j"; done
+          fi
+          for c in $CLASSES; do echo "=========== $c"; javap -p -cp "$CP" "$c" || true; done
       - name: Fabric API modules
         env:
           FAPI: ${{ github.event.inputs.fapi }}
