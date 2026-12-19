@@ -1,7 +1,14 @@
-name: Build Nenko Client
+name: Build
+
+run-name: ${{ inputs.label != '' && inputs.label || 'Build' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      label:
+        description: 'Name of this build (shown in the Actions list)'
+        required: false
+        default: ''
 
 jobs:
   build:
