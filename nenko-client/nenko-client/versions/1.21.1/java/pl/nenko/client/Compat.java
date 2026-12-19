@@ -38,8 +38,21 @@ public final class Compat {
 
     public static void renderShape(PoseStack poseStack, VertexConsumer lines, VoxelShape shape,
                                    double x, double y, double z, int color, float width) {
-        net.minecraft.client.renderer.LevelRenderer.renderShape(poseStack, lines, shape, x, y, z,
-                ((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f, ((color >>> 24) & 0xFF) / 255f);
+        com.mojang.blaze3d.vertex.PoseStack.Pose pose = poseStack.last();
+        shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
+            float dx = (float) (x2 - x1);
+            float dy = (float) (y2 - y1);
+            float dz = (float) (z2 - z1);
+            float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (len == 0f) {
+                return;
+            }
+            dx /= len;
+            dy /= len;
+            dz /= len;
+            lines.addVertex(pose, (float) (x1 + x), (float) (y1 + y), (float) (z1 + z)).setColor(color).setNormal(pose, dx, dy, dz);
+            lines.addVertex(pose, (float) (x2 + x), (float) (y2 + y), (float) (z2 + z)).setColor(color).setNormal(pose, dx, dy, dz);
+        });
     }
 
     public static void openFolder(Path dir) {
