@@ -38,14 +38,14 @@ public final class FixedScale {
             return;
         }
         float s = (float) (TARGET / orig);
-        mc.getWindow().setGuiScale(TARGET);
+        mc.getWindow().setGuiScale((int) TARGET);
         g.pose().pushMatrix();
         g.pose().scale(s, s);
         try {
             r.run();
         } finally {
             g.pose().popMatrix();
-            mc.getWindow().setGuiScale(orig);
+            mc.getWindow().setGuiScale((int) orig);
         }
     }
 }

@@ -28,8 +28,8 @@ public final class ScaleGuard {
             return;
         }
         saved = mc.getWindow().getGuiScale();
-        mc.getWindow().setGuiScale(FixedScale.TARGET);
-        screen.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        mc.getWindow().setGuiScale((int) FixedScale.TARGET);
+        screen.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
     }
 
     /** Co tick: przywraca skale, gdy otwarty ekran nie jest nasz (np. wyjscie do gry). */
@@ -42,8 +42,8 @@ public final class ScaleGuard {
         } else if (Math.abs(mc.getWindow().getGuiScale() - FixedScale.TARGET) > 1e-6) {
             // okno zmienilo rozmiar i vanilla przeliczyla skale: zapamietaj nowa i ustaw nasza
             saved = mc.getWindow().getGuiScale();
-            mc.getWindow().setGuiScale(FixedScale.TARGET);
-            mc.screen.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            mc.getWindow().setGuiScale((int) FixedScale.TARGET);
+            mc.screen.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
     }
 
@@ -53,6 +53,6 @@ public final class ScaleGuard {
         }
         double orig = saved;
         saved = -1;
-        mc.getWindow().setGuiScale(orig);
+        mc.getWindow().setGuiScale((int) orig);
     }
 }

@@ -64,6 +64,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             filter { String l ->
                 l = l.replace('import net.minecraft.client.renderer.RenderPipelines;', 'import net.minecraft.client.renderer.RenderType;')
                 l = l.replace('RenderPipelines.GUI_TEXTURED', 'RenderType::guiTextured')
+                l = l.replaceAll(/\b(screen|mc\.screen)\.resize\(/, '$1.resize(net.minecraft.client.Minecraft.getInstance(), ')
                 l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')
                 l = l.replaceAll(/(pose\(\)\.translate\(.*)\);$/, '$1, 0f);')
                 l = l.replaceAll(/(pose\(\)\.scale\(.*)\);$/, '$1, 1f);')
