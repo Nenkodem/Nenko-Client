@@ -146,6 +146,7 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareSour
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    if (mc.overlay) from("versions/${mc.overlay}/resources")
     from("versions/${target}/resources")
     inputs.property "version", project.version
     inputs.property "minecraft_dep", mc.minecraft_dep
