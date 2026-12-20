@@ -28,7 +28,7 @@ public class BorderlessModule extends Module {
 
     @Override
     public void onTick() {
-        if (mc.getWindow().isFullscreen()) {
+        if (mc.options.fullscreen().get()) {
             applied = false;
             return;
         }
