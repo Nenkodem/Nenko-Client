@@ -51,7 +51,7 @@ jobs:
             mkdir -p fm0 && (cd fm0 && unzip -q ../fapi.jar 'META-INF/jars/*' || true)
             for j in fm0/META-INF/jars/*.jar; do CP="$CP:$j"; done
           fi
-          for c in $CLASSES; do echo "=========== $c"; javap -p ${CODE:+-c} -cp "$CP" "$c" || true; done
+          for c in $CLASSES; do echo "=========== $c"; javap -p -constants ${CODE:+-c} -cp "$CP" "$c" || true; done
       - name: Fabric API modules
         env:
           FAPI: ${{ github.event.inputs.fapi }}
