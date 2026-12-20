@@ -136,6 +136,7 @@ public final class Lang {
             Map.entry("Pause recording", "Wstrzymaj nagrywanie"),
             Map.entry("PAUSED ", "PAUZA "),
             Map.entry("Delete recording?", "Usunąć nagranie?"),
+            Map.entry("Saving replay", "Zapisywanie powtórki"),
             Map.entry("Replay starts on your next server join", "Powtórka zacznie nagrywać po następnym wejściu na serwer"),
             Map.entry("Start recording", "Zacznij nagrywać"),
             Map.entry("Finish recording", "Zakończ nagrywanie"),

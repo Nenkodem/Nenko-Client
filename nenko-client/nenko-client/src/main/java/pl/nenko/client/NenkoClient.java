@@ -153,6 +153,7 @@ public class NenkoClient implements ClientModInitializer {
             NenkoNet.tick(client);
             pl.nenko.client.CallManager.tick(client);
             pl.nenko.client.gui.CallUi.tick(client);
+            pl.nenko.client.module.impl.ReplayModule.tickPending(client);
             pl.nenko.client.ReplayRecorder.tick(client);
             pl.nenko.client.ReplayPlayer.tick(client);
             if (client.player != null) {
@@ -181,7 +182,6 @@ public class NenkoClient implements ClientModInitializer {
                         Toasts.render(graphics);
                         pl.nenko.client.ScreenshotManager.render(graphics, -1, -1);
                     }
-                    pl.nenko.client.ReplayRecorder.renderHud(graphics);
                     pl.nenko.client.ReplayPlayer.renderHud(graphics);
                     if (mc.screen == null) {
                         pl.nenko.client.gui.CallUi.render(graphics);

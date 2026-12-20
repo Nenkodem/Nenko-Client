@@ -64,6 +64,9 @@ public final class ReplayPlayer {
     private static boolean hasPositions;
     private static boolean modeApplied;
     private static double[] pos = new double[6];
+    /** Czas (ms) ostatniej wczytanej pozycji i pozycja interpolowana do biezacego zegara (plynna kamera). */
+    private static double curT = Double.NaN;
+    private static final double[] ipos = new double[6];
     private static boolean shiftWas;
     private static boolean clickWas;
     private static boolean sawLevel;
@@ -283,6 +286,7 @@ public final class ReplayPlayer {
             firstPerson = hasPos;
             modeApplied = false;
             flyCam = null;
+            curT = Double.NaN;
             sawLevel = false;
             seekTarget = Double.NaN;
 
@@ -387,6 +391,7 @@ public final class ReplayPlayer {
             pos[3] = b.getFloat();
             pos[4] = b.getFloat();
             pos[5] = b.hasRemaining() ? b.get() : 0;
+            curT = f.time();
             return;
         }
         channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
@@ -595,7 +600,7 @@ public final class ReplayPlayer {
 
     private static void startFly(Minecraft mc, net.minecraft.world.entity.Entity from) {
         var p = from != null ? from : mc.player;
-        var a = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        var a = new net.minecraft.world.entity.Marker(net.minecraft.world.entity.EntityType.MARKER, mc.level);
         a.setPos(p.getX(), p.getEyeY() - a.getEyeHeight(), p.getZ());
         a.setYRot(p.getYRot());
         a.setXRot(p.getXRot());
@@ -630,6 +635,9 @@ public final class ReplayPlayer {
             net.minecraft.world.entity.player.Player best = null;
             double bestDist = Double.MAX_VALUE;
             for (net.minecraft.world.entity.player.Player other : mc.level.players()) {
+                if (other == body) {
+                    continue; // kopia nagrywajacego: celujemy w niego samego (mc.player stoi w tym samym miejscu)
+                }
                 var hit = other.getBoundingBox().inflate(0.3).clip(from, to);
                 if (hit.isPresent()) {
                     double d = from.distanceToSqr(hit.get());
@@ -642,6 +650,90 @@ public final class ReplayPlayer {
             if (best != null) {
                 mc.setCameraEntity(best);
             }
+        }
+    }
+
+    /** Pozycja nagrywajacego w chwili "clock": miedzy ostatnia a nastepna zapisana (zamiast skokow co tick). */
+    private static void interpPos() {
+        System.arraycopy(pos, 0, ipos, 0, 6);
+        if (Double.isNaN(curT)) {
+            return;
+        }
+        Frame next = null;
+        for (int i = index; i < frames.size() && i < index + 400; i++) {
+            Frame f = frames.get(i);
+            if (f.phase() == 'L') {
+                next = f;
+                break;
+            }
+        }
+        if (next == null) {
+            return;
+        }
+        double span = next.time() - curT;
+        if (span <= 0 || span > 600) {
+            return;
+        }
+        double t = Math.max(0, Math.min(1, (clock - curT) / span));
+        ByteBuffer b = ByteBuffer.wrap(next.data());
+        double nx = b.getDouble();
+        double ny = b.getDouble();
+        double nz = b.getDouble();
+        float nyaw = b.getFloat();
+        float npitch = b.getFloat();
+        ipos[0] = pos[0] + (nx - pos[0]) * t;
+        ipos[1] = pos[1] + (ny - pos[1]) * t;
+        ipos[2] = pos[2] + (nz - pos[2]) * t;
+        double dyaw = net.minecraft.util.Mth.wrapDegrees(nyaw - pos[3]);
+        ipos[3] = pos[3] + dyaw * t;
+        ipos[4] = pos[4] + (npitch - pos[4]) * t;
+    }
+
+    /** Kopia nagrywajacego widoczna w swiecie, gdy kamera nie jest nim (Minecraft nie rysuje lokalnego gracza z cudzej kamery). */
+    private static net.minecraft.client.player.RemotePlayer body;
+
+    private static void syncBody(Minecraft mc) {
+        boolean want = playing && firstPerson && mc.level != null && mc.player != null
+                && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
+        if (!want) {
+            removeBody();
+            return;
+        }
+        if (body == null || body.level() != mc.level) {
+            removeBody();
+            var b = new net.minecraft.client.player.RemotePlayer(mc.level, mc.player.getGameProfile());
+            // inne UUID bytu, zeby swiat go przyjal (skorka jest brana z profilu)
+            b.setUUID(java.util.UUID.randomUUID());
+            b.noPhysics = true;
+            b.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            b.setOldPosAndRot();
+            mc.level.addEntity(b);
+            body = b;
+        }
+        var p = mc.player;
+        body.setPos(p.getX(), p.getY(), p.getZ());
+        body.setYRot(p.getYRot());
+        body.setXRot(p.getXRot());
+        body.setYHeadRot(p.getYHeadRot());
+        body.setYBodyRot(p.yBodyRot);
+        body.setShiftKeyDown(p.isShiftKeyDown());
+        body.setSprinting(false);
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            net.minecraft.world.item.ItemStack st = p.getItemBySlot(slot);
+            if (handsSwapped && slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND) {
+                st = savedMain;
+            } else if (handsSwapped && slot == net.minecraft.world.entity.EquipmentSlot.OFFHAND) {
+                st = savedOff;
+            }
+            body.setItemSlot(slot, st.copy());
+        }
+        body.calculateEntityAnimation(false);
+    }
+
+    private static void removeBody() {
+        if (body != null) {
+            body.discard();
+            body = null;
         }
     }
 
@@ -665,21 +757,24 @@ public final class ReplayPlayer {
         }
         if (firstPerson) {
             var p = mc.player;
+            interpPos();
             p.noPhysics = true;
             p.setDeltaMovement(Vec3.ZERO);
-            p.setPos(pos[0], pos[1], pos[2]);
-            p.setYRot((float) pos[3]);
-            p.setXRot((float) pos[4]);
-            p.setYHeadRot((float) pos[3]);
-            p.setYBodyRot((float) pos[3]);
+            p.setPos(ipos[0], ipos[1], ipos[2]);
+            p.setYRot((float) ipos[3]);
+            p.setXRot((float) ipos[4]);
+            p.setYHeadRot((float) ipos[3]);
+            p.setYBodyRot((float) ipos[3]);
             p.setShiftKeyDown(pos[5] != 0);
             p.setSprinting(false);
             // xo/zo to pozycja z poprzedniego ticku, wiec ruch nog liczy sie z faktycznego przesuniecia
             p.calculateEntityAnimation(false);
         }
+        syncBody(mc);
     }
 
     private static void cleanup() {
+        removeBody();
         flyCam = null;
         playing = false;
         loading = false;

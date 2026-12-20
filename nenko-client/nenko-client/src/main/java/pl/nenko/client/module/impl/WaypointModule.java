@@ -555,12 +555,29 @@ public class WaypointModule extends Module {
             return;
         }
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        Vec3 eye = mc.player.getEyePosition(partial);
+        net.minecraft.world.entity.Entity view = mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
+        Vec3 eye = view.getEyePosition(partial);
+        float viewYaw = view.getViewYRot(partial);
+        float viewPitch = view.getViewXRot(partial);
+        net.minecraft.client.CameraType type = mc.options.getCameraType();
+        if (!type.isFirstPerson()) {
+            // kamera 3. osoby: z tylu (F5) patrzy tak jak gracz, z przodu (F5 x2) w druga strone
+            if (type.isMirrored()) {
+                viewYaw += 180f;
+                viewPitch = -viewPitch;
+            }
+            double yr = Math.toRadians(viewYaw);
+            double pr = Math.toRadians(viewPitch);
+            double dirX = -Math.sin(yr) * Math.cos(pr);
+            double dirY = -Math.sin(pr);
+            double dirZ = Math.cos(yr) * Math.cos(pr);
+            eye = eye.add(-dirX * 4.0, -dirY * 4.0, -dirZ * 4.0);
+        }
         ex = eye.x;
         ey = eye.y;
         ez = eye.z;
-        double yaw = Math.toRadians(mc.player.getViewYRot(partial));
-        double pitch = Math.toRadians(mc.player.getViewXRot(partial));
+        double yaw = Math.toRadians(viewYaw);
+        double pitch = Math.toRadians(viewPitch);
         // wektory kamery: do przodu, w prawo i w gore
         fx = -Math.sin(yaw) * Math.cos(pitch);
         fy = -Math.sin(pitch);

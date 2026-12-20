@@ -127,7 +127,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             Screen self = this;
             items.add(iconButton(x, y, paused ? "play" : "pause",
                     paused ? Lang.t("Resume recording") : Lang.t("Pause recording"), ReplayRecorder::togglePause, true));
-            items.add(iconButton(x + BTN_H + 4, y, "stop", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true));
+            items.add(iconButton(x + BTN_H + 4, y, "save", Lang.t("Finish recording"), ReplayRecorder::finishRecording, true));
             items.add(iconButton(x + 2 * (BTN_H + 4), y, "trash", Lang.t("Delete recording"), () ->
                     Minecraft.getInstance().setScreen(new ConfirmScreen(self, "Delete recording?",
                             "The current recording will be permanently deleted.", "Delete",

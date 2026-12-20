@@ -53,23 +53,65 @@ public class ReplayModule extends Module {
      */
     public static boolean confirmEnable(net.minecraft.client.gui.screens.Screen from) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (instance == null || instance.isEnabled() || mc.level == null || mc.getCurrentServer() == null
-                || mc.hasSingleplayerServer() || ReplayPlayer.isPlaying()) {
+        if (instance == null || instance.isEnabled() || mc.level == null || ReplayPlayer.isPlaying()) {
             return false;
         }
         net.minecraft.client.multiplayer.ServerData server = mc.getCurrentServer();
+        String levelId = null;
+        if (mc.hasSingleplayerServer() && mc.getSingleplayerServer() != null) {
+            try {
+                java.nio.file.Path root = mc.getSingleplayerServer()
+                        .getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
+                levelId = root.getFileName().toString();
+            } catch (Throwable ignored) {
+                levelId = null;
+            }
+        }
+        if (server == null && levelId == null) {
+            return false;
+        }
+        final String world = levelId;
         mc.setScreen(new pl.nenko.client.gui.ConfirmScreen(from, "Enable Replay?",
-                "Replay must be on before you join. Reconnect now?",
-                "Reconnect", () -> {
+                world != null ? "Replay must be on before you join. Reopen the world now?"
+                        : "Replay must be on before you join. Reconnect now?",
+                world != null ? "Reopen" : "Reconnect", () -> {
                     instance.toggle();
                     pl.nenko.client.NenkoConfig.save(NenkoClient.MODULES);
-                    ReconnectModule.rejoin(server);
+                    if (world != null) {
+                        reopenWorld(world);
+                    } else {
+                        ReconnectModule.rejoin(server);
+                    }
                 }).onCancel(() -> {
-                    // modul zostaje wlaczony, nagrywanie zacznie sie po nastepnym wejsciu na serwer
+                    // modul zostaje wlaczony, nagrywanie zacznie sie po nastepnym wejsciu
                     instance.toggle();
                     pl.nenko.client.NenkoConfig.save(NenkoClient.MODULES);
                 }));
         return true;
+    }
+
+    private static String pendingWorld;
+    private static int pendingWait;
+
+    /** Wychodzi do menu i wchodzi ponownie do tego samego swiata (po zatrzymaniu serwera). */
+    private static void reopenWorld(String levelId) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        pendingWorld = levelId;
+        pendingWait = 0;
+        mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false);
+    }
+
+    /** Wolane co tick: gdy serwer jednoosobowy sie zatrzymal, otwiera swiat ponownie. */
+    public static void tickPending(net.minecraft.client.Minecraft mc) {
+        if (pendingWorld == null || mc.level != null || mc.getSingleplayerServer() != null) {
+            return;
+        }
+        if (++pendingWait < 10) {
+            return;
+        }
+        String id = pendingWorld;
+        pendingWorld = null;
+        mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
     }
 
     public static boolean active() {

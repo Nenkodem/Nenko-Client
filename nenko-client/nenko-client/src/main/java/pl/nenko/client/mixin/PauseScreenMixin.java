@@ -64,7 +64,7 @@ public abstract class PauseScreenMixin extends Screen {
                         ReplayRecorder.togglePause();
                         this.rebuildWidgets();
                     }, true));
-            this.addRenderableWidget(ReplayPauseUi.make(x + 22, y, "stop", "Finish recording", () -> {
+            this.addRenderableWidget(ReplayPauseUi.make(x + 22, y, "save", "Finish recording", () -> {
                 ReplayRecorder.finishRecording();
                 this.rebuildWidgets();
             }, true));

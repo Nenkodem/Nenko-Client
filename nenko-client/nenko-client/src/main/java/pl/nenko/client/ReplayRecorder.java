@@ -318,31 +318,9 @@ public final class ReplayRecorder {
         }
     }
 
-    /** Wskaznik w rogu: czas nagrywania (REC / PAUSED) i postep zapisu klipu. */
-    public static void renderHud(net.minecraft.client.gui.GuiGraphics graphics) {
-        Minecraft mc = Minecraft.getInstance();
-        String text = null;
-        int color = 0xFFFF5555;
-        float progress = saveProgress;
-        if (text == null && progress < 0) {
-            return;
-        }
-        int y = 4;
-        int cx = graphics.guiWidth() / 2;
-        if (text != null) {
-            int w = mc.font.width(text) + 22;
-            graphics.fill(cx - w / 2, y, cx + w / 2, y + 14, 0xAA0B0F0D);
-            graphics.fill(cx - w / 2 + 6, y + 4, cx - w / 2 + 12, y + 10, color);
-            graphics.drawString(mc.font, text, cx - w / 2 + 16, y + 3, 0xFFFFFFFF);
-            y += 16;
-        }
-        if (progress >= 0) {
-            String t = "Saving replay " + Math.round(progress * 100) + "%";
-            int w = mc.font.width(t) + 12;
-            graphics.fill(cx - w / 2, y, cx + w / 2, y + 14, 0xAA0B0F0D);
-            graphics.fill(cx - w / 2, y + 12, cx - w / 2 + Math.round(w * progress), y + 14, 0xFF2ECC71);
-            graphics.drawString(mc.font, t, cx - w / 2 + 6, y + 3, 0xFFFFFFFF);
-        }
+    /** Postep zapisu klipu 0..1 (albo -1 gdy nic sie nie zapisuje); rysuje go Toasts jak powiadomienie. */
+    public static float saveProgress() {
+        return saveProgress;
     }
 
     /** Wolane co tick klienta: pokazuje ekran zapisu i dopisuje pozycje lokalnego gracza. */

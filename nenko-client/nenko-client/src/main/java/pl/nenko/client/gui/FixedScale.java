@@ -10,6 +10,9 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class FixedScale {
     public static final double TARGET = 2.0;
 
+    /** Prawdziwa skala GUI w trakcie draw() (poza nim -1). */
+    static double drawOrig = -1;
+
     private FixedScale() {
     }
 
@@ -38,6 +41,7 @@ public final class FixedScale {
             return;
         }
         float s = (float) (TARGET / orig);
+        drawOrig = orig;
         mc.getWindow().setGuiScale((int) TARGET);
         g.pose().pushMatrix();
         g.pose().scale(s, s);
@@ -46,6 +50,7 @@ public final class FixedScale {
         } finally {
             g.pose().popMatrix();
             mc.getWindow().setGuiScale((int) orig);
+            drawOrig = -1;
         }
     }
 }

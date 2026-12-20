@@ -67,6 +67,22 @@ public final class Toasts {
         synchronized (LIST) {
             LIST.removeIf(t -> t.shownAt != 0 && now - t.shownAt > (t.title != null ? LIFE_MS + 3000 : LIFE_MS));
             int y = graphics.guiHeight() - 8;
+            float progress = ReplayRecorder.saveProgress();
+            if (progress >= 0) {
+                String title = Lang.t("Replay");
+                String line = Lang.t("Saving replay") + " " + Math.round(progress * 100) + "%";
+                int w = Math.max(mc.font.width(title), mc.font.width(line)) + 18;
+                int h = H + 16;
+                int x = graphics.guiWidth() - w - 8;
+                y -= h;
+                Ui.draw9(graphics, Ui.PANEL, x, y, w, h);
+                Ui.draw9(graphics, Ui.PANEL_O, x, y, w, h);
+                graphics.drawString(mc.font, title, x + 9, y + 6, Theme.ACCENT);
+                graphics.drawString(mc.font, line, x + 9, y + 19, Theme.TEXT);
+                graphics.fill(x + 9, y + h - 8, x + w - 9, y + h - 5, 0xFF2A2A30);
+                graphics.fill(x + 9, y + h - 8, x + 9 + Math.round((w - 18) * progress), y + h - 5, Theme.ACCENT);
+                y -= 4;
+            }
             for (int i = LIST.size() - 1; i >= 0; i--) {
                 Toast t = LIST.get(i);
                 if (t.shownAt == 0) {

@@ -24,6 +24,11 @@ public final class ScaleGuard {
             return;
         }
         ScreenEvents.remove(screen).register(s -> restore(mc));
+        if (FixedScale.drawOrig > 0) {
+            // ekran otwarty w trakcie rysowania HUD (skala tymczasowo = TARGET): zapamietaj prawdziwa, tick dopasuje rozmiar
+            saved = FixedScale.drawOrig;
+            return;
+        }
         if (Math.abs(mc.getWindow().getGuiScale() - FixedScale.TARGET) < 1e-6) {
             return;
         }
