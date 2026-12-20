@@ -106,6 +106,70 @@ public final class Compat {
         return Minecraft.getInstance().gameRenderer.getGameRenderState().guiRenderState.isHudHidden;
     }
 
+    /** Styl z czcionka nenkoclient:icons. */
+    public static Style iconStyle() {
+        return Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("nenkoclient", "icons")))
+                .withColor(0xFFFFFF);
+    }
+
+    /** {nazwa, uuid bez myslnikow} albo null gdy nie znaleziono. */
+    public static String[] lookupProfile(Minecraft mc, String name) {
+        java.util.Optional<com.mojang.authlib.yggdrasil.response.NameAndId> found =
+                mc.services().profileRepository().findProfileByName(name);
+        if (found.isEmpty()) return null;
+        return new String[]{found.get().name(), found.get().id().toString().replace("-", "")};
+    }
+
+    public static String playerUuid(PlayerInfo info) {
+        return info.getProfile().id().toString().replace("-", "");
+    }
+
+    private static KeyMapping.Category category;
+
+    public static KeyMapping keyMapping(String name, int key) {
+        if (category == null) {
+            category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nenkoclient", "main"));
+        }
+        return new KeyMapping(name, com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, key, category);
+    }
+
+    public static long windowHandle(com.mojang.blaze3d.platform.Window window) {
+        return window.handle();
+    }
+
+    public static void fetchSkin(Minecraft mc, java.util.UUID id, String name, java.util.function.Consumer<PlayerSkin> out) {
+        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(id, name);
+        var result = mc.services().sessionService().fetchProfile(id, true);
+        if (result != null) {
+            profile = result.profile();
+        }
+        mc.getSkinManager().get(profile).thenAccept(opt -> opt.ifPresent(out));
+    }
+
+    public static CommonListenerCookie cookie(Minecraft mc, com.mojang.authlib.GameProfile profile) {
+        return new CommonListenerCookie(new LevelLoadTracker(), profile,
+                mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null, null),
+                ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
+                new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY,
+                new java.util.HashMap<>(), false);
+    }
+
+    public static String playerName(PlayerInfo info) {
+        return info.getProfile().name();
+    }
+
+    /** Glowa gracza przed wiadomoscia na czacie (jesli wersja to wspiera). */
+    public static Component chatHead(PlayerInfo info, Component message) {
+        Component head = Component.object(new PlayerSprite(ResolvableProfile.createResolved(info.getProfile()), true));
+        return Component.empty().append(head).append(Component.literal(" ")).append(message);
+    }
+
+    public static void registerHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor> r) {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
+    }
+
     /** Zaczyna nowa warstwe GUI: to, co rysowane dalej, przykrywa wczesniejsze napisy (okienka na wierzchu). */
     public static void nextStratum(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         graphics.nextStratum();
