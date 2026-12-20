@@ -1,0 +1,16 @@
+name: List versions
+on:
+  workflow_dispatch:
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '--- minecraft 26.x'
+          curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import json,sys; print([ (v['id'],v['type']) for v in json.load(sys.stdin)['versions'] if v['id'].startswith('26.')])"
+          echo '--- fabric api'
+          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o '<version>[^<]*+26[^<]*</version>' | sed 's/<[^>]*>//g' | tail -40
+          echo '--- loader'
+          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-loader/maven-metadata.xml | grep -o '<release>[^<]*</release>'
+          echo '--- loom'
+          curl -s https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | grep -o '<version>[^<]*</version>' | tail -5
