@@ -83,10 +83,13 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('method = "renderTooltip"', 'method = "extractTooltip"').replace('method = "renderPingIcon"', 'method = "extractPingIcon"')
                 l = l.replace('method = "render", at', 'method = "extractRenderState", at')
                 if (mc.api262 == 'true') {
-                    l = l.replaceAll(/(?<![\w.])(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.screen\b(?!\()(?!\.v\d)/, '$1.gui.screen()')
-                    l = l.replaceAll(/(?<![\w.])(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.setScreen\(/, '$1.gui.setScreen(')
-                    l = l.replace('EntityType.MARKER', 'net.minecraft.world.entity.EntityTypes.MARKER').replace('EntityType.ARMOR_STAND', 'net.minecraft.world.entity.EntityTypes.ARMOR_STAND')
-                    l = l.replace('options.hideGui', 'pl.nenko.client.Compat.hudHidden()')
+                    def recv = /(net\.minecraft\.client\.Minecraft\.getInstance\(\)|(?<![\w.])(?:mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft))/
+                    l = l.replaceAll(recv + /\.screen\b(?!\()(?!\.v\d)/, '$1.gui.screen()')
+                    l = l.replaceAll(recv + /\.setScreen\(/, '$1.gui.setScreen(')
+                    l = l.replaceAll(/(?<![\w.])EntityType\.(MARKER|ARMOR_STAND)/, 'net.minecraft.world.entity.EntityTypes.$1')
+                    l = l.replace('net.minecraft.world.entity.EntityType.MARKER', 'net.minecraft.world.entity.EntityTypes.MARKER').replace('net.minecraft.world.entity.EntityType.ARMOR_STAND', 'net.minecraft.world.entity.EntityTypes.ARMOR_STAND')
+                    l = l.replaceAll(/(?:net\.minecraft\.client\.Minecraft\.getInstance\(\)|mc|client|minecraft)\.options\.hideGui/, 'pl.nenko.client.Compat.hudHidden()')
+                    l = l.replace('gui.getChat()', 'gui.hud.getChat()')
                     l = l.replace('MultiBufferSource consumers', 'Object consumers').replace('VertexConsumer lines = null;', 'Object lines = null;')
                     l = l.replace('if (lines != null && consumers instanceof MultiBufferSource.BufferSource source) {', 'if (false) { Object source = null;')
                     l = l.replace('pl.nenko.client.Compat.endLines(source);', '')

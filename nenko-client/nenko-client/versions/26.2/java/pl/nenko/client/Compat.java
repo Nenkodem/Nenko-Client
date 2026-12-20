@@ -103,7 +103,7 @@ public final class Compat {
 
     /** F1 (ukryty interfejs). */
     public static boolean hudHidden() {
-        return Minecraft.getInstance().gameRenderer.getGameRenderState().guiRenderState.isHudHidden;
+        return Minecraft.getInstance().gameRenderer.gameRenderState().guiRenderState.isHudHidden;
     }
 
     /** Styl z czcionka nenkoclient:icons. */
