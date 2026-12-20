@@ -107,6 +107,19 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('c.nonEmptyStream()', 'c.nonEmptyItemCopyStream()').replace('c.stream().forEach(list::add)', 'c.allItemsCopyStream().forEach(list::add)')
                 l = l.replace('mc.player.displayClientMessage(', 'pl.nenko.client.Compat.message(mc.player, ')
                 l = l.replaceAll(/^(\s*)(\w+)\.setFilter\((.*)\);\s*$/, '$1pl.nenko.client.Compat.filter($2, $3);')
+                if (mc.api263 == 'true') {
+                    l = l.replace('import org.lwjgl.glfw.GLFW;', 'import pl.nenko.client.GLFW;').replace('org.lwjgl.glfw.GLFW.', 'pl.nenko.client.GLFW.')
+                    l = l.replace('code >= GLFW.GLFW_KEY_0 && code <= GLFW.GLFW_KEY_9', 'GLFW.digit(code) >= 0')
+                    l = l.replace("buffer += (char) ('0' + code - GLFW.GLFW_KEY_0);", "buffer += (char) ('0' + GLFW.digit(code));")
+                    l = l.replace('code >= GLFW.GLFW_KEY_KP_0 && code <= GLFW.GLFW_KEY_KP_9', 'false')
+                    l = l.replace("buffer += (char) ('0' + code - GLFW.GLFW_KEY_KP_0);", "buffer += (char) ('0' + GLFW.digit(code));")
+                    l = l.replace('glfwGetMouseButton(handle, code)', 'glfwGetMouseButton(handle, code - 1)')
+                    l = l.replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
+                    l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
+                    if (l.contains('mc.player.swinging = cam.swinging;') || l.contains('mc.player.swingingArm = cam.swingingArm;')) {
+                        return ''
+                    }
+                }
                 return l
             }
         }
