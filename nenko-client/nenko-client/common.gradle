@@ -83,8 +83,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('method = "renderTooltip"', 'method = "extractTooltip"').replace('method = "renderPingIcon"', 'method = "extractPingIcon"')
                 l = l.replace('method = "render", at', 'method = "extractRenderState", at')
                 if (mc.api262 == 'true') {
-                    l = l.replaceAll(/\b(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.screen\b(?!\()/, '$1.gui.screen()')
-                    l = l.replaceAll(/\b(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.setScreen\(/, '$1.gui.setScreen(')
+                    l = l.replaceAll(/(?<![\w.])(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.screen\b(?!\()(?!\.v\d)/, '$1.gui.screen()')
+                    l = l.replaceAll(/(?<![\w.])(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.setScreen\(/, '$1.gui.setScreen(')
                     l = l.replace('EntityType.MARKER', 'net.minecraft.world.entity.EntityTypes.MARKER').replace('EntityType.ARMOR_STAND', 'net.minecraft.world.entity.EntityTypes.ARMOR_STAND')
                     l = l.replace('options.hideGui', 'pl.nenko.client.Compat.hudHidden()')
                     l = l.replace('MultiBufferSource consumers', 'Object consumers').replace('VertexConsumer lines = null;', 'Object lines = null;')
