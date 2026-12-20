@@ -16,6 +16,9 @@ public abstract class ReplayHandMixin {
                     target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;"))
     private GameType nenko$showHand(MultiPlayerGameMode mode) {
         GameType real = mode.getPlayerMode();
+        if (ReplayPlayer.isFlying()) {
+            return GameType.SPECTATOR; // w locie swobodnym nie rysujemy zadnej reki
+        }
         return real == GameType.SPECTATOR && ReplayPlayer.spectatingOther() ? GameType.SURVIVAL : real;
     }
 }

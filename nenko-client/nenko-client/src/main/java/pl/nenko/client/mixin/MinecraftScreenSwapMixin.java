@@ -16,6 +16,10 @@ import pl.nenko.client.gui.NenkoPauseMenu;
 public abstract class MinecraftScreenSwapMixin {
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true, require = 0)
     private Screen nenko$mainMenu(Screen screen) {
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>
+                && pl.nenko.client.ReplayPlayer.awayFromRecorder()) {
+            return null;
+        }
         if (screen != null && screen.getClass() == TitleScreen.class && ClientSettings.nenkoMenu) {
             return new NenkoMainMenu();
         }

@@ -692,6 +692,17 @@ public final class ReplayPlayer {
     /** Kopia nagrywajacego widoczna w swiecie, gdy kamera nie jest nim (Minecraft nie rysuje lokalnego gracza z cudzej kamery). */
     private static net.minecraft.client.player.RemotePlayer body;
 
+    /** Czy to kopia nagrywajacego (dostaje jego skorke i peleryne). */
+    public static boolean isBody(Object e) {
+        return e != null && e == body;
+    }
+
+    /** Czy kamera jest poza nagrywajacym (lot swobodny albo widok innego gracza) - jego okien i reki nie pokazujemy. */
+    public static boolean awayFromRecorder() {
+        Minecraft mc = Minecraft.getInstance();
+        return playing && firstPerson && mc.player != null && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
+    }
+
     private static void syncBody(Minecraft mc) {
         boolean want = playing && firstPerson && mc.level != null && mc.player != null
                 && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
@@ -771,6 +782,9 @@ public final class ReplayPlayer {
             p.calculateEntityAnimation(false);
         }
         syncBody(mc);
+        if (awayFromRecorder() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+            mc.setScreen(null);
+        }
     }
 
     private static void cleanup() {
