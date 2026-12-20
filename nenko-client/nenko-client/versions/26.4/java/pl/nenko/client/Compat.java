@@ -167,7 +167,7 @@ public final class Compat {
     public static void registerHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor> r) {
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
                 net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
+                Identifier.fromNamespaceAndPath("nenkoclient", "hud"), g -> r.accept(g));
     }
 
     /** Zaczyna nowa warstwe GUI: to, co rysowane dalej, przykrywa wczesniejsze napisy (okienka na wierzchu). */
