@@ -116,7 +116,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('glfwGetMouseButton(handle, code)', 'glfwGetMouseButton(handle, code - 1)')
                     l = l.replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
                     l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
-                    if (l.contains('mc.player.swinging = cam.swinging;') || l.contains('mc.player.swingingArm = cam.swingingArm;')) {
+                    l = l.replace('allItemsCopyStream()', 'itemCopies()')
+                    if (l.contains('= cam.swinging') || l.contains('= cam.swingTime;') || l.contains('= cam.attackAnim;') || l.contains('= cam.oAttackAnim;')) {
                         return ''
                     }
                 }

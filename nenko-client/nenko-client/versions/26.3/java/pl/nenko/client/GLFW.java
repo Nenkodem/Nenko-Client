@@ -49,9 +49,10 @@ public final class GLFW {
     }
 
     public static int glfwGetMouseButton(long window, int button) {
-        float[] x = new float[1];
-        float[] y = new float[1];
-        int mask = org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(x, y);
+        int mask;
+        try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            mask = org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(stack.mallocFloat(1), stack.mallocFloat(1));
+        }
         return button >= 0 && button < 31 && (mask & (1 << button)) != 0 ? GLFW_PRESS : GLFW_RELEASE;
     }
 

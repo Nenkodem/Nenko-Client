@@ -114,7 +114,7 @@ public final class Compat {
 
     /** {nazwa, uuid bez myslnikow} albo null gdy nie znaleziono. */
     public static String[] lookupProfile(Minecraft mc, String name) {
-        java.util.Optional<net.minecraft.server.players.NameAndId> found =
+        java.util.Optional<com.mojang.authlib.services.response.NameAndId> found =
                 mc.services().profileRepository().findProfileByName(name);
         if (found.isEmpty()) return null;
         return new String[]{found.get().name(), found.get().id().toString().replace("-", "")};
