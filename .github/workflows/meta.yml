@@ -82,4 +82,4 @@ jobs:
           JURL=$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['client']['url'])")
           curl -s -o client2.jar "$JURL"
           unzip -l client2.jar | awk '{print $4}' | grep -E '^(net/minecraft|com/mojang)/.*\.class$' | grep -v '\$[0-9]' | sed 's/.class$//;s|/|.|g' > all.txt
-          javap -p -cp client2.jar $(cat all.txt) 2>/dev/null | awk '/^(public |final |abstract |class |interface |enum )/ && /(class|interface|enum) / {c=$0} {print c " ## " $0}' | grep -E "$G" | cut -c1-330 | head -150
+          javap -p -cp client2.jar $(cat all.txt) 2>/dev/null | awk '/^(public |final |abstract |class |interface |enum )/ && /(class|interface|enum) / {c=$0} {print c " ## " $0}' | grep -E "$G" | cut -c1-330 | head -400
