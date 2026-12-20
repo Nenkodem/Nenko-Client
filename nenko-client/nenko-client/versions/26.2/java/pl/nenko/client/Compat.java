@@ -1,0 +1,140 @@
+package pl.nenko.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.objects.PlayerSprite;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.component.ResolvableProfile;
+
+import java.nio.file.Path;
+
+/**
+ * Warstwa zgodnosci: wszystko, co ma inne API w roznych wersjach Minecrafta, jest tutaj.
+ * Dla starszych wersji ten plik jest zastepowany przez versions/&lt;wersja&gt;/java/pl/nenko/client/Compat.java.
+ * Ta wersja: Minecraft 1.21.11.
+ */
+public final class Compat {
+    private Compat() {
+    }
+
+    public static void openFolder(Path dir) {
+        net.minecraft.util.Util.getPlatform().openPath(dir);
+    }
+
+    /** Callback rysowania obiektow swiata (podswietlanie blokow). */
+    public interface WorldBlocks {
+        void render(PoseStack poseStack, Object consumers, Vec3 cameraPos);
+    }
+
+    public static void filter(net.minecraft.client.gui.components.EditBox box, java.util.function.Predicate<String> filter) {
+        ((FilterBox) box).nenko$setFilter(filter);
+    }
+
+    /** Zbiera krawedzie do narysowania w tej klatce (26.2+: rysowanie przez submit, nie przez bufor). */
+    private static final class Lines {
+        final java.util.List<Object[]> items = new java.util.ArrayList<>();
+    }
+
+    private static Lines current = new Lines();
+
+    public static Object lines(Object consumers) {
+        return current;
+    }
+
+    public static void renderShape(PoseStack poseStack, Object lines, VoxelShape shape,
+                                   double x, double y, double z, int color, float width) {
+        ((Lines) lines).items.add(new Object[]{shape, x, y, z, color, width});
+    }
+
+    public static void registerWorldRender(WorldBlocks r) {
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            current = new Lines();
+            Lines frame = current;
+            r.render(context.poseStack(), context.submitNodeCollector(),
+                    Minecraft.getInstance().gameRenderer.mainCamera().position());
+            if (frame.items.isEmpty()) {
+                return;
+            }
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(),
+                    net.minecraft.client.renderer.rendertype.RenderTypes.lines(), (pose, vc) -> {
+                        for (Object[] it : frame.items) {
+                            VoxelShape shape = (VoxelShape) it[0];
+                            double ox = (Double) it[1];
+                            double oy = (Double) it[2];
+                            double oz = (Double) it[3];
+                            int color = (Integer) it[4];
+                            float width = (Float) it[5];
+                            shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
+                                float nx = (float) (x2 - x1);
+                                float ny = (float) (y2 - y1);
+                                float nz = (float) (z2 - z1);
+                                float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                                if (len > 0) {
+                                    nx /= len;
+                                    ny /= len;
+                                    nz /= len;
+                                }
+                                vc.addVertex(pose, (float) (x1 + ox), (float) (y1 + oy), (float) (z1 + oz))
+                                        .setColor(color).setNormal(pose, nx, ny, nz).setLineWidth(width);
+                                vc.addVertex(pose, (float) (x2 + ox), (float) (y2 + oy), (float) (z2 + oz))
+                                        .setColor(color).setNormal(pose, nx, ny, nz).setLineWidth(width);
+                            });
+                        }
+                    });
+        });
+    }
+
+    /** F1 (ukryty interfejs). */
+    public static boolean hudHidden() {
+        return Minecraft.getInstance().gameRenderer.getGameRenderState().guiRenderState.isHudHidden;
+    }
+
+    /** Zaczyna nowa warstwe GUI: to, co rysowane dalej, przykrywa wczesniejsze napisy (okienka na wierzchu). */
+    public static void nextStratum(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        graphics.nextStratum();
+    }
+
+    /** Zrzut glownego bufora klatki (do FaceTime): w 26.2+ niedostepny, rozmowa uzywa zwyklego obrazu. */
+    public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
+    }
+
+    /** Rysowanie nad zawartoscia ekranu (od 1.21.6 kolejnosc wynika z kolejnosci rysowania). */
+    public static void overlayBegin(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        g.nextStratum(); // nowa warstwa: napisy i przedmioty spod spodu nie przebijaja przez panel
+    }
+
+    public static void overlayEnd(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+    }
+
+    public static void itemTooltip(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {
+        g.setTooltipForNextFrame(font, stack, x, y);
+    }
+
+    /** Wiadomosc nad paskiem (true) albo w czacie (false). */
+    public static void message(net.minecraft.world.entity.player.Player player, Component text, boolean overlay) {
+        if (player instanceof net.minecraft.client.player.LocalPlayer lp) {
+            if (overlay) {
+                lp.sendOverlayMessage(text);
+            } else {
+                lp.sendSystemMessage(text);
+            }
+        }
+    }
+}

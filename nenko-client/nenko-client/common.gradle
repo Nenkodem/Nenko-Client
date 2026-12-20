@@ -45,7 +45,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def extractGui = mc.extract_gui == 'true'
     // nakladki: najpierw wspolna (mc.overlay), potem wlasna wersji (nadpisuje)
     def overlayDirs = []
-    if (mc.overlay) overlayDirs << file("versions/${mc.overlay}/java")
+    if (mc.overlay) mc.overlay.split(',').each { overlayDirs << file("versions/${it.trim()}/java") }
     overlayDirs << file("versions/${target}/java")
     overlayDirs = overlayDirs.findAll { it.exists() }
     def overlayFiles = overlayDirs.collectMany { dir ->
@@ -82,6 +82,17 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('method = "renderCrosshair"', 'method = "extractCrosshair"').replace('method = "renderEffects"', 'method = "extractEffects"')
                 l = l.replace('method = "renderTooltip"', 'method = "extractTooltip"').replace('method = "renderPingIcon"', 'method = "extractPingIcon"')
                 l = l.replace('method = "render", at', 'method = "extractRenderState", at')
+                if (mc.api262 == 'true') {
+                    l = l.replaceAll(/\b(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.screen\b(?!\()/, '$1.gui.screen()')
+                    l = l.replaceAll(/\b(mc|client|minecraft|Minecraft\.getInstance\(\)|this\.minecraft)\.setScreen\(/, '$1.gui.setScreen(')
+                    l = l.replace('EntityType.MARKER', 'net.minecraft.world.entity.EntityTypes.MARKER').replace('EntityType.ARMOR_STAND', 'net.minecraft.world.entity.EntityTypes.ARMOR_STAND')
+                    l = l.replace('options.hideGui', 'pl.nenko.client.Compat.hudHidden()')
+                    l = l.replace('MultiBufferSource consumers', 'Object consumers').replace('VertexConsumer lines = null;', 'Object lines = null;')
+                    l = l.replace('if (lines != null && consumers instanceof MultiBufferSource.BufferSource source) {', 'if (false) { Object source = null;')
+                    l = l.replace('pl.nenko.client.Compat.endLines(source);', '')
+                    l = l.replace('import net.minecraft.client.renderer.MultiBufferSource;', '')
+                    l = l.replace('import net.minecraft.world.level.block.entity.BedBlockEntity;', '').replace(' || be instanceof BedBlockEntity', '')
+                }
                 l = l.replaceAll(/(\w+)\.render\((graphics|g), /, '$1.extractRenderState($2, ')
                 l = l.replace('colorPopup.extractRenderState(', 'colorPopup.render(').replace('ScreenshotManager.extractRenderState(', 'ScreenshotManager.render(')
                 l = l.replace('KeyBindingHelper.registerKeyBinding(', 'KeyMappingHelper.registerKeyMapping(').replace('KeyBindingHelper', 'KeyMappingHelper')
@@ -146,7 +157,7 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareSour
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    if (mc.overlay) from("versions/${mc.overlay}/resources")
+    if (mc.overlay) mc.overlay.split(',').each { from("versions/${it.trim()}/resources") }
     from("versions/${target}/resources")
     inputs.property "version", project.version
     inputs.property "minecraft_dep", mc.minecraft_dep
