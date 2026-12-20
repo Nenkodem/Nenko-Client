@@ -124,6 +124,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replaceAll(/(?:\w+(?:\(\))?\.)*mouseHandler\.isRightPressed\(\)/, '(pl.nenko.client.GLFW.glfwGetMouseButton(0, 1) == 1)')
                     l = l.replace('box.getColor().getFireworkColor()', 'net.minecraft.world.item.component.FireworkExplosion.defaultFireworkTint(box.getColor())')
                     l = l.replace('pitch = Mth.clamp(', 'pitch = Math.clamp(')
+                    l = l.replaceAll(/\(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci\) \{/, '(GuiGraphicsExtractor graphics, CallbackInfo ci) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float delta = graphics.partialTicks();')
                 }
                 if (mc.api263 == 'true') {
                     l = l.replace('import org.lwjgl.glfw.GLFW;', 'import pl.nenko.client.GLFW;').replace('org.lwjgl.glfw.GLFW.', 'pl.nenko.client.GLFW.')
