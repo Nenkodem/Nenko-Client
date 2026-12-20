@@ -56,6 +56,22 @@ public final class GLFW {
         return button >= 0 && button < 31 && (mask & (1 << button)) != 0 ? GLFW_PRESS : GLFW_RELEASE;
     }
 
+    public static double mouseX() {
+        try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            java.nio.FloatBuffer x = stack.mallocFloat(1);
+            org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(x, stack.mallocFloat(1));
+            return x.get(0);
+        }
+    }
+
+    public static double mouseY() {
+        try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            java.nio.FloatBuffer y = stack.mallocFloat(1);
+            org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(stack.mallocFloat(1), y);
+            return y.get(0);
+        }
+    }
+
     public static int glfwGetWindowAttrib(long window, int attrib) {
         if (attrib == GLFW_ICONIFIED) {
             return Minecraft.getInstance().getWindow().isIconified() ? GLFW_TRUE : GLFW_FALSE;

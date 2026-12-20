@@ -107,6 +107,22 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replace('c.nonEmptyStream()', 'c.nonEmptyItemCopyStream()').replace('c.stream().forEach(list::add)', 'c.allItemsCopyStream().forEach(list::add)')
                 l = l.replace('mc.player.displayClientMessage(', 'pl.nenko.client.Compat.message(mc.player, ')
                 l = l.replaceAll(/^(\s*)(\w+)\.setFilter\((.*)\);\s*$/, '$1pl.nenko.client.Compat.filter($2, $3);')
+                if (mc.api264 == 'true') {
+                    l = l.replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.renderer.pipeline.RenderPipelines')
+                    l = l.replace('net.minecraft.client.renderer.texture.DynamicTexture', 'pl.nenko.client.compat.DynamicTexture')
+                    l = l.replaceAll(/(\S*getTextureManager\(\))\.register\((\w+), /, 'pl.nenko.client.compat.DynamicTexture.register($1, $2, ')
+                    l = l.replaceAll(/void extractRenderState\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\) \{/, 'void extractRenderState(GuiGraphicsExtractor $1) { int $2 = $1.mouseX(); int $3 = $1.mouseY(); float $4 = $1.partialTicks();')
+                    l = l.replaceAll(/(\w+)\.extractRenderState\((\w+), [^;]*\);/, '$1.extractRenderState($2);')
+                    l = l.replaceAll(/\((\w+), graphics, mouseX, mouseY, (\w+)\) -> \{/, '($1, graphics) -> { final int mouseX = graphics.mouseX(); final int mouseY = graphics.mouseY(); final float $2 = graphics.partialTicks();')
+                    l = l.replaceAll(/\((\w+), graphics, mouseX, mouseY, (\w+)\) -> /, '($1, graphics) -> ')
+                    l = l.replaceAll(/(\w+)\.visible = ([^;]+);/, '$1.setVisible($2);')
+                    l = l.replaceAll(/(?:\w+\.)*mouseHandler\.xpos\(\)/, 'pl.nenko.client.GLFW.mouseX()')
+                    l = l.replaceAll(/(?:\w+\.)*mouseHandler\.ypos\(\)/, 'pl.nenko.client.GLFW.mouseY()')
+                    l = l.replaceAll(/(?:\w+(?:\(\))?\.)*mouseHandler\.isLeftPressed\(\)/, '(pl.nenko.client.GLFW.glfwGetMouseButton(0, 0) == 1)')
+                    l = l.replaceAll(/(?:\w+(?:\(\))?\.)*mouseHandler\.isRightPressed\(\)/, '(pl.nenko.client.GLFW.glfwGetMouseButton(0, 1) == 1)')
+                    l = l.replace('box.getColor().getFireworkColor()', 'net.minecraft.world.item.component.FireworkExplosion.defaultFireworkTint(box.getColor())')
+                    l = l.replace('pitch = Mth.clamp(', 'pitch = Math.clamp(')
+                }
                 if (mc.api263 == 'true') {
                     l = l.replace('import org.lwjgl.glfw.GLFW;', 'import pl.nenko.client.GLFW;').replace('org.lwjgl.glfw.GLFW.', 'pl.nenko.client.GLFW.')
                     l = l.replace('code >= GLFW.GLFW_KEY_0 && code <= GLFW.GLFW_KEY_9', 'GLFW.digit(code) >= 0')
