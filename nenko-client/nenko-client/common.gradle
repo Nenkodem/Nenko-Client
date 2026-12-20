@@ -109,6 +109,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replaceAll(/^(\s*)(\w+)\.setFilter\((.*)\);\s*$/, '$1pl.nenko.client.Compat.filter($2, $3);')
                 if (mc.api264 == 'true') {
                     l = l.replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.renderer.pipeline.RenderPipelines')
+                    l = l.replace('RenderPipelines.GUI_TEXTURED', 'net.minecraft.client.gui.GuiPipeline.TEXTURED')
                     l = l.replace('net.minecraft.client.renderer.texture.DynamicTexture', 'pl.nenko.client.compat.DynamicTexture')
                     l = l.replaceAll(/(\S*getTextureManager\(\))\.register\((\w+), /, 'pl.nenko.client.compat.DynamicTexture.register($1, $2, ')
                     l = l.replaceAll(/void extractRenderState\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\) \{/, 'void extractRenderState(GuiGraphicsExtractor $1) { int $2 = $1.mouseX(); int $3 = $1.mouseY(); float $4 = $1.partialTicks();')
