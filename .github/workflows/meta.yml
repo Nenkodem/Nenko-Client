@@ -14,6 +14,10 @@ on:
         description: 'Regex of class names to find in client jar'
         required: false
         default: ''
+      grep:
+        description: 'Regex to grep in all javap member lines'
+        required: false
+        default: ''
       code:
         description: 'Set to 1 to javap -c (bytecode)'
         required: false
@@ -67,3 +71,15 @@ jobs:
         run: |
           [ -z "$FIND" ] && exit 0
           unzip -l client.jar | awk '{print $4}' | grep -E "$FIND" | head -60
+      - name: Grep members
+        if: ${{ github.event.inputs.grep != '' }}
+        env:
+          V: ${{ github.event.inputs.version }}
+          G: ${{ github.event.inputs.grep }}
+        run: |
+          curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o m.json
+          URL=$(python3 -c "import json,os; m=json.load(open('m.json')); print([v['url'] for v in m['versions'] if v['id']==os.environ['V']][0])")
+          JURL=$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['client']['url'])")
+          curl -s -o client2.jar "$JURL"
+          unzip -l client2.jar | awk '{print $4}' | grep -E '^(net/minecraft|com/mojang)/.*\.class$' | grep -v '\$[0-9]' | sed 's/.class$//;s|/|.|g' > all.txt
+          javap -p -cp client2.jar $(cat all.txt) 2>/dev/null | awk '/^(public |final |abstract |class |interface |enum )/ && /(class|interface|enum) / {c=$0} {print c " ## " $0}' | grep -E "$G" | cut -c1-330 | head -150
