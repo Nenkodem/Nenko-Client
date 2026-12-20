@@ -135,6 +135,9 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
                     l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
                     l = l.replace('allItemsCopyStream()', 'itemCopies()')
+                    if (l.contains('mc.player.swinging = cam.swinging;')) {
+                        return '            { var nenkoSwing = cam.getCurrentSwing(); if (nenkoSwing != null && !mc.player.isSwinging()) { mc.player.swing(nenkoSwing.hand(), nenkoSwing.animation(), false); } }'
+                    }
                     if (l.contains('= cam.swinging') || l.contains('= cam.swingTime;') || l.contains('= cam.attackAnim;') || l.contains('= cam.oAttackAnim;')) {
                         return ''
                     }
