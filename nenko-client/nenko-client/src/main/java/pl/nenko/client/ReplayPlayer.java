@@ -391,6 +391,11 @@ public final class ReplayPlayer {
             pos[3] = b.getFloat();
             pos[4] = b.getFloat();
             pos[5] = b.hasRemaining() ? b.get() : 0;
+            recSlot = b.hasRemaining() ? b.get() : -1;
+            int sw = b.hasRemaining() ? b.get() : 0;
+            if (sw > 0) {
+                recSwing = sw;
+            }
             curT = f.time();
             return;
         }
@@ -703,6 +708,10 @@ public final class ReplayPlayer {
         return playing && firstPerson && mc.player != null && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
     }
 
+    /** Z ostatniej ramki lokalnej: slot hotbara nagrywajacego i zamach reki (1 glowna, 2 druga), -1/0 gdy brak. */
+    private static int recSlot = -1;
+    private static int recSwing = 0;
+
     private static void syncBody(Minecraft mc) {
         boolean want = playing && firstPerson && mc.level != null && mc.player != null
                 && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
@@ -784,16 +793,28 @@ public final class ReplayPlayer {
             p.setYBodyRot((float) ipos[3]);
             p.setShiftKeyDown(pos[5] != 0);
             p.setSprinting(false);
+            if (recSlot >= 0 && recSlot < 9 && !spectatingOther()) {
+                ((pl.nenko.client.mixin.InventoryAccessor) p.getInventory()).nenko$setSelected(recSlot);
+            }
+            if (recSwing > 0) {
+                if (!p.swinging && !spectatingOther()) {
+                    p.swing(recSwing == 2 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+                }
+                recSwing = 0;
+            }
             // xo/zo to pozycja z poprzedniego ticku, wiec ruch nog liczy sie z faktycznego przesuniecia
             p.calculateEntityAnimation(false);
         }
         syncBody(mc);
-        if (awayFromRecorder() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+            // w replayu nie pokazujemy skrzynek ani ekwipunku
             mc.setScreen(null);
         }
     }
 
     private static void cleanup() {
+        recSlot = -1;
+        recSwing = 0;
         removeBody();
         flyCam = null;
         playing = false;

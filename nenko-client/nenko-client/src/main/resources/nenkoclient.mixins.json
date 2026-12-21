@@ -29,6 +29,7 @@
     "ReplayHandMixin",
     "ReplayArmMixin",
     "ReplayInventoryLockMixin",
+    "InventoryAccessor",
     "FramerateMixin",
     "ScreenshotChatMixin",
     "ContainerTooltipMixin",

@@ -349,13 +349,17 @@ public final class ReplayRecorder {
                 try {
                     out.writeByte('L');
                     out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
-                    out.writeInt(33);
+                    out.writeInt(35);
                     out.writeDouble(mc.player.getX());
                     out.writeDouble(mc.player.getY());
                     out.writeDouble(mc.player.getZ());
                     out.writeFloat(mc.player.getYRot());
                     out.writeFloat(mc.player.getXRot());
                     out.writeByte(mc.player.isShiftKeyDown() ? 1 : 0);
+                    // wybrany slot hotbara (serwer go nie wysyla) i poczatek zamachu reki
+                    out.writeByte(((pl.nenko.client.mixin.InventoryAccessor) mc.player.getInventory()).nenko$getSelected());
+                    boolean swingStart = mc.player.swinging && mc.player.swingTime == 0;
+                    out.writeByte(swingStart ? (mc.player.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND ? 2 : 1) : 0);
                 } catch (IOException ignored) {
                     // brak
                 }
