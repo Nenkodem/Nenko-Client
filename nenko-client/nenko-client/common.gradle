@@ -134,6 +134,9 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace("buffer += (char) ('0' + code - GLFW.GLFW_KEY_KP_0);", "buffer += (char) ('0' + GLFW.digit(code));")
                     l = l.replace('glfwGetMouseButton(handle, code)', 'glfwGetMouseButton(handle, code - 1)')
                     l = l.replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
+                    l = l.replace('event.button() == 0', 'event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT')
+                    l = l.replace('event.button() != 0', 'event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT')
+                    l = l.replace('int button = event.button();', 'int button = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT ? 0 : (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 2);')
                     l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
                     l = l.replace('allItemsCopyStream()', 'itemCopies()')
                     if (l.contains('mc.player.swinging = cam.swinging;')) {
