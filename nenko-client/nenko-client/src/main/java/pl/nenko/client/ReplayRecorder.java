@@ -41,6 +41,8 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class ReplayRecorder {
     private static final Object LOCK = new Object();
+    /** Jeden wielokrotnie uzywany bufor kodowania na watek sieciowy (bez alokacji na kazdy pakiet). */
+    private static final ThreadLocal<ByteBuf> ENCODE_BUFFER = ThreadLocal.withInitial(() -> Unpooled.buffer(1 << 16));
     private static Connection active;
     private static DataOutputStream out;
     private static Path sessionFile;
@@ -89,7 +91,7 @@ public final class ReplayRecorder {
             try {
                 Files.createDirectories(dir().resolve("clips"));
                 sessionFile = dir().resolve("replay-session.tmp");
-                out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(sessionFile), 1 << 16));
+                out = new DataOutputStream(new BufferedOutputStream(new AsyncOut(Files.newOutputStream(sessionFile)), 1 << 16));
                 active = connection;
                 startNanos = System.nanoTime();
                 address = connection.getLoggableAddress(false);
@@ -116,24 +118,26 @@ public final class ReplayRecorder {
         } else {
             return;
         }
-        ByteBuf buf = Unpooled.buffer();
+        ByteBuf buf = ENCODE_BUFFER.get();
+        buf.clear();
         try {
             ((StreamCodec) info.codec()).encode(buf, packet);
-            byte[] data = new byte[buf.readableBytes()];
-            buf.readBytes(data);
+            int len = buf.readableBytes();
             synchronized (LOCK) {
                 if (connection != active || out == null) {
                     return;
                 }
                 out.writeByte(phase);
                 out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
-                out.writeInt(data.length);
-                out.write(data);
+                out.writeInt(len);
+                out.write(buf.array(), buf.arrayOffset() + buf.readerIndex(), len);
             }
         } catch (Exception e) {
             // pojedynczy nieudany pakiet pomijamy
         } finally {
-            buf.release();
+            if (buf.capacity() > (1 << 22)) {
+                ENCODE_BUFFER.remove();
+            }
         }
     }
 
@@ -464,5 +468,87 @@ public final class ReplayRecorder {
         }
         final long clipStart = Math.max(0, durationMs - seconds * 1000L);
         writeClip(new Pending(snapshot, clipStart, durationMs, addr, defaultName(), new long[0]), defaultName());
+    }
+
+    /** Zapis na dysk w osobnym watku: watek gry i sieciowy nigdy nie czekaja na dysk. flush() i close() czekaja az wszystko trafi na dysk. */
+    private static final class AsyncOut extends OutputStream {
+        private static final Object CLOSE = new Object();
+        private final java.util.concurrent.LinkedBlockingQueue<Object> queue = new java.util.concurrent.LinkedBlockingQueue<>();
+        private final Thread thread;
+        private volatile IOException error;
+
+        AsyncOut(OutputStream target) {
+            thread = new Thread(() -> {
+                try {
+                    while (true) {
+                        Object o = queue.take();
+                        try {
+                            if (o instanceof byte[] b) {
+                                if (error == null) {
+                                    target.write(b);
+                                }
+                            } else if (o instanceof java.util.concurrent.CountDownLatch latch) {
+                                if (error == null) {
+                                    target.flush();
+                                }
+                                latch.countDown();
+                            } else if (o == CLOSE) {
+                                target.close();
+                                return;
+                            }
+                        } catch (IOException e) {
+                            error = e;
+                            if (o instanceof java.util.concurrent.CountDownLatch latch) {
+                                latch.countDown();
+                            }
+                            if (o == CLOSE) {
+                                return;
+                            }
+                        }
+                    }
+                } catch (InterruptedException ignored) {
+                    // koniec
+                }
+            }, "nenko-replay-io");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[]{(byte) b}, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            if (error != null) {
+                throw error;
+            }
+            queue.add(java.util.Arrays.copyOfRange(b, off, off + len));
+        }
+
+        @Override
+        public void flush() throws IOException {
+            java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            queue.add(latch);
+            try {
+                latch.await(15, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (error != null) {
+                throw error;
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            queue.add(CLOSE);
+            try {
+                thread.join(15000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }

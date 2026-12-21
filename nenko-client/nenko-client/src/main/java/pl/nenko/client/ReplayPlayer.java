@@ -718,6 +718,12 @@ public final class ReplayPlayer {
             b.noPhysics = true;
             b.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ());
             b.setOldPosAndRot();
+            try {
+                b.getId();
+            } catch (IllegalStateException noId) {
+                // 26.x: id nie jest nadawane w konstruktorze - dajemy wlasne, nieuzywane przez serwer
+                b.setId(0x3FF00000 + (int) (System.nanoTime() & 0xFFFF));
+            }
             mc.level.addEntity(b);
             body = b;
         }
