@@ -806,8 +806,7 @@ public final class ReplayPlayer {
             p.calculateEntityAnimation(false);
         }
         syncBody(mc);
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
-            // w replayu nie pokazujemy skrzynek ani ekwipunku
+        if (awayFromRecorder() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
             mc.setScreen(null);
         }
     }
