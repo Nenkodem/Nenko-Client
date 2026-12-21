@@ -1,23 +1,45 @@
 ## New
-- **Nenko menus** – the title screen and the pause menu can use Nenko's own redesigned menus with custom animated buttons. Click the logo (or press the menu key) to open the Nenko Client menu. A row of icons in the top-right corner opens Settings, Gallery, Friends and Replays, and switches to the regular Minecraft menu and back; the choice is remembered separately for the main and pause menu. Windows return to the screen they were opened from.
-- **New logo and mod icon** – a green crystal.
-- **Screenshot gallery** – a new button in the Nenko menu bar opens every screenshot from your screenshots folder as a thumbnail grid; click one to open it in the editor.
-- **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars.
-- **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
-- **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
-- Container Tooltip: options for real shulker colours and rounded slots.
-- HUD text widgets (FPS, CPS, Ping, Combo): optional border, and the box can keep a fixed width or resize dynamically with the text.
-- Ping can change colour from green to red above a ping you choose, and can show the ping of every player in the Tab list.
-- Armor HUD: horizontal or vertical layout, optional durability numbers, and colouring that turns red below a durability you choose.
-- New menu font (Poppins) with a setting to go back to the Minecraft font.
+
+### Menus
+* **Nenko menus** – the title screen and the pause menu can use Nenko's own redesigned menus with custom animated buttons. Click the logo (or press the menu key) to open the Nenko Client menu. A row of icons in the top-right corner opens Settings, Gallery, Friends and Replays, and switches to the regular Minecraft menu and back; the choice is remembered separately for the main and pause menu. Windows return to the screen they were opened from.
+* **New logo and mod icon** – a green crystal.
+* New menu font (Poppins) with a setting to go back to the Minecraft font.
+
+### Gallery
+* **Screenshot gallery** – a new button in the Nenko menu bar opens every screenshot from your screenshots folder as a thumbnail grid; click one to open it in the editor.
+
+### Multiplayer
+* **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars.
+* **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
+* **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
+
+### HUD
+* HUD text widgets (FPS, CPS, Ping, Combo): optional border, and the box can keep a fixed width or resize dynamically with the text.
+* Ping can change colour from green to red above a ping you choose, and can show the ping of every player in the Tab list.
+* Armor HUD: horizontal or vertical layout, optional durability numbers, and colouring that turns red below a durability you choose.
+
+### Container Tooltip
+* Options for real shulker colours and rounded slots.
 
 ## Changed
-- Menu bar buttons (Friends, Profiles, Edit HUD) are now icons with a name on hover.
-- Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
-- Screenshot editor toolbar has new smooth icons; screenshot thumbnails are sharper.
-- Module settings windows use a compact multi-column layout.
-- CPS shows left | right mouse button clicks.
-- Nametags merge with server-made nametags instead of showing two at once.
-- Chat message search is a field under the chat that looks like the chat input; its length follows the chat width.
-- Death waypoints show a redrawn symmetric skull and no name label.
-- Online features send far fewer background requests (friends, online players).
+
+### Menus
+* Menu bar buttons (Friends, Profiles, Edit HUD) are now icons with a name on hover.
+* Module settings windows use a compact multi-column layout.
+
+### Controls
+* Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
+
+### Screenshots
+* Screenshot editor toolbar has new smooth icons; screenshot thumbnails are sharper.
+
+### HUD
+* CPS shows left | right mouse button clicks.
+* Nametags merge with server-made nametags instead of showing two at once.
+* Death waypoints show a redrawn symmetric skull and no name label.
+
+### Chat
+* Chat message search is a field under the chat that looks like the chat input; its length follows the chat width.
+
+### Online
+* Online features send far fewer background requests (friends, online players).
