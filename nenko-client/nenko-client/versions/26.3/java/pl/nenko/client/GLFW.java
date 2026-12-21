@@ -17,7 +17,7 @@ public final class GLFW {
     public static final int GLFW_FALSE = 0;
     public static final int GLFW_ICONIFIED = 0x20002;
 
-    public static final int GLFW_KEY_UNKNOWN = -1;
+    public static final int GLFW_KEY_UNKNOWN = 0; // SDL_SCANCODE_UNKNOWN (-1 wywala isKeyDown: IndexOutOfBounds)
     public static final int GLFW_KEY_0 = InputConstants.KEY_0;
     public static final int GLFW_KEY_9 = InputConstants.KEY_9;
     public static final int GLFW_KEY_KP_0 = 98;
