@@ -139,6 +139,10 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('int button = event.button();', 'int button = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT ? 0 : (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 2);')
                     l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
                     l = l.replace('allItemsCopyStream()', 'itemCopies()')
+                    l = l.replace('mc.player.swinging && !lastSwinging', 'mc.player.isSwinging() && !lastSwinging')
+                    l = l.replace('lastSwinging = mc.player.swinging;', 'lastSwinging = mc.player.isSwinging();')
+                    l = l.replace('mc.player.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND', '(mc.player.getCurrentSwing() != null && mc.player.getCurrentSwing().hand() == net.minecraft.world.InteractionHand.OFF_HAND)')
+                    l = l.replace('if (!p.swinging && !spectatingOther())', 'if (!p.isSwinging() && !spectatingOther())')
                     if (l.contains('mc.player.swinging = cam.swinging;')) {
                         return '            { var nenkoSwing = cam.getCurrentSwing(); if (nenkoSwing != null && !mc.player.isSwinging()) { mc.player.swing(nenkoSwing.hand(), nenkoSwing.animation(), false); } }'
                     }
