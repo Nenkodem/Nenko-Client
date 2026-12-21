@@ -1,3 +1,6 @@
+## Version numbering
+The version numbers were reset: this release is **1.0.0** and replaces all earlier test builds, which have been removed. The lists below describe what changed compared to those test builds.
+
 ## New
 
 ### Menus
