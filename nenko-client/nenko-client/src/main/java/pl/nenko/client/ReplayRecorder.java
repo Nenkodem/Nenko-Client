@@ -335,6 +335,8 @@ public final class ReplayRecorder {
     }
 
     /** Wolane co tick klienta: pokazuje ekran zapisu i dopisuje pozycje lokalnego gracza. */
+    private static boolean lastSwinging;
+
     public static void tick(Minecraft mc) {
         Pending p = pending;
         if (p != null && !(mc.screen instanceof SaveReplayScreen)
@@ -358,7 +360,8 @@ public final class ReplayRecorder {
                     out.writeByte(mc.player.isShiftKeyDown() ? 1 : 0);
                     // wybrany slot hotbara (serwer go nie wysyla) i poczatek zamachu reki
                     out.writeByte(((pl.nenko.client.mixin.InventoryAccessor) mc.player.getInventory()).nenko$getSelected());
-                    boolean swingStart = mc.player.swinging && mc.player.swingTime == 0;
+                    boolean swingStart = mc.player.swinging && !lastSwinging;
+                    lastSwinging = mc.player.swinging;
                     out.writeByte(swingStart ? (mc.player.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND ? 2 : 1) : 0);
                 } catch (IOException ignored) {
                     // brak
