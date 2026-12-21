@@ -74,6 +74,22 @@ public class NenkoClient implements ClientModInitializer {
         NenkoConfig.loadKeys();
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
+        // Zle zapisane klawisze (np. -1 z poprzedniej wersji w options.txt) wywalaja gre na 26.3+ (SDL: kody 0-511): zerujemy je.
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            boolean fixed = false;
+            for (KeyMapping mapping : EXTRA_KEYS.values()) {
+                InputConstants.Key bound = KeyBindingHelper.getBoundKeyOf(mapping);
+                if (bound.getType() != InputConstants.Type.MOUSE && !bound.equals(InputConstants.UNKNOWN)
+                        && (bound.getValue() < 0 || bound.getValue() >= 512)) {
+                    mapping.setKey(InputConstants.UNKNOWN);
+                    fixed = true;
+                }
+            }
+            if (fixed) {
+                KeyMapping.resetMapping();
+            }
+        });
+
         // Wlasciciel: /nenkoglobal <tresc> wysyla wiadomosc do wszystkich online (serwer sprawdza uprawnienia).
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
             String c = command.trim();
