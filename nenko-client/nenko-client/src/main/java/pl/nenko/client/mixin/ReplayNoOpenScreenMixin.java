@@ -1,7 +1,6 @@
 package pl.nenko.client.mixin;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.protocol.game.ClientboundHorseScreenOpenPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
@@ -30,13 +29,6 @@ public abstract class ReplayNoOpenScreenMixin {
 
     @Inject(method = "handleOpenSignEditor", at = @At("HEAD"), cancellable = true, require = 0)
     private void nenko$sign(ClientboundOpenSignEditorPacket packet, CallbackInfo ci) {
-        if (ReplayPlayer.isPlaying()) {
-            ci.cancel();
-        }
-    }
-
-    @Inject(method = "handleHorseScreenOpen", at = @At("HEAD"), cancellable = true, require = 0)
-    private void nenko$horse(ClientboundHorseScreenOpenPacket packet, CallbackInfo ci) {
         if (ReplayPlayer.isPlaying()) {
             ci.cancel();
         }
