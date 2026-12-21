@@ -110,6 +110,13 @@ public final class ReplayRecorder {
         if (connection != active) {
             return;
         }
+        if (packet instanceof net.minecraft.network.protocol.BundlePacket<?> bundle) {
+            // pakiet-paczka (spawn mobów, graczy, itemów) nie ma własnego kodeka - zapisujemy jego pakiety osobno
+            for (Packet<?> sub : bundle.subPackets()) {
+                onPacket(connection, info, sub);
+            }
+            return;
+        }
         char phase;
         if (info.id() == ConnectionProtocol.CONFIGURATION) {
             phase = 'C';

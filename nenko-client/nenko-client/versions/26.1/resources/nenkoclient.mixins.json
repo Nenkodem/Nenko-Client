@@ -28,6 +28,7 @@
     "ButtonAccessor",
     "ReplayHandMixin",
     "ReplayArmMixin",
+    "ReplayInventoryLockMixin",
     "FramerateMixin",
     "ScreenshotChatMixin",
     "ContainerTooltipMixin",
