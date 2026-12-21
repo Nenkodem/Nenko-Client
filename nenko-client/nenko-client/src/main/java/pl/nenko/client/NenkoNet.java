@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 public final class NenkoNet {
     private static final String BASE = "https://nenko-api.nenkodem.workers.dev";
     private static final long PRESENCE_EVERY_MS = 240_000;
-    private static final long LOOKUP_EVERY_MS = 60_000;
+    private static final long LOOKUP_EVERY_MS = 300_000;
     private static final long LOOKUP_MIN_MS = 15_000;
     private static int lastLookupCount = -1;
     private static final long AUTH_RETRY_MS = 60_000;
