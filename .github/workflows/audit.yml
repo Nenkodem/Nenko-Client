@@ -1,0 +1,41 @@
+name: API audit
+
+run-name: API audit ${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Mod target (e.g. 26.4)'
+        required: true
+        default: '26.4'
+      versions:
+        description: 'Space separated Minecraft versions to check against'
+        required: true
+        default: '26.4 26.4.1'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Compile
+        run: cd nenko-client/nenko-client && gradle compileJava -Ptarget=${{ inputs.target }} -Ploom_version=1.20.1
+      - name: Audit
+        env:
+          VERSIONS: ${{ inputs.versions }}
+        run: |
+          curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o m.json
+          JARS=""
+          for V in $VERSIONS; do
+            URL=$(V=$V python3 -c "import json,os; m=json.load(open('m.json')); print([v['url'] for v in m['versions'] if v['id']==os.environ['V']][0])")
+            JURL=$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['client']['url'])")
+            curl -s -o "mc-$V.jar" "$JURL"
+            JARS="$JARS mc-$V.jar"
+          done
+          java .github/tools/Audit.java nenko-client/nenko-client/build/classes/java/main $JARS
