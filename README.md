@@ -1,8 +1,5 @@
 **A clean, green, all-in-one client mod for Minecraft (Fabric).** HUD widgets, zoom, freelook, replay, waypoints, a screenshot gallery, friends with chat and voice/video calls, and a fully redesigned menu – in one lightweight mod. Almost everything is **off by default**, so you turn on only what you want.
 
-> **Supported versions:** Minecraft **1.21 – 1.21.11** (every 1.21.x version) · **Fabric Loader** + **Fabric API** · **Java 21**
-> **Client-side only** – install it on your own game, nothing is needed on the server.
-
 ---
 
 ## ✨ Features
