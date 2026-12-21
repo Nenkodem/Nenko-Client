@@ -151,7 +151,7 @@ public final class Compat {
                 mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null, null),
                 ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
                 new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY,
-                new java.util.HashMap<>(), false, null);
+                new java.util.HashMap<>(), false, net.minecraft.commands.SuggestionBox.EMPTY);
     }
 
     public static String playerName(PlayerInfo info) {
