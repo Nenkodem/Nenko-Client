@@ -3,7 +3,7 @@
 
 // konta z peleryna Nenko (UUID bez myslnikow)
 const CAPE_OWNERS = new Set(['5629489e3a0843069dfd71d272f360d2', '59ffd0310973449c972a703529f19d46']);
-const ONLINE_WINDOW_MS = 150 * 1000; // gracz jest "online", jesli odezwal sie w ostatnich 150 s
+const ONLINE_WINDOW_MS = 330 * 1000; // gracz jest "online", jesli odezwal sie w ostatnich 330 s (klient wola /presence co 240 s)
 const SESSION_MS = 24 * 3600 * 1000;
 const CHALLENGE_MS = 120 * 1000;
 
@@ -348,6 +348,18 @@ export default {
     // ---------- znajomi ----------
     const pair = (x, y) => (x < y ? [x, y] : [y, x]);
 
+    // globalna wiadomosc od wlasciciela do wszystkich online (dostarczana razem z lista znajomych, bez dodatkowych zapytan klienta)
+    if (path === '/admin/broadcast') {
+      if (!CAPE_OWNERS.has(me.uuid)) return json({ error: 'forbidden' }, 403);
+      const text = String(body.text || '').trim().slice(0, 300);
+      if (!text) return json({ error: 'empty' }, 400);
+      await env.DB.prepare('INSERT INTO broadcasts (text, ts) VALUES (?, ?)').bind(text, now).run();
+      if (Math.random() < 0.1) {
+        await env.DB.prepare('DELETE FROM broadcasts WHERE ts < ?').bind(now - 7 * 24 * 3600 * 1000).run();
+      }
+      return json({ result: 'sent' });
+    }
+
     // lista: znajomi (z informacja online), przychodzace i wyslane zaproszenia
     if (path === '/friends/list') {
       const friends = await env.DB.prepare(
@@ -375,7 +387,28 @@ export default {
       for (const r of lastRows.results) {
         last[r.from_uuid === me.uuid ? r.to_uuid : r.from_uuid] = { text: r.text, image: r.image > 0, mine: r.from_uuid === me.uuid };
       }
+      // gseen = id ostatniej widzianej globalnej wiadomosci; 0 = pierwsze zapytanie (tylko ustawia punkt odniesienia)
+      const gseen = Number(body.gseen) > 0 ? Number(body.gseen) : 0;
+      let gmax = gseen;
+      let globalMsgs = [];
+      try {
+        if (gseen === 0) {
+          const m = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM broadcasts').first();
+          gmax = Math.max(1, m ? m.m : 0);
+        } else {
+          const g = await env.DB.prepare('SELECT id, text FROM broadcasts WHERE id > ? AND ts > ? ORDER BY id LIMIT 3')
+            .bind(gseen, now - 3600 * 1000).all();
+          globalMsgs = g.results;
+          for (const r of globalMsgs) gmax = Math.max(gmax, r.id);
+          if (globalMsgs.length === 0) {
+            const m = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM broadcasts').first();
+            gmax = Math.max(gmax, m ? m.m : 0);
+          }
+        }
+      } catch (e) { /* tabela broadcasts jeszcze nie istnieje */ }
       return json({
+        gmax,
+        global: globalMsgs,
         friends: friends.results.map((r) => ({
           uuid: r.uuid, name: r.name, online: r.last_seen > now - ONLINE_WINDOW_MS, unread: unread[r.uuid] || 0,
           last: last[r.uuid] ? last[r.uuid].text : '', lastImage: last[r.uuid] ? last[r.uuid].image : false,

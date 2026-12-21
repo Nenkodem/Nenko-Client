@@ -74,6 +74,22 @@ public class NenkoClient implements ClientModInitializer {
         NenkoConfig.loadKeys();
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
+        // Wlasciciel: /nenkoglobal <tresc> wysyla wiadomosc do wszystkich online (serwer sprawdza uprawnienia).
+        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
+            String c = command.trim();
+            if (!c.equals("nenkoglobal") && !c.startsWith("nenkoglobal ")) {
+                return true;
+            }
+            String text = c.substring("nenkoglobal".length()).trim();
+            if (text.isEmpty()) {
+                Toasts.push(Lang.t("Usage: /nenkoglobal <message>"));
+            } else {
+                NenkoNet.sendGlobal(text, result -> Toasts.push(Lang.t(result.equals("ok") ? "Global message sent"
+                        : (result.equals("forbidden") ? "Global message: no permission" : "Global message failed"))));
+            }
+            return false;
+        });
+
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                     (s, graphics, mouseX, mouseY, tickDelta) -> {

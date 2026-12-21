@@ -209,7 +209,12 @@ public final class Lang {
             Map.entry("Here", "Tutaj"),
             Map.entry("Color", "Kolor"),
             Map.entry("Letter", "Litera"),
-            Map.entry("No items found.", "Nie znaleziono przedmiotów."));
+            Map.entry("No items found.", "Nie znaleziono przedmiotów."),
+            Map.entry("Message from Nenko", "Wiadomość od Nenko"),
+            Map.entry("Global message sent", "Wysłano wiadomość globalną"),
+            Map.entry("Global message: no permission", "Wiadomość globalna: brak uprawnień"),
+            Map.entry("Global message failed", "Nie udało się wysłać wiadomości globalnej"),
+            Map.entry("Usage: /nenkoglobal <message>", "Użycie: /nenkoglobal <wiadomość>"));
 
     /** Wlaczone jezyki; reszta tlumaczen zostaje w kodzie na przyszlosc, ale jest wylaczona. */
     public static final java.util.List<Language> ENABLED = java.util.List.of(Language.EN, Language.PL);

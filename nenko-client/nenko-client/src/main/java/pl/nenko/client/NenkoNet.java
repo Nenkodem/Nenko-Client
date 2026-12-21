@@ -40,7 +40,7 @@ import java.util.function.Consumer;
  */
 public final class NenkoNet {
     private static final String BASE = "https://nenko-api.nenkodem.workers.dev";
-    private static final long PRESENCE_EVERY_MS = 60_000;
+    private static final long PRESENCE_EVERY_MS = 240_000;
     private static final long LOOKUP_EVERY_MS = 60_000;
     private static final long LOOKUP_MIN_MS = 15_000;
     private static int lastLookupCount = -1;
@@ -81,6 +81,8 @@ public final class NenkoNet {
     private static boolean capeSynced;
     private static volatile boolean busy;
     private static long lastPresence;
+    /** Id ostatniej widzianej globalnej wiadomosci od wlasciciela (0 = jeszcze nie ustalone). */
+    private static long globalSeen;
     private static long lastLookup;
     private static long lastAuthTry;
 
@@ -199,9 +201,20 @@ public final class NenkoNet {
     }
 
     private static void fetchFriends() {
-        JsonObject json = post("/friends/list", new JsonObject(), true);
+        JsonObject req = new JsonObject();
+        req.addProperty("gseen", globalSeen);
+        JsonObject json = post("/friends/list", req, true);
         if (json == null) {
             return;
+        }
+        if (json.has("global")) {
+            for (JsonElement e : json.getAsJsonArray("global")) {
+                String text = e.getAsJsonObject().get("text").getAsString();
+                Minecraft.getInstance().execute(() -> Toasts.pushGlobal(text));
+            }
+        }
+        if (json.has("gmax")) {
+            globalSeen = Math.max(globalSeen, json.get("gmax").getAsLong());
         }
         FriendsData data = new FriendsData(parseList(json, "friends"), parseList(json, "incoming"),
                 parseList(json, "outgoing"));
@@ -244,6 +257,19 @@ public final class NenkoNet {
         prevOnline = nowOnline;
         prevIncoming = nowIncoming;
         friendsData = data;
+    }
+
+    /** Wlasciciel: wiadomosc globalna do wszystkich online (serwer sprawdza uprawnienia). */
+    public static void sendGlobal(String text, Consumer<String> done) {
+        JsonObject body = new JsonObject();
+        body.addProperty("text", text);
+        Thread thread = new Thread(() -> {
+            Response r = postRaw("/admin/broadcast", body, true);
+            String result = r == null ? "offline" : (r.status() == 200 ? "ok" : (r.status() == 403 ? "forbidden" : "error"));
+            Minecraft.getInstance().execute(() -> done.accept(result));
+        }, "nenko-global");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public static void setChatOpen(String uuid) {

@@ -19,6 +19,8 @@ public final class Toasts {
         final String uuid;
         final String name;
         String title;
+        boolean global;
+        List<String> lines;
         long shownAt;
 
         Toast(String text, String uuid, String name) {
@@ -61,11 +63,51 @@ public final class Toasts {
         }
     }
 
+    /** Globalna wiadomosc od wlasciciela: zlota, z naglowkiem "Nenko", zawijana, dluzej widoczna. */
+    public static void pushGlobal(String text) {
+        synchronized (LIST) {
+            Toast t = new Toast(text, null, null);
+            t.global = true;
+            t.title = Lang.t("Message from Nenko");
+            LIST.add(t);
+        }
+    }
+
+    private static List<String> wrap(net.minecraft.client.gui.Font font, String text, int maxW) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String next = cur.length() == 0 ? word : cur + " " + word;
+            if (font.width(next) > maxW && cur.length() > 0) {
+                out.add(cur.toString());
+                cur = new StringBuilder(word);
+            } else {
+                cur = new StringBuilder(next);
+            }
+            while (font.width(cur.toString()) > maxW && cur.length() > 1) {
+                int cut = cur.length() - 1;
+                while (cut > 1 && font.width(cur.substring(0, cut)) > maxW) {
+                    cut--;
+                }
+                out.add(cur.substring(0, cut));
+                cur = new StringBuilder(cur.substring(cut));
+            }
+        }
+        if (cur.length() > 0) {
+            out.add(cur.toString());
+        }
+        if (out.size() > 5) {
+            out = new ArrayList<>(out.subList(0, 5));
+            out.set(4, Ui.ellipsize(font, out.get(4) + "...", maxW));
+        }
+        return out;
+    }
+
     public static void render(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         synchronized (LIST) {
-            LIST.removeIf(t -> t.shownAt != 0 && now - t.shownAt > (t.title != null ? LIFE_MS + 3000 : LIFE_MS));
+            LIST.removeIf(t -> t.shownAt != 0 && now - t.shownAt > (t.global ? LIFE_MS + 6000 : (t.title != null ? LIFE_MS + 3000 : LIFE_MS)));
             int y = graphics.guiHeight() - 8;
             float progress = ReplayRecorder.saveProgress();
             if (progress >= 0) {
@@ -87,6 +129,32 @@ public final class Toasts {
                 Toast t = LIST.get(i);
                 if (t.shownAt == 0) {
                     t.shownAt = now;
+                }
+                if (t.global) {
+                    int maxText = Math.min(260, graphics.guiWidth() / 2);
+                    if (t.lines == null) {
+                        t.lines = wrap(mc.font, t.text, maxText);
+                    }
+                    int gw = mc.font.width(t.title);
+                    for (String l : t.lines) {
+                        gw = Math.max(gw, mc.font.width(l));
+                    }
+                    gw += 24;
+                    int gh = 20 + t.lines.size() * 11 + 4;
+                    long gage = now - t.shownAt;
+                    float gin = Math.min(1f, gage / (float) FADE_MS);
+                    int gslide = Math.round((1 - gin) * (1 - gin) * (gw + 10));
+                    int gx = graphics.guiWidth() - gw - 8 + gslide;
+                    y -= gh;
+                    Ui.draw9(graphics, Ui.PANEL, gx, y, gw, gh);
+                    Ui.draw9(graphics, Ui.PANEL_O, gx, y, gw, gh);
+                    graphics.fill(gx + 3, y + 5, gx + 6, y + gh - 5, 0xFFFFC040);
+                    graphics.drawString(mc.font, t.title, gx + 12, y + 6, 0xFFFFC040);
+                    for (int li = 0; li < t.lines.size(); li++) {
+                        graphics.drawString(mc.font, t.lines.get(li), gx + 12, y + 19 + li * 11, Theme.TEXT);
+                    }
+                    y -= 4;
+                    continue;
                 }
                 boolean head = t.uuid != null;
                 boolean titled = t.title != null;
