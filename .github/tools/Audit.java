@@ -52,13 +52,22 @@ public class Audit {
     static List<Annotation> anns(Attribute<?> unused) { return List.of(); }
 
     static List<Annotation> ofClass(ClassModel c) {
-        return c.findAttribute(Attributes.runtimeInvisibleAnnotations()).map(RuntimeInvisibleAnnotationsAttribute::annotations).orElse(List.of());
+        List<Annotation> r = new ArrayList<>();
+        c.findAttribute(Attributes.runtimeInvisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        c.findAttribute(Attributes.runtimeVisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        return r;
     }
     static List<Annotation> ofMethod(MethodModel c) {
-        return c.findAttribute(Attributes.runtimeInvisibleAnnotations()).map(RuntimeInvisibleAnnotationsAttribute::annotations).orElse(List.of());
+        List<Annotation> r = new ArrayList<>();
+        c.findAttribute(Attributes.runtimeInvisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        c.findAttribute(Attributes.runtimeVisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        return r;
     }
     static List<Annotation> ofField(FieldModel c) {
-        return c.findAttribute(Attributes.runtimeInvisibleAnnotations()).map(RuntimeInvisibleAnnotationsAttribute::annotations).orElse(List.of());
+        List<Annotation> r = new ArrayList<>();
+        c.findAttribute(Attributes.runtimeInvisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        c.findAttribute(Attributes.runtimeVisibleAnnotations()).ifPresent(a -> r.addAll(a.annotations()));
+        return r;
     }
 
     static AnnotationValue el(Annotation a, String n) {
