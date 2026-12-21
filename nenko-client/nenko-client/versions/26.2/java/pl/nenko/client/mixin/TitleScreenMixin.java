@@ -21,7 +21,7 @@ public abstract class TitleScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void nenko$replayButton(CallbackInfo ci) {
         // Zapas: gdy ekran glowny wraca inna droga niz Gui.setScreen, podmieniamy go na menu Nenko tutaj.
-        if (this.getClass() == TitleScreen.class && pl.nenko.client.ClientSettings.nenkoMenu) {
+        if (((Object) this).getClass() == TitleScreen.class && pl.nenko.client.ClientSettings.nenkoMenu) {
             net.minecraft.client.Minecraft mcc = net.minecraft.client.Minecraft.getInstance();
             Screen me = (Screen) (Object) this;
             mcc.execute(() -> {
