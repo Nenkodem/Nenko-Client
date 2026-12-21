@@ -41,9 +41,13 @@ import java.util.function.Consumer;
 public final class NenkoNet {
     private static final String BASE = "https://nenko-api.nenkodem.workers.dev";
     private static final long PRESENCE_EVERY_MS = 240_000;
-    private static final long LOOKUP_EVERY_MS = 300_000;
+    /** Znany uzytkownik Nenko sprawdzamy ponownie po 5 min, reszte graczy po 15 min (nowych od razu, max co 15 s). */
+    private static final long LOOKUP_RECHECK_POS_MS = 300_000;
+    private static final long LOOKUP_RECHECK_NEG_MS = 900_000;
+    private static final int LOOKUP_BATCH = 90;
     private static final long LOOKUP_MIN_MS = 15_000;
-    private static int lastLookupCount = -1;
+    /** Kiedy ostatnio sprawdzalismy danego gracza (UUID bez myslnikow) - pytamy backend tylko o nowych / przeterminowanych. */
+    private static final java.util.Map<String, Long> checkedAt = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long AUTH_RETRY_MS = 60_000;
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -162,20 +166,12 @@ public final class NenkoNet {
         } else if (now - lastFriends >= (mc.screen instanceof pl.nenko.client.gui.FriendsScreen ? FRIENDS_OPEN_MS : FRIENDS_EVERY_MS)) {
             lastFriends = now;
             run(NenkoNet::fetchFriends);
-        } else if (mc.getConnection() != null && (now - lastLookup >= LOOKUP_EVERY_MS
-                || (now - lastLookup >= LOOKUP_MIN_MS && mc.getConnection().getOnlinePlayers().size() != lastLookupCount))) {
+        } else if (mc.getConnection() != null && now - lastLookup >= LOOKUP_MIN_MS) {
             lastLookup = now;
-            lastLookupCount = mc.getConnection().getOnlinePlayers().size();
-            LocalPlayer self = mc.player;
-            List<String> ids = new ArrayList<>();
-            Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
-            for (PlayerInfo info : players) {
-                ids.add(Compat.playerUuid(info));
+            List<String> due = dueLookups(mc, now);
+            if (!due.isEmpty()) {
+                run(() -> lookup(due));
             }
-            if (self != null) {
-                ids.add(self.getUUID().toString().replace("-", ""));
-            }
-            run(() -> lookup(ids));
         }
     }
 
@@ -426,24 +422,67 @@ public final class NenkoNet {
         }
     }
 
-    private static void lookup(List<String> ids) {
-        JsonObject body = new JsonObject();
-        JsonArray array = new JsonArray();
-        ids.forEach(array::add);
-        body.add("uuids", array);
-        JsonObject result = post("/lookup", body, true);
-        if (result != null && result.has("online")) {
-            Set<String> set = new HashSet<>();
-            for (JsonElement e : result.getAsJsonArray("online")) {
-                set.add(e.getAsString());
+    /** Gracze z listy serwera (i ja), o ktorych trzeba zapytac backend: nowi albo z przeterminowanym wynikiem. */
+    private static List<String> dueLookups(Minecraft mc, long now) {
+        List<String> due = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        List<String> all = new ArrayList<>();
+        for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
+            all.add(Compat.playerUuid(info));
+        }
+        if (mc.player != null) {
+            all.add(mc.player.getUUID().toString().replace("-", ""));
+        }
+        Set<String> on = online;
+        for (String id : all) {
+            if (!seen.add(id)) {
+                continue;
             }
-            online = set;
-            if (result.has("capes")) {
-                Set<String> c = new HashSet<>();
-                for (JsonElement e : result.getAsJsonArray("capes")) {
-                    c.add(e.getAsString());
+            Long t = checkedAt.get(id);
+            long ttl = on.contains(id) ? LOOKUP_RECHECK_POS_MS : LOOKUP_RECHECK_NEG_MS;
+            if (t == null || now - t > ttl) {
+                due.add(id);
+            }
+        }
+        if (checkedAt.size() > 3000) {
+            checkedAt.keySet().retainAll(seen);
+        }
+        return due;
+    }
+
+    private static void lookup(List<String> ids) {
+        for (int from = 0; from < ids.size(); from += LOOKUP_BATCH) {
+            List<String> batch = ids.subList(from, Math.min(ids.size(), from + LOOKUP_BATCH));
+            JsonObject body = new JsonObject();
+            JsonArray array = new JsonArray();
+            batch.forEach(array::add);
+            body.add("uuids", array);
+            JsonObject result = post("/lookup", body, true);
+            long now = System.currentTimeMillis();
+            if (result != null && result.has("online")) {
+                Set<String> set = new HashSet<>(online);
+                set.removeAll(batch);
+                for (JsonElement e : result.getAsJsonArray("online")) {
+                    set.add(e.getAsString());
                 }
-                capes = c;
+                online = set;
+                if (result.has("capes")) {
+                    Set<String> c = capes == null ? new HashSet<>() : new HashSet<>(capes);
+                    c.removeAll(batch);
+                    for (JsonElement e : result.getAsJsonArray("capes")) {
+                        c.add(e.getAsString());
+                    }
+                    capes = c;
+                }
+                for (String id : batch) {
+                    checkedAt.put(id, now);
+                }
+            } else {
+                // blad: ponowna proba za ok. minute
+                for (String id : batch) {
+                    checkedAt.put(id, now - LOOKUP_RECHECK_NEG_MS + 60_000);
+                }
+                return;
             }
         }
     }
