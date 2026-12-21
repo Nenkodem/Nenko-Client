@@ -11,7 +11,7 @@ import java.util.zip.*;
 public class Audit {
     static ZipFile zip;
     static Map<String, ClassModel> cache = new HashMap<>();
-    static int errors;
+    static int errors, nClasses, nRefs, nMixins, nHandlers;
 
     static ClassModel load(String n) {
         if (cache.containsKey(n)) return cache.get(n);
@@ -92,18 +92,19 @@ public class Audit {
         for (int ji = 1; ji < args.length; ji++) {
             zip = new ZipFile(args[ji]);
             cache.clear();
-            errors = 0;
+            errors = 0; nClasses = nRefs = nMixins = nHandlers = 0;
             System.out.println("===== " + args[ji]);
             Set<String> refErrs = new TreeSet<>();
             for (Path p : files) {
                 ClassModel cm = ClassFile.of().parse(Files.readAllBytes(p));
+                nClasses++;
                 String me = cm.thisClass().asInternalName();
                 // 1. binary references to Minecraft classes/members
                 for (PoolEntry pe : cm.constantPool()) {
                     if (pe instanceof MemberRefEntry mr) {
                         String o = mr.owner().asInternalName();
                         if (o.startsWith("[") || !mc(o)) continue;
-                        boolean field = pe instanceof FieldRefEntry;
+                        boolean field = pe instanceof FieldRefEntry; nRefs++;
                         int r = has(o, mr.name().stringValue(), mr.type().stringValue(), field, new HashSet<>());
                         if (r == 0 || (load(o) == null))
                             refErrs.add((load(o) == null ? "class missing " : (field ? "field missing " : "method missing ")) + o + "." + mr.name().stringValue() + mr.type().stringValue() + "   <- " + me.substring(me.lastIndexOf('/') + 1));
@@ -128,6 +129,7 @@ public class Audit {
                     else tms.add(tm);
                 }
                 if (tms.isEmpty()) continue;
+                nMixins++;
                 for (var f : cm.fields()) {
                     Annotation sh = find(ofField(f), "Shadow");
                     if (sh == null) continue;
@@ -180,6 +182,7 @@ public class Audit {
                             }
                         }
                         for (String ms1 : ms) {
+                            nHandlers++;
                             String name = ms1, desc = null;
                             int pi = ms1.indexOf('(');
                             if (pi >= 0) { name = ms1.substring(0, pi); desc = ms1.substring(pi); }
@@ -214,7 +217,7 @@ public class Audit {
                 }
             }
             for (String s : refErrs) { errors++; System.out.println("ERR  " + s); }
-            System.out.println("----- " + args[ji] + ": " + errors + " problems");
+            System.out.println("----- " + args[ji] + ": " + errors + " problems (classes " + nClasses + ", refs " + nRefs + ", mixins " + nMixins + ", handlers " + nHandlers + ")");
         }
     }
 }
