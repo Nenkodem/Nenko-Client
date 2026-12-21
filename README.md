@@ -61,5 +61,5 @@
 Online features (friends, chat, image sharing, calls, online players) talk to the Nenko server. It stores your Minecraft **UUID and username**, your friend list and requests, and the messages and images you send to friends (messages are deleted after 30 days, images after 7 days). Your account is verified with a cryptographic proof – **no password and no Mojang session token ever leaves your game.** The mod works fully without the online features; if you do not use them, nothing more than the login is exchanged.
 
 ## ⚖️ License
-This repository is **source-available, not open source – all rights reserved.** You may read the code, but you may **not** copy, modify, redistribute or reuse it without written permission. See [LICENSE](LICENSE).
+This repository is **source-available, not open source – all rights reserved.** You may read the code, but you may **not** copy, modify, redistribute or reuse it without written permission. AI tools and automated agents may not copy, train on or rewrite this code either – see [LICENSE](LICENSE) section 3 and [AGENTS.md](AGENTS.md).
 Nenko Client is **not affiliated with Mojang or Microsoft.** Minecraft is a trademark of Mojang Studios. The Poppins font is licensed under the SIL Open Font License 1.1.
