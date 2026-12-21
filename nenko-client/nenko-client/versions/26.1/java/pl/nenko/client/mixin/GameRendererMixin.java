@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GameRendererMixin {
     /** Po F1 (ukryte GUI) hak HUD sie nie wykonuje, wiec zrzut do FaceTime robimy na koncu klatki. */
     @Inject(method = "render", at = @At("TAIL"), require = 0)
-    private void nenko$callCapture(CallbackInfo ci) {
+    private void nenko$callCapture(net.minecraft.client.DeltaTracker deltaTracker, boolean advance, CallbackInfo ci) {
         if (net.minecraft.client.Minecraft.getInstance().options.hideGui) {
             pl.nenko.client.CallManager.captureHook();
         }
