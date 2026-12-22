@@ -754,6 +754,11 @@ public final class ReplayPlayer {
         return playing && recHave && e != null && (e == body || e == Minecraft.getInstance().player);
     }
 
+    /** Czy nagrywajacy kucal w tej chwili (poza z nagrania). */
+    public static boolean recordedCrouching() {
+        return recPose == net.minecraft.world.entity.Pose.CROUCHING.ordinal();
+    }
+
     private static boolean f5Was;
 
     /** Ekran sterowania jest stale otwarty, wiec F5 (zmiana widoku) sprawdzamy sami. */

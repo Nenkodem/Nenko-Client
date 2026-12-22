@@ -32,6 +32,7 @@
     "GameModeAccessor",
     "InventoryAccessor",
     "ReplayEntityStateMixin",
+    "ReplayLocalCrouchMixin",
     "ReplayNoOpenScreenMixin",
     "FramerateMixin",
     "ScreenshotChatMixin",
