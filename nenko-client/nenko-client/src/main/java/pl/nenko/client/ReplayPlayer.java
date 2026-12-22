@@ -547,8 +547,7 @@ public final class ReplayPlayer {
 
     /** Czy trzeba otworzyc ekran sterowania (kursor jest wolny przez caly replay). */
     public static boolean wantsControls(Minecraft mc) {
-        return playing && !loading && connection != null && inPlayPhase() && mc.level != null && mc.player != null && mc.screen == null
-                && mc.getOverlay() == null;
+        return playing && !loading && connection != null && inPlayPhase() && mc.level != null && mc.player != null && mc.screen == null;
     }
 
     /** Lot swobodny: klik na gracza = patrzysz jego oczami (serca, pancerz, trzymany przedmiot), Shift = wyjscie. */
