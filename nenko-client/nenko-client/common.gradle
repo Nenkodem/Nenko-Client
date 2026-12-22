@@ -141,8 +141,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('allItemsCopyStream()', 'itemCopies()')
                     l = l.replace('boolean swingNow = lp.swinging;', 'boolean swingNow = lp.isSwinging();')
                     l = l.replace('lp.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND', '(lp.getCurrentSwing() != null && lp.getCurrentSwing().hand() == net.minecraft.world.InteractionHand.OFF_HAND)')
-                    l = l.replace('if ((recFlags & 1) != 0 && !p.swinging) {', 'if ((recFlags & 1) != 0 && !p.isSwinging()) {')
-                    l = l.replace('p.swing(swingHand);', 'p.swing(swingHand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);')
+                    l = l.replace('if (!e.swinging) {', 'if (!e.isSwinging()) {')
+                    l = l.replace('e.swing(hand);', 'e.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);')
                     if (l.contains('mc.player.swinging = cam.swinging;')) {
                         return '            { var nenkoSwing = cam.getCurrentSwing(); if (nenkoSwing != null && !mc.player.isSwinging()) { mc.player.swing(nenkoSwing.hand(), nenkoSwing.animation(), false); } }'
                     }

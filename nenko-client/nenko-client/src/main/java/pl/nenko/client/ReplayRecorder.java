@@ -359,7 +359,7 @@ public final class ReplayRecorder {
                 try {
                     out.writeByte('L');
                     out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
-                    out.writeInt(72);
+                    out.writeInt(73);
                     out.writeDouble(mc.player.getX());
                     out.writeDouble(mc.player.getY());
                     out.writeDouble(mc.player.getZ());
@@ -374,7 +374,8 @@ public final class ReplayRecorder {
                     boolean usingOff = usingNow && lp.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND;
                     var gm = mc.gameMode != null ? (pl.nenko.client.mixin.GameModeAccessor) mc.gameMode : null;
                     boolean destroying = gm != null && gm.nenko$isDestroying();
-                    int flags = (swingNow ? 1 : 0) | (swingOff ? 2 : 0) | (usingNow ? 4 : 0) | (usingOff ? 8 : 0) | (destroying ? 16 : 0);
+                    int flags = (swingNow ? 1 : 0) | (swingOff ? 2 : 0) | (usingNow ? 4 : 0) | (usingOff ? 8 : 0) | (destroying ? 16 : 0)
+                            | (lp.isSprinting() ? 32 : 0) | (lp.isSwimming() ? 64 : 0) | (lp.isFallFlying() ? 128 : 0);
                     int stage = destroying ? Math.max(0, Math.min(9, (int) (gm.nenko$destroyProgress() * 10.0F))) : -1;
                     net.minecraft.core.BlockPos dp = destroying ? gm.nenko$destroyPos() : null;
                     out.writeByte(100);
@@ -386,6 +387,7 @@ public final class ReplayRecorder {
                     for (var slot : EQUIP_SLOTS) {
                         out.writeInt(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(lp.getItemBySlot(slot).getItem()));
                     }
+                    out.writeByte(lp.getPose().ordinal());
                 } catch (IOException ignored) {
                     // brak
                 }

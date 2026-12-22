@@ -46,7 +46,6 @@ public final class ReplayPlayer {
     private record Frame(char phase, int time, byte[] data) {
     }
 
-    private static final float[] SPEEDS = {0.25f, 0.5f, 1f, 2f, 4f};
 
     private static boolean loading;
     private static boolean playing;
@@ -59,7 +58,7 @@ public final class ReplayPlayer {
     private static long[] pauses = new long[0];
     private static double clock;
     private static boolean paused;
-    private static int speedIndex = 2;
+    private static float speedValue = 1f;
     private static boolean firstPerson;
     private static boolean hasPositions;
     private static boolean modeApplied;
@@ -137,7 +136,7 @@ public final class ReplayPlayer {
     }
 
     public static float speed() {
-        return SPEEDS[speedIndex];
+        return speedValue;
     }
 
     public static boolean isFirstPerson() {
@@ -181,7 +180,7 @@ public final class ReplayPlayer {
         boolean hp = hasPositions;
         boolean fp = firstPerson;
         boolean wasPaused = paused;
-        int sp = speedIndex;
+        float sp = speedValue;
         try {
             if (channel != null) {
                 channel.close();
@@ -196,7 +195,7 @@ public final class ReplayPlayer {
         begin(list, s, e, pz, hp);
         firstPerson = fp;
         paused = wasPaused;
-        speedIndex = sp;
+        speedValue = sp;
         seekTarget = target;
     }
 
@@ -281,7 +280,7 @@ public final class ReplayPlayer {
             pauses = pz;
             clock = start;
             paused = false;
-            speedIndex = 2;
+            speedValue = 1f;
             hasPositions = hasPos;
             firstPerson = hasPos;
             modeApplied = false;
@@ -335,14 +334,10 @@ public final class ReplayPlayer {
         paused = !paused;
     }
 
-    public static void faster() {
-        speedIndex = Math.min(SPEEDS.length - 1, speedIndex + 1);
+    /** Predkosc odtwarzania 0.05x..4x (krok 0.05). */
+    public static void setSpeed(float v) {
+        speedValue = Math.max(0.05f, Math.min(4f, Math.round(v * 20f) / 20f));
     }
-
-    public static void slower() {
-        speedIndex = Math.max(0, speedIndex - 1);
-    }
-
 
     // ---------- tick ----------
 
@@ -393,7 +388,7 @@ public final class ReplayPlayer {
             pos[5] = b.hasRemaining() ? b.get() : 0;
             recHave = false;
             if (b.remaining() >= 1 + 1 + 1 + 12 + 24 && b.get() == 100) {
-                recFlags = b.get();
+                recFlags = b.get() & 0xFF;
                 recStage = b.get();
                 recDx = b.getInt();
                 recDy = b.getInt();
@@ -401,6 +396,7 @@ public final class ReplayPlayer {
                 for (int i = 0; i < 6; i++) {
                     recItems[i] = b.getInt();
                 }
+                recPose = b.hasRemaining() ? b.get() : -1;
                 recHave = true;
             }
             curT = f.time();
@@ -463,7 +459,7 @@ public final class ReplayPlayer {
                 return;
             }
             if (!paused) {
-                clock += 50.0 * SPEEDS[speedIndex];
+                clock += 50.0 * speedValue;
                 for (int i = 0; i + 1 < pauses.length; i += 2) {
                     if (clock >= pauses[i] && clock < pauses[i + 1]) {
                         clock = pauses[i + 1];
@@ -728,6 +724,7 @@ public final class ReplayPlayer {
     private static boolean recHave;
     private static int recFlags;
     private static int recStage;
+    private static int recPose = -1;
     private static int recDx;
     private static int recDy;
     private static int recDz;
@@ -765,7 +762,7 @@ public final class ReplayPlayer {
         body.setYHeadRot(p.getYHeadRot());
         body.setYBodyRot(p.yBodyRot);
         body.setShiftKeyDown(p.isShiftKeyDown());
-        body.setSprinting(false);
+        applyMotion(body);
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack st = p.getItemBySlot(slot);
             if (handsSwapped && slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND) {
@@ -785,6 +782,14 @@ public final class ReplayPlayer {
 
     /** Odtwarza to, czego serwer nagrywajacemu nie odsyla: trzymane przedmioty i zbroje, zamachy, uzywanie przedmiotu i niszczenie bloku. */
     private static void applyRecorded(Minecraft mc, net.minecraft.client.player.LocalPlayer p) {
+        // w ekwipunku zostaje tylko trzymany przedmiot, zawsze w pierwszym slocie
+        var inv = p.getInventory();
+        ((pl.nenko.client.mixin.InventoryAccessor) inv).nenko$setSelected(0);
+        for (int i = 1; i < 36; i++) {
+            if (!inv.getItem(i).isEmpty()) {
+                inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+        }
         for (int i = 0; i < EQUIP.length; i++) {
             net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(recItems[i]);
             net.minecraft.world.item.ItemStack want = item == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(item);
@@ -792,18 +797,7 @@ public final class ReplayPlayer {
                 p.setItemSlot(EQUIP[i], want);
             }
         }
-        net.minecraft.world.InteractionHand swingHand = (recFlags & 2) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
-        if ((recFlags & 1) != 0 && !p.swinging) {
-            p.swing(swingHand);
-        }
-        net.minecraft.world.InteractionHand useHand = (recFlags & 8) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
-        if ((recFlags & 4) != 0) {
-            if (!p.isUsingItem() && !p.getItemInHand(useHand).isEmpty()) {
-                p.startUsingItem(useHand);
-            }
-        } else if (p.isUsingItem()) {
-            p.stopUsingItem();
-        }
+        applyMotion(p);
         net.minecraft.core.BlockPos now = (recFlags & 16) != 0 && recStage >= 0 ? new net.minecraft.core.BlockPos(recDx, recDy, recDz) : null;
         if (destroyShown != null && !destroyShown.equals(now)) {
             mc.level.destroyBlockProgress(p.getId(), destroyShown, -1);
@@ -812,6 +806,45 @@ public final class ReplayPlayer {
         if (now != null) {
             mc.level.destroyBlockProgress(p.getId(), now, recStage);
             destroyShown = now;
+        }
+    }
+
+    private static void swingAs(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.InteractionHand hand) {
+        if (!e.swinging) {
+            e.swing(hand);
+        }
+    }
+
+    /** Zamach, uzywanie przedmiotu, bieg, plywanie, elytry i poza nagrywajacego przenoszone na postac (lokalna albo jej kopie). */
+    private static void applyMotion(net.minecraft.world.entity.LivingEntity e) {
+        if (!recHave) {
+            return;
+        }
+        if ((recFlags & 1) != 0) {
+            swingAs(e, (recFlags & 2) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+        net.minecraft.world.InteractionHand useHand = (recFlags & 8) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        if ((recFlags & 4) != 0) {
+            if (!e.isUsingItem() && !e.getItemInHand(useHand).isEmpty()) {
+                e.startUsingItem(useHand);
+            }
+        } else if (e.isUsingItem()) {
+            e.stopUsingItem();
+        }
+        e.setSprinting((recFlags & 32) != 0);
+        e.setSwimming((recFlags & 64) != 0);
+        if (e instanceof net.minecraft.world.entity.player.Player pl2) {
+            if ((recFlags & 128) != 0) {
+                if (!pl2.isFallFlying()) {
+                    pl2.startFallFlying();
+                }
+            } else if (pl2.isFallFlying()) {
+                pl2.stopFallFlying();
+            }
+        }
+        net.minecraft.world.entity.Pose[] poses = net.minecraft.world.entity.Pose.values();
+        if (recPose >= 0 && recPose < poses.length) {
+            e.setPose(poses[recPose]);
         }
     }
 

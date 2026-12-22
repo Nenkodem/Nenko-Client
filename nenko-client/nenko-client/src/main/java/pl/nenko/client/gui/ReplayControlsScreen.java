@@ -18,7 +18,9 @@ public class ReplayControlsScreen extends Screen {
     private static final int BAR_H = 44;
     private static final int BTN = 20;
 
+    private static boolean speedOpen;
     private boolean dragging;
+    private boolean dragSpeed;
     private double dragFraction;
 
     public ReplayControlsScreen() {
@@ -38,57 +40,46 @@ public class ReplayControlsScreen extends Screen {
     }
 
     private static int btnX(int guiW, int i) {
-        return barX(guiW) + barW(guiW) / 2 - 34 + i * 24;
+        return barX(guiW) + barW(guiW) / 2 - BTN / 2;
     }
 
-    private static int trackX(int guiW) {
-        return barX(guiW) + 10;
-    }
-
-    private static int trackW(int guiW) {
-        return barW(guiW) - 20;
-    }
-
-    private static int trackY(int guiH) {
-        return barY(guiH) + 31;
-    }
-
-    /** Rysuje pasek; mouse = -1 oznacza wersje bez interakcji. dragFraction < 0 = pokaz prawdziwy postep. */
-    public static void drawBar(GuiGraphics g, int mouseX, int mouseY, boolean interactive, double dragFraction) {
-        Minecraft mc = Minecraft.getInstance();
-        int gw = g.guiWidth();
-        int gh = g.guiHeight();
-        int x = barX(gw);
-        int y = barY(gh);
-        int w = barW(gw);
-        boolean preparing = ReplayPlayer.isPreparing();
-        double duration = ReplayPlayer.durationMs();
-        double fraction = dragFraction >= 0 ? dragFraction : Math.min(1.0, ReplayPlayer.elapsedMs() / duration);
-
-        Ui.draw9(g, Ui.PANEL, x, y, w, BAR_H);
-        Ui.draw9(g, Ui.PANEL_O, x, y, w, BAR_H);
-
-        long sec = (long) (fraction * duration / 1000);
-        long total = (long) (duration / 1000);
-        String time = String.format("%d:%02d / %d:%02d", sec / 60, sec % 60, total / 60, total % 60);
-        NenkoFont.draw(g, mc.font, time, x + 10, y + 8, Theme.TEXT);
-
-        float sp = ReplayPlayer.speed();
-        String speed = (sp == (int) sp ? String.valueOf((int) sp) : String.valueOf(sp)) + "x";
+    private static String speedText() {
         if (preparing) {
-            speed = "...";
-        } else if (ReplayPlayer.isPaused()) {
-            speed += "  PAUSED";
+            NenkoFont.draw(g, mc.font, "...", x + w - 10 - NenkoFont.width(mc.font, "..."), y + 8, Theme.MUTED);
+        } else {
+            int sbx = speedBtnX(mc, gw);
+            int sbw = speedBtnW(mc);
+            boolean sh = interactive && Ui.inRect(mouseX, mouseY, sbx, y + 4, sbw, BTN);
+            Ui.draw9(g, sh || (interactive && speedOpen) ? Ui.BTN_HOVER : Ui.BTN, sbx, y + 4, sbw, BTN);
+            String st = speedText();
+            NenkoFont.draw(g, mc.font, st, sbx + (sbw - NenkoFont.width(mc.font, st)) / 2, y + 9, Theme.TEXT);
         }
-        NenkoFont.draw(g, mc.font, speed, x + w - 10 - NenkoFont.width(mc.font, speed), y + 8, Theme.MUTED);
+        if (ReplayPlayer.isPaused() && !preparing) {
+            NenkoFont.draw(g, mc.font, "PAUSED", x + 10 + NenkoFont.width(mc.font, time) + 10, y + 8, Theme.MUTED);
+        }
 
-        String[] icons = {"slow", ReplayPlayer.isPaused() ? "resume" : "pause", "fast"};
-        for (int i = 0; i < 3; i++) {
+        String[] icons = {ReplayPlayer.isPaused() ? "resume" : "pause"};
+        for (int i = 0; i < 1; i++) {
             int bx = btnX(gw, i);
             boolean active = true;
             boolean hover = interactive && active && Ui.inRect(mouseX, mouseY, bx, y + 4, BTN, BTN);
             Ui.draw9(g, hover ? Ui.BTN_HOVER : Ui.BTN, bx, y + 4, BTN, BTN);
             PixelIcons.draw(g, icons[i], bx, y + 4, BTN, active);
+        }
+
+        if (interactive && speedOpen) {
+            int sx = sliderX(mc, gw);
+            int sy = sliderY(gh);
+            Ui.draw9(g, Ui.PANEL, sx, sy, SLIDER_W, SLIDER_H);
+            Ui.draw9(g, Ui.PANEL_O, sx, sy, SLIDER_W, SLIDER_H);
+            int stx = sliderTrackX(mc, gw);
+            int stw = sliderTrackW();
+            double f = (ReplayPlayer.speed() - 0.05) / (4.0 - 0.05);
+            g.fill(stx, sy + 17, stx + stw, sy + 21, 0xFF1B2A22);
+            g.fill(stx, sy + 17, stx + (int) (stw * f), sy + 21, 0xFF2ECC71);
+            int kx = stx + (int) (stw * f);
+            g.fill(kx - 3, sy + 13, kx + 3, sy + 25, 0xFFFFFFFF);
+            NenkoFont.draw(g, mc.font, speedText(), sx + SLIDER_W / 2 - NenkoFont.width(mc.font, speedText()) / 2, sy + 3, Theme.TEXT);
         }
 
         // pasek przewijania
@@ -113,6 +104,9 @@ public class ReplayControlsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (dragSpeed) {
+            ReplayPlayer.setSpeed(speedFromMouse(Minecraft.getInstance(), this.width, mouseX));
+        }
         if (dragging) {
             dragFraction = Math.max(0, Math.min(1, (mouseX - trackX(this.width)) / (double) trackW(this.width)));
         }
@@ -123,15 +117,19 @@ public class ReplayControlsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
             int y = barY(this.height);
-            for (int i = 0; i < 3; i++) {
-                if (Ui.inRect(event.x(), event.y(), btnX(this.width, i), y + 4, BTN, BTN)) {
-                    switch (i) {
-                        case 0 -> ReplayPlayer.slower();
-                        case 1 -> ReplayPlayer.togglePause();
-                        default -> ReplayPlayer.faster();
-                    }
-                    return true;
-                }
+            Minecraft mc = Minecraft.getInstance();
+            if (speedOpen && Ui.inRect(event.x(), event.y(), sliderX(mc, this.width), sliderY(this.height), SLIDER_W, SLIDER_H)) {
+                dragSpeed = true;
+                ReplayPlayer.setSpeed(speedFromMouse(mc, this.width, event.x()));
+                return true;
+            }
+            if (Ui.inRect(event.x(), event.y(), speedBtnX(mc, this.width), y + 4, speedBtnW(mc), BTN)) {
+                speedOpen = !speedOpen;
+                return true;
+            }
+            if (Ui.inRect(event.x(), event.y(), btnX(this.width, 0), y + 4, BTN, BTN)) {
+                ReplayPlayer.togglePause();
+                return true;
             }
             if (Ui.inRect(event.x(), event.y(), trackX(this.width) - 4, trackY(this.height) - 6, trackW(this.width) + 8, 18)) {
                 dragging = true;
@@ -144,6 +142,10 @@ public class ReplayControlsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragSpeed) {
+            dragSpeed = false;
+            return true;
+        }
         if (dragging) {
             dragging = false;
             ReplayPlayer.seekFraction(dragFraction);
