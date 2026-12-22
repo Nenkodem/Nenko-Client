@@ -1,5 +1,6 @@
 package pl.nenko.client.gui;
 
+import pl.nenko.client.CursorLock;
 import pl.nenko.client.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,10 +24,11 @@ public class ReplayControlsScreen extends Screen {
     private boolean dragSpeed;
     private boolean rotating;
     private boolean moved;
-    private double lastX;
-    private double lastY;
-    private double downX;
-    private double downY;
+    private double lastRawX;
+    private double lastRawY;
+    private double downRawX;
+    private double downRawY;
+    private boolean locked;
     private double dragFraction;
 
     public ReplayControlsScreen() {
@@ -183,17 +185,19 @@ public class ReplayControlsScreen extends Screen {
             ReplayPlayer.setSpeed(speedFromMouse(Minecraft.getInstance(), this.width, mouseX));
         }
         if (rotating) {
-            double scale = Minecraft.getInstance().getWindow().getGuiScale();
-            double dx = (mouseX - lastX) * scale;
-            double dy = (mouseY - lastY) * scale;
-            if (Math.abs(mouseX - downX) + Math.abs(mouseY - downY) > 3) {
+            var mh = Minecraft.getInstance().mouseHandler;
+            double rx = mh.xpos();
+            double ry = mh.ypos();
+            if (Math.abs(rx - downRawX) + Math.abs(ry - downRawY) > 3) {
                 moved = true;
             }
             if (moved && ReplayPlayer.isFlying()) {
-                ReplayPlayer.flyTurn(dx, dy);
+                double sens = Minecraft.getInstance().options.sensitivity().get() * 0.6 + 0.2;
+                double k = sens * sens * sens * 8.0;
+                ReplayPlayer.flyTurn((rx - lastRawX) * k, (ry - lastRawY) * k);
             }
-            lastX = mouseX;
-            lastY = mouseY;
+            lastRawX = rx;
+            lastRawY = ry;
         }
         if (dragging) {
             dragFraction = Math.max(0, Math.min(1, (mouseX - trackX(this.width)) / (double) trackW(this.width)));
@@ -232,12 +236,18 @@ public class ReplayControlsScreen extends Screen {
         if (event.button() == 0 && !(speedOpen && Ui.inRect(event.x(), event.y(), sliderX(Minecraft.getInstance(), this.width), sliderY(this.height), SLIDER_W, SLIDER_H))
                 && !Ui.inRect(event.x(), event.y(), barX(this.width), barY(this.height), barW(this.width), BAR_H)) {
             // trzymany lewy przycisk na scenie obraca kamere (lot swobodny); krotki klik wybiera gracza
+            Minecraft mc = Minecraft.getInstance();
             rotating = true;
             moved = false;
-            lastX = event.x();
-            lastY = event.y();
-            downX = event.x();
-            downY = event.y();
+            downRawX = mc.mouseHandler.xpos();
+            downRawY = mc.mouseHandler.ypos();
+            lastRawX = downRawX;
+            lastRawY = downRawY;
+            if (ReplayPlayer.isFlying()) {
+                // w locie swobodnym kursor znika i kamera obraca sie jak zwykle
+                CursorLock.lock(mc);
+                locked = true;
+            }
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -251,6 +261,7 @@ public class ReplayControlsScreen extends Screen {
         }
         if (rotating) {
             rotating = false;
+            releaseCursor();
             if (!moved) {
                 ReplayPlayer.requestPick();
             }
@@ -262,6 +273,23 @@ public class ReplayControlsScreen extends Screen {
             return true;
         }
         return super.mouseReleased(event);
+    }
+
+    private void releaseCursor() {
+        if (locked) {
+            locked = false;
+            CursorLock.unlock(Minecraft.getInstance(), downRawX, downRawY);
+        }
+    }
+
+    @Override
+    public void removed() {
+        releaseCursor();
+        super.removed();
+    }
+
+    /** Bez rozmycia i przyciemnienia tla: sterowanie jest tylko nakladka na swiat. */
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
     }
 
     @Override

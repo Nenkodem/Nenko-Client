@@ -79,6 +79,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor')
                 l = l.replace('.drawString(', '.text(').replace('.drawCenteredString(', '.centeredText(')
                 l = l.replace('.renderItemDecorations(', '.itemDecorations(').replace('.renderFakeItem(', '.fakeItem(').replace('.renderItem(', '.item(')
+                l = l.replaceAll(/public void renderBackground\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'public void extractBackground(GuiGraphicsExtractor $1)')
                 l = l.replaceAll(/void render\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'void extractRenderState(GuiGraphicsExtractor $1, int $2, int $3, float $4)')
                 l = l.replace('super.render(', 'super.extractRenderState(')
                 l = l.replace('method = "renderCrosshair"', 'method = "extractCrosshair"').replace('method = "renderEffects"', 'method = "extractEffects"')
@@ -167,6 +168,11 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             }
         }
         if (legacyInput) {
+            filter { String l ->
+                l = l.replace('InputConstants.grabMouse(mc.getWindow(), mc.mouseHandler.xpos(), mc.mouseHandler.ypos());', 'InputConstants.grabOrReleaseMouse(pl.nenko.client.Compat.windowHandle(mc.getWindow()), 212995, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());')
+                l = l.replace('InputConstants.releaseMouse(mc.getWindow(), x, y);', 'InputConstants.grabOrReleaseMouse(pl.nenko.client.Compat.windowHandle(mc.getWindow()), 212993, x, y);')
+                return l
+            }
             filter { String l ->
                 l = l.replaceAll(/import net\.minecraft\.client\.input\.(MouseButtonEvent|KeyEvent);/, 'import pl.nenko.client.compat.$1;')
                 l = l.replace('net.minecraft.world.entity.player.PlayerSkin', 'net.minecraft.client.resources.PlayerSkin')
