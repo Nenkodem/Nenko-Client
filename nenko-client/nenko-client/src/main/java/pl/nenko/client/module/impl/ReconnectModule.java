@@ -36,6 +36,29 @@ public class ReconnectModule extends Module {
         auto = addSetting(new BoolSetting("auto", "Auto reconnect", false));
     }
 
+    /**
+     * Wywolywane na poczatku kazdej proby polaczenia (takze nieudanej, np. zla wersja): "ostatnim serwerem" jest ten,
+     * z ktorym ostatnio probowalismy sie polaczyc, a nie ten, na ktorym ostatnio udalo sie wejsc.
+     */
+    public static void onConnecting(Object handshakeHandler) {
+        ServerData found = null;
+        try {
+            // pole z danymi serwera szukamy po typie, bo nazwy pol sa w grze zamienione
+            for (Class<?> c = handshakeHandler.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (f.getType() == ServerData.class) {
+                        f.setAccessible(true);
+                        found = (ServerData) f.get(handshakeHandler);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // zostaje poprzedni serwer
+            return;
+        }
+        last = found;
+    }
+
     /** Wywolywane po wejsciu na serwer (zapamietuje serwer, zeruje licznik prob). */
     public static void onJoin(Minecraft client) {
         last = client.getCurrentServer();

@@ -140,6 +140,8 @@ public class NenkoClient implements ClientModInitializer {
             }
         });
 
+        net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents.INIT.register(
+                (handler, client) -> pl.nenko.client.module.impl.ReconnectModule.onConnecting(handler));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
                 (handler, sender, client) -> {
                     ServerRules.onJoin(client);
