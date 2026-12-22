@@ -42,6 +42,7 @@ import java.util.zip.GZIPOutputStream;
 public final class ReplayRecorder {
     private static final Object LOCK = new Object();
     /** Jeden wielokrotnie uzywany bufor kodowania na watek sieciowy (bez alokacji na kazdy pakiet). */
+    private static final java.util.Set<String> LOGGED_FAILS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<ByteBuf> ENCODE_BUFFER = ThreadLocal.withInitial(() -> Unpooled.buffer(1 << 16));
     private static Connection active;
     private static DataOutputStream out;
@@ -140,7 +141,11 @@ public final class ReplayRecorder {
                 out.write(buf.array(), buf.arrayOffset() + buf.readerIndex(), len);
             }
         } catch (Exception e) {
-            // pojedynczy nieudany pakiet pomijamy
+            // pojedynczy nieudany pakiet pomijamy, ale logujemy pierwszy blad kazdego typu (diagnostyka replaya)
+            String type = packet.getClass().getSimpleName();
+            if (LOGGED_FAILS.add(type) && LOGGED_FAILS.size() <= 40) {
+                NenkoClient.LOGGER.warn("Replay: nie mozna zapisac pakietu " + type, e);
+            }
         } finally {
             if (buf.capacity() > (1 << 22)) {
                 ENCODE_BUFFER.remove();

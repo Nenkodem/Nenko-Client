@@ -399,8 +399,17 @@ public final class ReplayPlayer {
             curT = f.time();
             return;
         }
-        channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
+        try {
+            channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
+        } catch (RuntimeException e) {
+            // pakiet, ktorego nie da sie odczytac albo obsluzyc, nie moze zatrzymac reszty (diagnostyka replaya)
+            if (feedFails++ < 30) {
+                NenkoClient.LOGGER.warn("Replay: blad odtwarzania pakietu (faza " + f.phase() + ", t=" + f.time() + ")", e);
+            }
+        }
     }
+
+    private static int feedFails;
 
     public static void tick(Minecraft mc) {
         if (!playing) {
