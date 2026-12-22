@@ -818,11 +818,11 @@ public final class ReplayPlayer {
         if (sc == null || sc.items().isEmpty() || !(connection.getPacketListener() instanceof ClientPacketListener listener)) {
             return false;
         }
-        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
         int n = sc.items().size();
+        net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items = net.minecraft.core.NonNullList.withSize(n, net.minecraft.world.item.ItemStack.EMPTY);
         for (int i = 0; i < n; i++) {
             // czesc kontenera z nagrania; ekwipunek gracza (ostatnie 36 miejsc) pusty poza trzymanym przedmiotem w pierwszym slocie
-            items.add(i < n - 36 ? sc.items().get(i).copy() : net.minecraft.world.item.ItemStack.EMPTY);
+            items.set(i, i < n - 36 ? sc.items().get(i).copy() : net.minecraft.world.item.ItemStack.EMPTY);
         }
         if (n >= 9) {
             items.set(n - 9, mc.player.getMainHandItem().copy());

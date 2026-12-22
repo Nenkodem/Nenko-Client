@@ -59,6 +59,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             filter { String line -> line.replace('vanilla.init(this.width, this.height);', 'vanilla.init(net.minecraft.client.Minecraft.getInstance(), this.width, this.height);') }
         }
         if (legacyTex) {
+            // do 1.21.4 pakiety kontenera to zwykle klasy z getterami
+            filter { String l -> l.replace('pk.containerId()', 'pk.getContainerId()').replace('pk.items()', 'pk.getItems()') }
             filter { String l -> l.replaceAll(/new DynamicTexture\(\(\) -> [^,]+, /, 'new DynamicTexture(') }
         }
         if (legacyGui) {
@@ -135,6 +137,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('glfwGetMouseButton(handle, code)', 'glfwGetMouseButton(handle, code - 1)')
                     l = l.replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
                     l = l.replace('event.button() == 0', 'event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT')
+                    l = l.replace('event.button() == 1 &&', 'event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT &&')
                     l = l.replace('event.button() != 0', 'event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT')
                     l = l.replace('int button = event.button();', 'int button = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT ? 0 : (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 2);')
                     l = l.replace('new OptionsScreen(self, mc.options, false)', 'new OptionsScreen(self, mc.options)')
