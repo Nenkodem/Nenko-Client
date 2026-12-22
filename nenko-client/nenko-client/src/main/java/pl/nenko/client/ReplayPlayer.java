@@ -749,6 +749,23 @@ public final class ReplayPlayer {
         return e != null && e == body;
     }
 
+    /** Czy to postac nagrywajacego (lokalny gracz albo jego kopia), ktorej stan bierzemy z nagrania. */
+    public static boolean controlled(Object e) {
+        return playing && recHave && e != null && (e == body || e == Minecraft.getInstance().player);
+    }
+
+    private static boolean f5Was;
+
+    /** Ekran sterowania jest stale otwarty, wiec F5 (zmiana widoku) sprawdzamy sami. */
+    private static void perspectiveKey(Minecraft mc) {
+        long handle = Compat.windowHandle(mc.getWindow());
+        boolean down = keyDown(handle, mc.options.keyTogglePerspective);
+        if (down && !f5Was && mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen) {
+            mc.options.setCameraType(mc.options.getCameraType().cycle());
+        }
+        f5Was = down;
+    }
+
     /** Czy kamera jest poza nagrywajacym (lot swobodny albo widok innego gracza) - jego okien i reki nie pokazujemy. */
     public static boolean awayFromRecorder() {
         Minecraft mc = Minecraft.getInstance();
@@ -842,6 +859,8 @@ public final class ReplayPlayer {
     private static final int[] recItems = new int[6];
     private static net.minecraft.core.BlockPos destroyShown;
 
+    private static int bodyDataTick;
+
     private static void syncBody(Minecraft mc) {
         boolean want = playing && firstPerson && mc.level != null && mc.player != null
                 && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
@@ -873,6 +892,11 @@ public final class ReplayPlayer {
         body.setYHeadRot(p.getYHeadRot());
         body.setYBodyRot(p.yBodyRot);
         body.setShiftKeyDown(p.isShiftKeyDown());
+        var nonDefault = p.getEntityData().getNonDefaultValues();
+        if (nonDefault != null && bodyDataTick++ % 20 == 0) {
+            // m.in. warstwy skorki (kurtka, rekawy, czapka), bez ktorych skin jest plaski
+            body.getEntityData().assignValues(nonDefault);
+        }
         applyMotion(body);
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             net.minecraft.world.item.ItemStack st = p.getItemBySlot(slot);
@@ -1005,7 +1029,7 @@ public final class ReplayPlayer {
             p.calculateEntityAnimation(false);
         }
         syncBody(mc);
-
+        perspectiveKey(mc);
     }
 
     private static void cleanup() {

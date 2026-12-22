@@ -31,6 +31,7 @@
     "ReplayInventoryLockMixin",
     "GameModeAccessor",
     "InventoryAccessor",
+    "ReplayEntityStateMixin",
     "ReplayNoOpenScreenMixin",
     "FramerateMixin",
     "ScreenshotChatMixin",
