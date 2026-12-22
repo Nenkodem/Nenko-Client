@@ -76,6 +76,43 @@ public class CrosshairEditorScreen extends Screen {
         return 4 * (SW + 4) - 4;
     }
 
+    /** Przyciski 0 i 1 (odbicia) stoja obok siebie w pierwszym rzedzie, reszta pod nimi. */
+    private int btnX(int i) {
+        return i < 2 ? sideX() + i * (btnW(i) + 4) : sideX();
+    }
+
+    private int btnW(int i) {
+        return i < 2 ? (buttonW() - 4) / 2 : buttonW();
+    }
+
+    private int btnY(int i) {
+        return buttonY(i < 2 ? 0 : i - 1);
+    }
+
+    /** Ikona odbicia: dwa trojkaty zwrocone do siebie i przerywana os (poziome = os pionowa, pionowe = os ppozioma). */
+    private static void mirrorIcon(GuiGraphics g, int x, int y, int w, int h, boolean vertical, boolean on) {
+        int color = on ? Theme.ACCENT : 0xFFCCCCCC;
+        int cx = x + w / 2;
+        int cy = y + h / 2;
+        for (int d = 0; d < 5; d++) {
+            int half = 4 - d;
+            if (!vertical) {
+                g.fill(cx - 7 + d, cy - half, cx - 6 + d, cy + half + 1, color);
+                g.fill(cx + 7 - d, cy - half, cx + 8 - d, cy + half + 1, color);
+            } else {
+                g.fill(cx - half, cy - 7 + d, cx + half + 1, cy - 6 + d, color);
+                g.fill(cx - half, cy + 7 - d, cx + half + 1, cy + 8 - d, color);
+            }
+        }
+        for (int k = -5; k <= 5; k += 2) {
+            if (!vertical) {
+                g.fill(cx, cy + k, cx + 1, cy + k + 1, color);
+            } else {
+                g.fill(cx + k, cy, cx + k + 1, cy + 1, color);
+            }
+        }
+    }
+
     private void paintAt(int cellX, int cellY, int argb) {
         CrosshairModule m = CrosshairModule.get();
         m.set(cellX, cellY, argb);
@@ -138,14 +175,13 @@ public class CrosshairEditorScreen extends Screen {
         }
 
         // przyciski
-        String[] labels = {
-                "Mirror horizontal: " + (mirrorX ? "on" : "off"),
-                "Mirror vertical: " + (mirrorY ? "on" : "off"),
-                "Clear", "Reset", "Done"};
+        String[] labels = {"", "", "Clear", "Reset", "Done"};
         for (int i = 0; i < labels.length; i++) {
-            Ui.button(graphics, sideX(), buttonY(i), buttonW(), 20, labels[i],
-                    Ui.inRect(mouseX, mouseY, sideX(), buttonY(i), buttonW(), 20));
+            Ui.button(graphics, btnX(i), btnY(i), btnW(i), 20, labels[i],
+                    Ui.inRect(mouseX, mouseY, btnX(i), btnY(i), btnW(i), 20));
         }
+        mirrorIcon(graphics, btnX(0), btnY(0), btnW(0), 20, false, mirrorX);
+        mirrorIcon(graphics, btnX(1), btnY(1), btnW(1), 20, true, mirrorY);
         NenkoFont.draw(graphics, this.font, "Left click: paint   Right click: erase", gx(), gy() + N * CELL + 8,
                 Theme.MUTED);
     }
@@ -170,7 +206,7 @@ public class CrosshairEditorScreen extends Screen {
         }
         CrosshairModule m = CrosshairModule.get();
         for (int i = 0; i < 5; i++) {
-            if (Ui.inRect(mx, my, sideX(), buttonY(i), buttonW(), 20)) {
+            if (Ui.inRect(mx, my, btnX(i), btnY(i), btnW(i), 20)) {
                 switch (i) {
                     case 0 -> mirrorX = !mirrorX;
                     case 1 -> mirrorY = !mirrorY;

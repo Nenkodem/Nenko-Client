@@ -9,6 +9,7 @@ import pl.nenko.client.gui.ChatImages;
 import pl.nenko.client.gui.ShotEditorScreen;
 import pl.nenko.client.gui.Ui;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -32,11 +33,28 @@ public final class ScreenshotManager {
                 || !(message.getContents() instanceof TranslatableContents tc) || !tc.getKey().equals("screenshot.success")) {
             return false;
         }
-        List<Path> latest = ChatImages.latestScreenshots(1);
-        if (latest.isEmpty()) {
-            return false;
+        // konkretny plik z wpisu (a nie "najnowszy wg daty"), zeby miniaturka zawsze byla ostatnim zrzutem
+        Path file = null;
+        try {
+            Object[] args = tc.getArgs();
+            if (args.length > 0) {
+                String name = args[0] instanceof Component c ? c.getString() : String.valueOf(args[0]);
+                Path candidate = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots").resolve(name);
+                if (Files.isRegularFile(candidate)) {
+                    file = candidate;
+                }
+            }
+        } catch (Exception ignored) {
+            // zostaje wyszukiwanie po dacie
         }
-        last = latest.get(0);
+        if (file == null) {
+            List<Path> latest = ChatImages.latestScreenshots(1);
+            if (latest.isEmpty()) {
+                return false;
+            }
+            file = latest.get(0);
+        }
+        last = file;
         shownAt = System.currentTimeMillis();
         return true;
     }

@@ -1,12 +1,15 @@
 package pl.nenko.client.mixin;
 
 import pl.nenko.client.Lang;
+import pl.nenko.client.gui.ChatSearchBox;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,25 +18,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.module.impl.ChatModule;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Wyszukiwarka wiadomosci: pole nad polem wpisywania (wyglada jak ono, ale jest krotsze) i lista wynikow nad nim. */
+/**
+ * Wyszukiwarka wiadomosci: pole nad polem wpisywania. Enter przewija czat do wiadomosci z szukanym tekstem
+ * i podswietla ja, kolejny Enter przechodzi do nastepnej. Zamkniecie czatu resetuje wyszukiwanie.
+ */
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin extends Screen {
     @Unique
     private EditBox nenko$search;
-    /** Zapamietany wynik wyszukiwania - liczony tylko gdy zmieni sie zapytanie albo przyjdzie nowa wiadomosc. */
+    /** Wszystkie wiadomosci z szukanym tekstem (od najnowszej) - liczone tylko gdy zmieni sie zapytanie albo historia. */
     @Unique
-    private final List<String> nenko$found = new ArrayList<>();
-    @Unique
-    private int nenko$total;
+    private final List<GuiMessage> nenko$matches = new ArrayList<>();
     @Unique
     private String nenko$lastQuery = null;
     @Unique
     private int nenko$lastSize = -1;
     @Unique
     private Object nenko$lastNewest;
+    /** Zapytanie, dla ktorego trwa przechodzenie Enterem, i numer aktualnej wiadomosci (-1 = jeszcze nie przeszlismy). */
+    @Unique
+    private String nenko$jumpQuery = null;
+    @Unique
+    private int nenko$jumpPos = -1;
+    /** Podswietlone wiersze: nowy wiersz -> oryginalny (zeby przywrocic). */
+    @Unique
+    private final Map<Object, GuiMessage.Line> nenko$swapped = new IdentityHashMap<>();
 
     protected ChatScreenMixin(Component title) {
         super(title);
@@ -45,13 +59,28 @@ public abstract class ChatScreenMixin extends Screen {
             nenko$search = null;
             return;
         }
-        nenko$search = new EditBox(this.font, 4, this.height - 26, nenko$boxW() - 4, 12, Component.literal("Search"));
+        nenko$search = new ChatSearchBox(this.font, 4, this.height - 26, nenko$boxW() - 44, 12,
+                Component.literal("Search"), this::nenko$jump);
         nenko$search.setBordered(false);
         nenko$search.setHint(Component.literal(Lang.t("Search chat...")));
         nenko$search.setMaxLength(40);
         nenko$search.setValue(ChatModule.query);
-        nenko$search.setResponder(value -> ChatModule.query = value);
+        nenko$search.setResponder(value -> {
+            ChatModule.query = value;
+            nenko$jumpQuery = null;
+            nenko$jumpPos = -1;
+            nenko$unhighlight();
+        });
         this.addRenderableWidget(nenko$search);
+    }
+
+    /** Zamkniecie czatu czysci wyszukiwanie i podswietlenie. */
+    @Inject(method = "removed", at = @At("HEAD"), require = 0)
+    private void nenko$resetSearch(CallbackInfo ci) {
+        nenko$unhighlight();
+        nenko$jumpQuery = null;
+        nenko$jumpPos = -1;
+        ChatModule.query = "";
     }
 
     /** Szerokosc czatu na ekranie (px GUI) wg ustawien szerokosci i skali czatu. */
@@ -67,6 +96,90 @@ public abstract class ChatScreenMixin extends Screen {
         return Math.max(90, Math.min(this.width - 8, (int) (nenko$chatW() * 0.6)));
     }
 
+    @Unique
+    private void nenko$refresh(String needle) {
+        List<GuiMessage> all = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$allMessages();
+        Object newest = all.isEmpty() ? null : all.get(0);
+        if (needle.equals(nenko$lastQuery) && all.size() == nenko$lastSize && newest == nenko$lastNewest) {
+            return;
+        }
+        nenko$lastQuery = needle;
+        nenko$lastSize = all.size();
+        nenko$lastNewest = newest;
+        nenko$matches.clear();
+        // allMessages jest posortowane od najnowszej
+        for (GuiMessage message : all) {
+            if (message.content().getString().toLowerCase(Locale.ROOT).contains(needle)) {
+                nenko$matches.add(message);
+            }
+        }
+    }
+
+    @Unique
+    private void nenko$unhighlight() {
+        if (nenko$swapped.isEmpty() || this.minecraft == null) {
+            nenko$swapped.clear();
+            return;
+        }
+        List<GuiMessage.Line> trimmed = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$trimmed();
+        for (int i = 0; i < trimmed.size(); i++) {
+            GuiMessage.Line original = nenko$swapped.get(trimmed.get(i));
+            if (original != null) {
+                trimmed.set(i, original);
+            }
+        }
+        nenko$swapped.clear();
+    }
+
+    /** Enter w polu wyszukiwania: przewija czat do nastepnej znalezionej wiadomosci i ja podswietla. */
+    @Unique
+    private void nenko$jump() {
+        String needle = ChatModule.query.trim().toLowerCase(Locale.ROOT);
+        if (needle.isEmpty()) {
+            return;
+        }
+        nenko$refresh(needle);
+        if (nenko$matches.isEmpty()) {
+            return;
+        }
+        if (!needle.equals(nenko$jumpQuery)) {
+            nenko$jumpQuery = needle;
+            nenko$jumpPos = -1;
+        }
+        nenko$jumpPos = (nenko$jumpPos + 1) % nenko$matches.size();
+        GuiMessage target = nenko$matches.get(nenko$jumpPos);
+
+        ChatComponent chat = this.minecraft.gui.getChat();
+        nenko$unhighlight();
+        List<GuiMessage.Line> trimmed = ((ChatAccessor) chat).nenko$trimmed();
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < trimmed.size(); i++) {
+            GuiMessage.Line line = trimmed.get(i);
+            if (line.parent() == target) {
+                if (first < 0) {
+                    first = i;
+                }
+                last = i;
+                GuiMessage.Line tinted = new GuiMessage.Line(line.parent(), nenko$tint(line.content()), line.endOfEntry());
+                nenko$swapped.put(tinted, line);
+                trimmed.set(i, tinted);
+            }
+        }
+        if (first < 0) {
+            return; // wiadomosc jest poza widocznym buforem wierszy
+        }
+        int perPage = chat.getLinesPerPage();
+        int pos = Math.max(0, Math.min(trimmed.size() - perPage, (first + last) / 2 - perPage / 2));
+        chat.resetChatScroll();
+        chat.scrollChat(pos);
+    }
+
+    @Unique
+    private static FormattedCharSequence nenko$tint(FormattedCharSequence original) {
+        return sink -> original.accept((index, style, codePoint) -> sink.accept(index, style.withColor(0xFFC832), codePoint));
+    }
+
     @Inject(method = "render", at = @At("HEAD"), require = 0)
     private void nenko$searchBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (nenko$search == null) {
@@ -76,62 +189,17 @@ public abstract class ChatScreenMixin extends Screen {
                 this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE));
     }
 
+    /** Licznik w polu wyszukiwania: ile wiadomosci znaleziono (albo ktora z nich jest teraz pokazana). */
     @Inject(method = "render", at = @At("TAIL"), require = 0)
     private void nenko$renderSearch(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (nenko$search == null || ChatModule.query.isBlank()) {
             return;
         }
         String needle = ChatModule.query.trim().toLowerCase(Locale.ROOT);
-        List<GuiMessage> all = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$allMessages();
-        Object newest = all.isEmpty() ? null : all.get(0);
-        if (!needle.equals(nenko$lastQuery) || all.size() != nenko$lastSize || newest != nenko$lastNewest) {
-            nenko$lastQuery = needle;
-            nenko$lastSize = all.size();
-            nenko$lastNewest = newest;
-            nenko$found.clear();
-            nenko$total = 0;
-            // allMessages jest posortowane od najnowszej
-            for (GuiMessage message : all) {
-                String plain = message.content().getString();
-                if (plain.toLowerCase(Locale.ROOT).contains(needle)) {
-                    nenko$total++;
-                    if (nenko$found.size() < 10) {
-                        nenko$found.add(plain);
-                    }
-                }
-            }
-        }
-        List<String> found = nenko$found;
-        int total = nenko$total;
-        int width = Math.max(nenko$boxW(), Math.min(this.width - 8, nenko$chatW()));
-        int lineH = 11;
-        int height = (found.isEmpty() ? 1 : found.size()) * lineH + 14;
-        int x = 2;
-        int y = this.height - 28 - height - 2;
-        graphics.fill(x, y, x + width, y + height, 0xCC000000);
-        graphics.drawString(this.font, total + " found", x + 4, y + 3, 0xFF8A8A8A);
-        if (found.isEmpty()) {
-            graphics.drawString(this.font, "-", x + 4, y + 14, 0xFFAAAAAA);
-            return;
-        }
-        int ly = y + 14;
-        for (String plain : found) {
-            String shown = this.font.plainSubstrByWidth(plain, width - 8);
-            int at = shown.toLowerCase(Locale.ROOT).indexOf(needle);
-            int tx = x + 4;
-            if (at < 0) {
-                graphics.drawString(this.font, shown, tx, ly, 0xFFFFFFFF);
-            } else {
-                String before = shown.substring(0, at);
-                String match = shown.substring(at, Math.min(shown.length(), at + needle.length()));
-                String after = shown.substring(Math.min(shown.length(), at + needle.length()));
-                graphics.drawString(this.font, before, tx, ly, 0xFFFFFFFF);
-                tx += this.font.width(before);
-                graphics.drawString(this.font, match, tx, ly, 0xFFFFC832);
-                tx += this.font.width(match);
-                graphics.drawString(this.font, after, tx, ly, 0xFFFFFFFF);
-            }
-            ly += lineH;
-        }
+        nenko$refresh(needle);
+        int total = nenko$matches.size();
+        String info = needle.equals(nenko$jumpQuery) && nenko$jumpPos >= 0 ? (nenko$jumpPos + 1) + "/" + total : String.valueOf(total);
+        int color = total == 0 ? 0xFFFF5555 : 0xFFAAAAAA;
+        graphics.drawString(this.font, info, 2 + nenko$boxW() - 4 - this.font.width(info), this.height - 26, color);
     }
 }

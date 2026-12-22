@@ -12,4 +12,8 @@ import java.util.List;
 public interface ChatAccessor {
     @Accessor("allMessages")
     List<GuiMessage> nenko$allMessages();
+
+    /** Wiersze po zawinieciu, od najnowszego (to je faktycznie widac w oknie czatu). */
+    @Accessor("trimmedMessages")
+    List<GuiMessage.Line> nenko$trimmed();
 }

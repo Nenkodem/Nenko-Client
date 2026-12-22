@@ -64,7 +64,7 @@ public class CrosshairModule extends Module {
         targetColor = addSetting(new ColorSetting("targetcolor", "Target color", 0xFFFF3B3B,
                 0xFFFF3B3B, 0xFFFF8A00, 0xFFFFE600, 0xFF2ECC71, 0xFF00D8FF, 0xFFFF4DFF, 0xFFFFFFFF));
         targetColor.setVisibleWhen(target::get);
-        elytra = addSetting(new BoolSetting("elytra", "Elytra indicator", true));
+        elytra = addSetting(new BoolSetting("elytra", "Elytra indicator", false));
         gliding = addSetting(new BoolSetting("gliding", "Only while gliding", false));
         gliding.setVisibleWhen(elytra::get);
         resetGrid();

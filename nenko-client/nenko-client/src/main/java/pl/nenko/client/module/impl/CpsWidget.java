@@ -1,6 +1,7 @@
 package pl.nenko.client.module.impl;
 
 import net.minecraft.client.gui.GuiGraphics;
+import org.lwjgl.glfw.GLFW;
 
 
 import java.util.ArrayDeque;
@@ -41,12 +42,13 @@ public class CpsWidget extends TextWidget {
     @Override
     protected void drawContent(GuiGraphics graphics) {
         // wykrywanie klikniec co klatke (dokladniej niz co tick)
-        boolean leftDown = mc.mouseHandler.isLeftPressed();
+        long handle = pl.nenko.client.Compat.windowHandle(mc.getWindow());
+        boolean leftDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (leftDown && !wasLeftDown) {
             CLICKS.addLast(System.currentTimeMillis());
         }
         wasLeftDown = leftDown;
-        boolean rightDown = mc.mouseHandler.isRightPressed();
+        boolean rightDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         if (rightDown && !wasRightDown) {
             RIGHT_CLICKS.addLast(System.currentTimeMillis());
         }

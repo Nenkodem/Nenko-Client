@@ -6,11 +6,14 @@ import org.lwjgl.glfw.GLFWVidMode;
 import pl.nenko.client.module.Module;
 
 /**
- * Borderless Fullscreen: okno bez ramki rozciagniete na caly monitor (zamiast pelnego ekranu na wylacznosc).
- * Dzieki temu Alt+Tab i przechodzenie na drugi monitor dzialaja plynnie. Wylaczenie przywraca zwykle okno
- * w tym samym miejscu i rozmiarze. Gdy wlaczysz zwykly pelny ekran (F11), ta funkcja czeka, az z niego wyjdziesz.
+ * Borderless Fullscreen jak w nowych wersjach gry (26.3+): pelny ekran (F11 albo opcja Fullscreen) to okno bez
+ * ramki rozciagniete na caly monitor, a nie pelny ekran na wylacznosc. Alt+Tab i drugi monitor dzialaja plynnie.
+ * Ponowne wlaczenie pelnego ekranu przywraca zwykle okno w tym samym miejscu i rozmiarze.
+ * W 26.3+ gra ma to wbudowane, wiec tam modul sie nie pojawia.
  */
 public class BorderlessModule extends Module {
+    private static BorderlessModule instance;
+
     private boolean applied;
     private int savedX;
     private int savedY;
@@ -19,22 +22,49 @@ public class BorderlessModule extends Module {
 
     public BorderlessModule() {
         super("borderless", "Borderless Fullscreen", false);
+        instance = this;
+    }
+
+    /** Czy wersja gry ma juz wbudowany borderless fullscreen (26.3+, SDL3). */
+    public static boolean nativeSupport() {
+        try {
+            com.mojang.blaze3d.platform.Window.class.getDeclaredMethod("applyFullscreenMode");
+            return true;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return false;
+        }
+    }
+
+    public static boolean active() {
+        return instance != null && instance.isEnabled();
+    }
+
+    /** True, gdy okno jest teraz w trybie borderless (wtedy gra ma uwazac, ze jest w pelnym ekranie). */
+    public static boolean applied() {
+        return active() && instance.applied;
+    }
+
+    /**
+     * Przelacza pelny ekran (F11 / opcja Fullscreen). Zwraca true, gdy zrobil to modul i vanillowe przelaczanie
+     * ma byc pominiete; false, gdy gra jest w prawdziwym pelnym ekranie i ma z niego wyjsc sama.
+     */
+    public static boolean toggle() {
+        if (!active()) {
+            return false;
+        }
+        if (instance.applied) {
+            instance.restore();
+            return true;
+        }
+        if (mc.getWindow().isFullscreen()) {
+            return false;
+        }
+        instance.apply();
+        return true;
     }
 
     private static long window() {
         return pl.nenko.client.Compat.windowHandle(mc.getWindow());
-    }
-
-    @Override
-    public void onTick() {
-        if (mc.getWindow().isFullscreen()) {
-            // zwykly pelny ekran przejal okno - po wyjsciu z niego zastosujemy borderless od nowa
-            applied = false;
-            return;
-        }
-        if (!applied) {
-            apply();
-        }
     }
 
     @Override

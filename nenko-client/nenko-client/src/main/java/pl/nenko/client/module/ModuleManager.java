@@ -43,7 +43,9 @@ public class ModuleManager {
         add(new ZoomModule());
         add(new FreelookModule());
         add(new FullbrightModule());
-        add(new BorderlessModule());
+        if (!BorderlessModule.nativeSupport()) {
+            add(new BorderlessModule());
+        }
         add(new SaturationModule());
         add(new pl.nenko.client.module.impl.ContainerTooltipModule());
         add(new NametagModule());

@@ -54,7 +54,7 @@ public final class Lang {
             Map.entry("Do not disturb (calls)", "Nie przeszkadzać (rozmowy)"),
             Map.entry("General", "Ogólne"),
             Map.entry("Container Tooltip", "Podgląd kontenerów"),
-            Map.entry("Show without Shift", "Pokaż bez Shifta"),
+            Map.entry("Always show", "Zawsze pokazuj"),
             Map.entry("Layout", "Układ"),
             Map.entry("Original", "Oryginalny"),
             Map.entry("Merged", "Zsumowany"),

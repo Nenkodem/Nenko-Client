@@ -15,6 +15,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars.
 * **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
 * **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
+* Drag a server in the server list with the left mouse button to reorder it, no arrows needed.
 
 ### HUD
 * HUD text widgets (FPS, CPS, Ping, Combo): optional border, and the box can keep a fixed width or resize dynamically with the text.
@@ -23,6 +24,10 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 
 ### Container Tooltip
 * Options for real shulker colours and rounded slots.
+* The contents no longer stay on screen after you move the mouse off the container, and locking them no longer lags.
+
+### Borderless Fullscreen
+* Fullscreen (F11 or the Fullscreen option) can be a borderless window like in the newest versions of the game. In versions that already have it built in, the module is hidden.
 
 ## Changed
 
@@ -34,15 +39,15 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * Feature key binds (zoom, freelook, waypoints, replay, calls, friends, container lock…) no longer clutter Minecraft's Controls screen. Only the key that opens the Nenko menu stays there; the others are set in the module and client settings and saved in the Nenko config (previously assigned keys reset to their defaults once).
 
 ### Screenshots
-* Screenshot editor toolbar has new smooth icons; screenshot thumbnails are sharper.
+* Screenshot editor toolbar has new smooth icons; screenshot thumbnails are sharper; the thumbnail always shows the screenshot you just took.
 
 ### HUD
-* CPS shows left | right mouse button clicks.
+* CPS shows left | right mouse button clicks, and right clicks are counted correctly.
 * Nametags merge with server-made nametags instead of showing two at once.
 * Death waypoints show a redrawn symmetric skull and no name label.
 
 ### Chat
-* Chat message search is a field under the chat that looks like the chat input
+* Chat message search is a field under the chat that looks like the chat input. Enter jumps to the message with the searched text and highlights it, and every next Enter goes to the next match. Closing the chat resets the search.
 
 ### Replay
 * Recordings now include mobs, items and other entities that the server sends in groups.

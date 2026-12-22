@@ -46,7 +46,7 @@ public class ShotEditorScreen extends Screen {
     }
 
     private static final class Stroke {
-        final int color; // 0 = gumka
+        final int color; // -1 = gumka (0 to prawdziwy czarny)
         final int radius;
         final List<float[]> points = new ArrayList<>();
 
@@ -158,7 +158,7 @@ public class ShotEditorScreen extends Screen {
                 if (x < 0 || x >= imgW || dx * dx + dy * dy > r2) {
                     continue;
                 }
-                image.setPixel(x, y, color == 0 ? orig[y * imgW + x] : 0xFF000000 | color);
+                image.setPixel(x, y, color == -1 ? orig[y * imgW + x] : 0xFF000000 | color);
             }
         }
     }
@@ -197,7 +197,7 @@ public class ShotEditorScreen extends Screen {
     }
 
     private int currentColor() {
-        return eraser ? 0 : COLORS[colorIndex];
+        return eraser ? -1 : COLORS[colorIndex];
     }
 
     private double mouseGuiX() {

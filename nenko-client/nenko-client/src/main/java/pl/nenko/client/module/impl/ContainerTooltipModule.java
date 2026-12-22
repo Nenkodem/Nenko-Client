@@ -61,7 +61,7 @@ public class ContainerTooltipModule extends Module {
 
     public ContainerTooltipModule() {
         super("containers", "Container Tooltip", false);
-        always = addSetting(new BoolSetting("sb_always", "Show without Shift", false));
+        always = addSetting(new BoolSetting("sb_always", "Always show", false));
         layout = addSetting(new ChoiceSetting("sb_layout", "Layout",
                 new int[] {0, 1}, new String[] {"Original", "Merged"}, 0));
         colored = addSetting(new BoolSetting("sb_color", "Shulker colours", true));
@@ -187,7 +187,21 @@ public class ContainerTooltipModule extends Module {
     /** Wywolywane zamiast vanillowego renderTooltip kontenera. Zwraca true, gdy podglad sam narysowal podpowiedz. */
     public static boolean render(AbstractContainerScreen<?> screen, Slot hovered, GuiGraphics g, int mx, int my) {
         ContainerTooltipModule self = instance;
+        calledThisFrame = true;
         return self != null && self.isEnabled() && self.draw(screen, hovered, g, mx, my);
+    }
+
+    private static boolean calledThisFrame;
+
+    /** Konczy klatke ekranu: jesli podpowiedz nie byla jeszcze rysowana (np. brak najechanego slotu), rysuje ja tutaj. */
+    public static void renderIfIdle(AbstractContainerScreen<?> screen, Slot hovered, GuiGraphics g, int mx, int my) {
+        if (!calledThisFrame) {
+            ContainerTooltipModule self = instance;
+            if (self != null && self.isEnabled()) {
+                self.draw(screen, hovered, g, mx, my);
+            }
+        }
+        calledThisFrame = false;
     }
 
     private boolean draw(AbstractContainerScreen<?> screen, Slot hovered, GuiGraphics g, int mx, int my) {
