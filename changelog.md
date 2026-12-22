@@ -42,7 +42,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * Death waypoints show a redrawn symmetric skull and no name label.
 
 ### Chat
-* Chat message search is a field under the chat that looks like the chat input; its length follows the chat width.
+* Chat message search is a field under the chat that looks like the chat input
 
 ### Online
 * Online features send far fewer background requests (friends, online players).
