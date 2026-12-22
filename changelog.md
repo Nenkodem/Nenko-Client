@@ -49,6 +49,10 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * The recording player's held items, armor, hand swings, item use and block breaking are replayed.
 * Windows opened by the recorded player (chests, books, signs) no longer open during playback, and items can't be moved in the inventory.
 * Recording writes to disk in the background, so it costs fewer FPS.
+* Sprinting, swimming, gliding and other poses are replayed, and only the held item stays in the inventory.
+* Playback speed is set with a slider (0.05x–4x) that opens from the speed button.
+* The replay controls are always clickable; in free camera hold the left mouse button to look around. The free camera hides the level bar.
+* Right-click a chest (or other container) the recorded player opened to see what was inside.
 
 ### Online
 * Online features send far fewer background requests (friends, online players).
