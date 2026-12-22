@@ -86,10 +86,11 @@ public class ReconnectModule extends Module {
         final int bw = lowest != null ? lowest.getWidth() : 200;
         final int bh = lowest != null ? lowest.getHeight() : 20;
         final int by = lowest != null ? lowest.getY() + bh + 4 : screen.height / 2 + 60;
-        Screens.getButtons(screen).add(Button.builder(Component.literal(label), b -> {
+        final Button reconnectButton = Button.builder(Component.literal(label), b -> {
             attempt = 0;
             connect(screen);
-        }).bounds(bx, by, bw, bh).build());
+        }).bounds(bx, by, bw, bh).build();
+        Screens.getButtons(screen).add(reconnectButton);
 
         if (instance.auto.get() && attempt < DELAYS.length) {
             nextAt = System.currentTimeMillis() + DELAYS[attempt] * 1000L;
@@ -102,18 +103,17 @@ public class ReconnectModule extends Module {
             if (!instance.auto.get()) {
                 return;
             }
-            String text;
+            // odliczanie jest w nawiasie na samym przycisku
             if (nextAt > 0) {
                 long left = Math.max(0, (nextAt - System.currentTimeMillis() + 999) / 1000);
-                text = Lang.t("Reconnecting in") + " " + left + " s (" + attempt + "/" + DELAYS.length + ")";
+                reconnectButton.setMessage(Component.literal(label + " (" + left + "s)"));
                 if (System.currentTimeMillis() >= nextAt) {
                     nextAt = 0;
                     connect(s);
                 }
             } else {
-                text = Lang.t("Auto reconnect stopped");
+                reconnectButton.setMessage(Component.literal(label));
             }
-            graphics.drawString(mc.font, text, bx + bw / 2 - mc.font.width(text) / 2, by + bh + 6, 0xFFE0E0E0);
         });
         ScreenEvents.remove(screen).register(s -> {
             if (!connecting) {
