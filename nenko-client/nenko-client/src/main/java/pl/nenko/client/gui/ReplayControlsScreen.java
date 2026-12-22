@@ -44,6 +44,75 @@ public class ReplayControlsScreen extends Screen {
     }
 
     private static String speedText() {
+        float sp = ReplayPlayer.speed();
+        float r = Math.round(sp * 100f) / 100f;
+        return (r == (int) r ? String.valueOf((int) r) : String.valueOf(r)) + "x";
+    }
+
+    private static int speedBtnW(Minecraft mc) {
+        return NenkoFont.width(mc.font, "0.00x") + 14;
+    }
+
+    private static int speedBtnX(Minecraft mc, int guiW) {
+        return barX(guiW) + barW(guiW) - 8 - speedBtnW(mc);
+    }
+
+    private static final int SLIDER_W = 230;
+    private static final int SLIDER_H = 30;
+
+    private static int sliderX(Minecraft mc, int guiW) {
+        return barX(guiW) + barW(guiW) - SLIDER_W;
+    }
+
+    private static int sliderY(int guiH) {
+        return barY(guiH) - SLIDER_H - 4;
+    }
+
+    private static int sliderTrackX(Minecraft mc, int guiW) {
+        return sliderX(mc, guiW) + 12;
+    }
+
+    private static int sliderTrackW() {
+        return SLIDER_W - 24;
+    }
+
+    private static float speedFromMouse(Minecraft mc, int guiW, double mouseX) {
+        double f = Math.max(0, Math.min(1, (mouseX - sliderTrackX(mc, guiW)) / sliderTrackW()));
+        return (float) (0.05 + f * (4.0 - 0.05));
+    }
+
+    private static int trackX(int guiW) {
+        return barX(guiW) + 10;
+    }
+
+    private static int trackW(int guiW) {
+        return barW(guiW) - 20;
+    }
+
+    private static int trackY(int guiH) {
+        return barY(guiH) + 31;
+    }
+
+    /** Rysuje pasek; mouse = -1 oznacza wersje bez interakcji. dragFraction < 0 = pokaz prawdziwy postep. */
+    public static void drawBar(GuiGraphics g, int mouseX, int mouseY, boolean interactive, double dragFraction) {
+        Minecraft mc = Minecraft.getInstance();
+        int gw = g.guiWidth();
+        int gh = g.guiHeight();
+        int x = barX(gw);
+        int y = barY(gh);
+        int w = barW(gw);
+        boolean preparing = ReplayPlayer.isPreparing();
+        double duration = ReplayPlayer.durationMs();
+        double fraction = dragFraction >= 0 ? dragFraction : Math.min(1.0, ReplayPlayer.elapsedMs() / duration);
+
+        Ui.draw9(g, Ui.PANEL, x, y, w, BAR_H);
+        Ui.draw9(g, Ui.PANEL_O, x, y, w, BAR_H);
+
+        long sec = (long) (fraction * duration / 1000);
+        long total = (long) (duration / 1000);
+        String time = String.format("%d:%02d / %d:%02d", sec / 60, sec % 60, total / 60, total % 60);
+        NenkoFont.draw(g, mc.font, time, x + 10, y + 8, Theme.TEXT);
+
         if (preparing) {
             NenkoFont.draw(g, mc.font, "...", x + w - 10 - NenkoFont.width(mc.font, "..."), y + 8, Theme.MUTED);
         } else {
