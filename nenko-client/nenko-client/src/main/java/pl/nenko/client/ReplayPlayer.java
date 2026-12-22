@@ -62,6 +62,7 @@ public final class ReplayPlayer {
     private static boolean firstPerson;
     private static boolean hasPositions;
     private static boolean modeApplied;
+    private static GameType appliedMode;
     private static double[] pos = new double[6];
     /** Czas (ms) ostatniej wczytanej pozycji i pozycja interpolowana do biezacego zegara (plynna kamera). */
     private static double curT = Double.NaN;
@@ -521,19 +522,47 @@ public final class ReplayPlayer {
         g.drawString(mc.font, text, x + 8, 10, 0xFFFFFFFF);
     }
 
+    private static boolean pickRequested;
+    private static boolean invWas;
+
+    /** Klik (bez przeciagania) na scenie: w locie swobodnym wybiera gracza, na ktorego patrzymy. */
+    public static void requestPick() {
+        pickRequested = true;
+    }
+
+    private static boolean consumePick() {
+        boolean r = pickRequested;
+        pickRequested = false;
+        return r;
+    }
+
+    /** Ekran sterowania jest stale otwarty (wolny kursor), wiec klawisz ekwipunku sprawdzamy sami. */
+    private static void inventoryKey(Minecraft mc, long handle) {
+        boolean down = keyDown(handle, mc.options.keyInventory);
+        if (down && !invWas && mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen && !awayFromRecorder() && mc.player != null) {
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        }
+        invWas = down;
+    }
+
+    /** Czy trzeba otworzyc ekran sterowania (kursor jest wolny przez caly replay). */
+    public static boolean wantsControls(Minecraft mc) {
+        return playing && !loading && connection != null && inPlayPhase() && mc.level != null && mc.player != null && mc.screen == null
+                && mc.getOverlay() == null;
+    }
+
     /** Lot swobodny: klik na gracza = patrzysz jego oczami (serca, pancerz, trzymany przedmiot), Shift = wyjscie. */
     private static void trackPlayers(Minecraft mc) {
         long handle = Compat.windowHandle(mc.getWindow());
         boolean shift = mc.options.keyShift.isDown()
                 || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS
                 || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        boolean click = mc.options.keyAttack.isDown()
-                || org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        boolean click = consumePick();
         if (mc.getCameraEntity() != mc.player) {
             if (shift && !shiftWas) {
                 mc.setCameraEntity(mc.player);
             }
-        } else if (click && !clickWas && mc.level != null) {
+        } else if (click && mc.level != null) {
             Vec3 from = mc.player.getEyePosition();
             Vec3 to = from.add(mc.player.getViewVector(1.0f).scale(96));
             net.minecraft.world.entity.player.Player best = null;
@@ -591,11 +620,12 @@ public final class ReplayPlayer {
         boolean shift = org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS
                 || org.lwjgl.glfw.GLFW.glfwGetKey(handle, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         boolean click = org.lwjgl.glfw.GLFW.glfwGetMouseButton(handle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        if (mc.screen != null) {
+        if (mc.screen != null && !(mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen)) {
             shiftWas = shift;
             clickWas = click;
             return;
         }
+        inventoryKey(mc, handle);
         net.minecraft.world.entity.Entity cam = mc.getCameraEntity();
         if (shift && !shiftWas && (flyCam == null || cam != flyCam)) {
             // Shift z widoku nagrywajacego (albo z widoku innego gracza) wlacza osobna kamere w tym miejscu
@@ -607,7 +637,7 @@ public final class ReplayPlayer {
             flyShiftReady = true;
         }
         if (flyCam != null && cam == flyCam) {
-            flyTick(mc, handle, click && !clickWas, shift && flyShiftReady);
+            flyTick(mc, handle, consumePick(), shift && flyShiftReady);
         }
         shiftWas = shift;
         clickWas = click;
@@ -861,16 +891,18 @@ public final class ReplayPlayer {
         }
         if (firstPerson) {
             spectate(mc);
-        } else if (mc.screen == null) {
+        } else if (mc.screen == null || mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen) {
             trackPlayers(mc);
         } else if (mc.getCameraEntity() != mc.player) {
             mc.setCameraEntity(mc.player);
         }
 
         syncHands(mc);
-        if (!modeApplied) {
-            // w widoku gracza tryb Adventure: nie da sie niszczyc ani stawiac blokow
-            mc.gameMode.setLocalMode(firstPerson ? GameType.ADVENTURE : GameType.SPECTATOR);
+        // w widoku nagrywajacego tryb Adventure (nie da sie niszczyc ani stawiac blokow); w locie swobodnym spectator bez paskow zycia i poziomu
+        GameType wantMode = firstPerson && !awayFromRecorder() ? GameType.ADVENTURE : GameType.SPECTATOR;
+        if (!modeApplied || appliedMode != wantMode) {
+            mc.gameMode.setLocalMode(wantMode);
+            appliedMode = wantMode;
             modeApplied = true;
         }
         if (firstPerson) {

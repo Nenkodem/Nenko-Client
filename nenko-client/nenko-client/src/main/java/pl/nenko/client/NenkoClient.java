@@ -156,9 +156,10 @@ public class NenkoClient implements ClientModInitializer {
                 }
             }
             while (REPLAY_CONTROLS_KEY.consumeClick()) {
-                if (pl.nenko.client.ReplayPlayer.isPlaying() && client.screen == null && client.player != null) {
-                    client.setScreen(new pl.nenko.client.gui.ReplayControlsScreen());
-                }
+                // sterowanie replayem jest zawsze otwarte, klawisz nic juz nie robi
+            }
+            if (pl.nenko.client.ReplayPlayer.wantsControls(client)) {
+                client.setScreen(new pl.nenko.client.gui.ReplayControlsScreen());
             }
             while (OPEN_GUI_KEY.consumeClick()) {
                 client.setScreen(new ClickGuiScreen());

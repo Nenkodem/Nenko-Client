@@ -21,6 +21,12 @@ public class ReplayControlsScreen extends Screen {
     private static boolean speedOpen;
     private boolean dragging;
     private boolean dragSpeed;
+    private boolean rotating;
+    private boolean moved;
+    private double lastX;
+    private double lastY;
+    private double downX;
+    private double downY;
     private double dragFraction;
 
     public ReplayControlsScreen() {
@@ -167,7 +173,7 @@ public class ReplayControlsScreen extends Screen {
             String hint = "[" + key + "] controls";
             NenkoFont.draw(g, mc.font, hint, x + w / 2 - 50 - 8 - NenkoFont.width(mc.font, hint), y + 10, Theme.MUTED);
         } else {
-            NenkoFont.draw(g, mc.font, Lang.t("Esc - close"), x + w / 2 + 52, y + 10, Theme.MUTED);
+
         }
     }
 
@@ -175,6 +181,19 @@ public class ReplayControlsScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         if (dragSpeed) {
             ReplayPlayer.setSpeed(speedFromMouse(Minecraft.getInstance(), this.width, mouseX));
+        }
+        if (rotating) {
+            double scale = Minecraft.getInstance().getWindow().getGuiScale();
+            double dx = (mouseX - lastX) * scale;
+            double dy = (mouseY - lastY) * scale;
+            if (Math.abs(mouseX - downX) + Math.abs(mouseY - downY) > 3) {
+                moved = true;
+            }
+            if (moved && ReplayPlayer.isFlying()) {
+                ReplayPlayer.flyTurn(dx, dy);
+            }
+            lastX = mouseX;
+            lastY = mouseY;
         }
         if (dragging) {
             dragFraction = Math.max(0, Math.min(1, (mouseX - trackX(this.width)) / (double) trackW(this.width)));
@@ -206,6 +225,17 @@ public class ReplayControlsScreen extends Screen {
                 return true;
             }
         }
+        if (event.button() == 0 && !(speedOpen && Ui.inRect(event.x(), event.y(), sliderX(Minecraft.getInstance(), this.width), sliderY(this.height), SLIDER_W, SLIDER_H))
+                && !Ui.inRect(event.x(), event.y(), barX(this.width), barY(this.height), barW(this.width), BAR_H)) {
+            // trzymany lewy przycisk na scenie obraca kamere (lot swobodny); krotki klik wybiera gracza
+            rotating = true;
+            moved = false;
+            lastX = event.x();
+            lastY = event.y();
+            downX = event.x();
+            downY = event.y();
+            return true;
+        }
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -213,6 +243,13 @@ public class ReplayControlsScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (dragSpeed) {
             dragSpeed = false;
+            return true;
+        }
+        if (rotating) {
+            rotating = false;
+            if (!moved) {
+                ReplayPlayer.requestPick();
+            }
             return true;
         }
         if (dragging) {
@@ -225,7 +262,9 @@ public class ReplayControlsScreen extends Screen {
 
     @Override
     public void onClose() {
+        // Esc otwiera menu pauzy; po jego zamknieciu sterowanie otwiera sie samo
         Minecraft.getInstance().setScreen(null);
+        Minecraft.getInstance().pauseGame(false);
     }
 
     @Override
