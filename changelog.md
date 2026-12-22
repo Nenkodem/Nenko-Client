@@ -44,5 +44,11 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 ### Chat
 * Chat message search is a field under the chat that looks like the chat input
 
+### Replay
+* Recordings now include mobs, items and other entities that the server sends in groups.
+* The recording player's held items, armor, hand swings, item use and block breaking are replayed.
+* Windows opened by the recorded player (chests, books, signs) no longer open during playback, and items can't be moved in the inventory.
+* Recording writes to disk in the background, so it costs fewer FPS.
+
 ### Online
 * Online features send far fewer background requests (friends, online players).
