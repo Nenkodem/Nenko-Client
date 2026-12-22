@@ -169,8 +169,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         }
         if (legacyInput) {
             filter { String l ->
-                l = l.replace('InputConstants.grabMouse(mc.getWindow(), mc.mouseHandler.xpos(), mc.mouseHandler.ypos());', 'InputConstants.grabOrReleaseMouse(pl.nenko.client.Compat.windowHandle(mc.getWindow()), 212995, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());')
-                l = l.replace('InputConstants.releaseMouse(mc.getWindow(), x, y);', 'InputConstants.grabOrReleaseMouse(pl.nenko.client.Compat.windowHandle(mc.getWindow()), 212993, x, y);')
+                l = l.replace('InputConstants.grabOrReleaseMouse(mc.getWindow(),', 'InputConstants.grabOrReleaseMouse(pl.nenko.client.Compat.windowHandle(mc.getWindow()),')
                 return l
             }
             filter { String l ->

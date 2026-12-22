@@ -9,10 +9,10 @@ public final class CursorLock {
     }
 
     public static void lock(Minecraft mc) {
-        InputConstants.grabMouse(mc.getWindow(), mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+        InputConstants.grabOrReleaseMouse(mc.getWindow(), 212995, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
     }
 
     public static void unlock(Minecraft mc, double x, double y) {
-        InputConstants.releaseMouse(mc.getWindow(), x, y);
+        InputConstants.grabOrReleaseMouse(mc.getWindow(), 212993, x, y);
     }
 }
