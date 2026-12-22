@@ -225,6 +225,10 @@ public class ReplayControlsScreen extends Screen {
                 return true;
             }
         }
+        if (event.button() == 1 && !Ui.inRect(event.x(), event.y(), barX(this.width), barY(this.height), barW(this.width), BAR_H)) {
+            // prawy klik na kontener, ktory nagrywajacy otworzyl w klipie
+            return ReplayPlayer.openRecordedContainer(Minecraft.getInstance());
+        }
         if (event.button() == 0 && !(speedOpen && Ui.inRect(event.x(), event.y(), sliderX(Minecraft.getInstance(), this.width), sliderY(this.height), SLIDER_W, SLIDER_H))
                 && !Ui.inRect(event.x(), event.y(), barX(this.width), barY(this.height), barW(this.width), BAR_H)) {
             // trzymany lewy przycisk na scenie obraca kamere (lot swobodny); krotki klik wybiera gracza

@@ -1,6 +1,8 @@
 package pl.nenko.client.mixin;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
@@ -15,8 +17,23 @@ import pl.nenko.client.ReplayPlayer;
 public abstract class ReplayNoOpenScreenMixin {
     @Inject(method = "handleOpenScreen", at = @At("HEAD"), cancellable = true, require = 0)
     private void nenko$screen(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
-        if (ReplayPlayer.isPlaying()) {
+        if (ReplayPlayer.isPlaying() && !ReplayPlayer.openAllowed()) {
+            ReplayPlayer.noteOpen(packet);
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("HEAD"), require = 0)
+    private void nenko$content(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        if (ReplayPlayer.isPlaying()) {
+            ReplayPlayer.noteContent(packet);
+        }
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At("HEAD"), require = 0)
+    private void nenko$slot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        if (ReplayPlayer.isPlaying()) {
+            ReplayPlayer.noteSlot(packet);
         }
     }
 

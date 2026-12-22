@@ -359,7 +359,7 @@ public final class ReplayRecorder {
                 try {
                     out.writeByte('L');
                     out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
-                    out.writeInt(73);
+                    out.writeInt(86);
                     out.writeDouble(mc.player.getX());
                     out.writeDouble(mc.player.getY());
                     out.writeDouble(mc.player.getZ());
@@ -388,6 +388,13 @@ public final class ReplayRecorder {
                         out.writeInt(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(lp.getItemBySlot(slot).getItem()));
                     }
                     out.writeByte(lp.getPose().ordinal());
+                    // blok pod celownikiem: tym kontenerem jest to, co gracz za chwile otworzy
+                    net.minecraft.core.BlockPos hp = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bhr
+                            && bhr.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? bhr.getBlockPos() : null;
+                    out.writeByte(hp != null ? 1 : 0);
+                    out.writeInt(hp != null ? hp.getX() : 0);
+                    out.writeInt(hp != null ? hp.getY() : 0);
+                    out.writeInt(hp != null ? hp.getZ() : 0);
                 } catch (IOException ignored) {
                     // brak
                 }

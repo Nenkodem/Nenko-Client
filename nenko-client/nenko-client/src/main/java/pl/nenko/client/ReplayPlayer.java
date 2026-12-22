@@ -398,6 +398,12 @@ public final class ReplayPlayer {
                     recItems[i] = b.getInt();
                 }
                 recPose = b.hasRemaining() ? b.get() : -1;
+                recHasHit = b.remaining() >= 13 && b.get() == 1;
+                if (b.remaining() >= 12) {
+                    recHx = b.getInt();
+                    recHy = b.getInt();
+                    recHz = b.getInt();
+                }
                 recHave = true;
             }
             curT = f.time();
@@ -754,6 +760,82 @@ public final class ReplayPlayer {
     private static int recFlags;
     private static int recStage;
     private static int recPose = -1;
+    private static boolean recHasHit;
+    private static int recHx;
+    private static int recHy;
+    private static int recHz;
+
+    // ---------- kontenery otwarte przez nagrywajacego ----------
+
+    private record SavedContainer(int id, net.minecraft.world.inventory.MenuType<?> type, net.minecraft.network.chat.Component title,
+                                  java.util.List<net.minecraft.world.item.ItemStack> items) {
+    }
+
+    private static final java.util.Map<Long, SavedContainer> containers = new java.util.HashMap<>();
+    private static SavedContainer lastOpened;
+    private static boolean openAllowed;
+
+    public static boolean openAllowed() {
+        return openAllowed;
+    }
+
+    /** Nagrywajacy otworzyl okno (skrzynke itp.): pamietamy je przy bloku pod jego celownikiem, zeby widz mogl je otworzyc. */
+    public static void noteOpen(net.minecraft.network.protocol.game.ClientboundOpenScreenPacket pk) {
+        if (openAllowed || !playing) {
+            return;
+        }
+        SavedContainer sc = new SavedContainer(pk.getContainerId(), pk.getType(), pk.getTitle(), new java.util.ArrayList<>());
+        lastOpened = sc;
+        if (recHasHit) {
+            containers.put(net.minecraft.core.BlockPos.asLong(recHx, recHy, recHz), sc);
+        }
+    }
+
+    public static void noteContent(net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket pk) {
+        SavedContainer sc = lastOpened;
+        if (!openAllowed && playing && sc != null && sc.id() == pk.containerId()) {
+            sc.items().clear();
+            for (var st : pk.items()) {
+                sc.items().add(st.copy());
+            }
+        }
+    }
+
+    public static void noteSlot(net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket pk) {
+        SavedContainer sc = lastOpened;
+        if (!openAllowed && playing && sc != null && sc.id() == pk.getContainerId() && pk.getSlot() >= 0 && pk.getSlot() < sc.items().size()) {
+            sc.items().set(pk.getSlot(), pk.getItem().copy());
+        }
+    }
+
+    /** Prawy klik widza na blok: jesli nagrywajacy otworzyl tam kontener, otwieramy go u widza z zawartoscia z nagrania. */
+    public static boolean openRecordedContainer(Minecraft mc) {
+        if (!playing || mc.level == null || mc.player == null || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bhr)
+                || bhr.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            return false;
+        }
+        SavedContainer sc = containers.get(bhr.getBlockPos().asLong());
+        if (sc == null || sc.items().isEmpty() || !(connection.getPacketListener() instanceof ClientPacketListener listener)) {
+            return false;
+        }
+        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        int n = sc.items().size();
+        for (int i = 0; i < n; i++) {
+            // czesc kontenera z nagrania; ekwipunek gracza (ostatnie 36 miejsc) pusty poza trzymanym przedmiotem w pierwszym slocie
+            items.add(i < n - 36 ? sc.items().get(i).copy() : net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        if (n >= 9) {
+            items.set(n - 9, mc.player.getMainHandItem().copy());
+        }
+        openAllowed = true;
+        try {
+            listener.handleOpenScreen(new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(sc.id(), sc.type(), sc.title()));
+            listener.handleContainerContent(new net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket(sc.id(), 0, items, net.minecraft.world.item.ItemStack.EMPTY));
+        } finally {
+            openAllowed = false;
+        }
+        return true;
+    }
     private static int recDx;
     private static int recDy;
     private static int recDz;
@@ -923,14 +1005,14 @@ public final class ReplayPlayer {
             p.calculateEntityAnimation(false);
         }
         syncBody(mc);
-        if (awayFromRecorder() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
-            mc.setScreen(null);
-        }
+
     }
 
     private static void cleanup() {
         recHave = false;
         destroyShown = null;
+        containers.clear();
+        lastOpened = null;
         removeBody();
         flyCam = null;
         playing = false;
