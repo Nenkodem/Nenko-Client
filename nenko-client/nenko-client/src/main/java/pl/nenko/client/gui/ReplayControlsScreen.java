@@ -185,9 +185,8 @@ public class ReplayControlsScreen extends Screen {
             ReplayPlayer.setSpeed(speedFromMouse(Minecraft.getInstance(), this.width, mouseX));
         }
         if (rotating) {
-            var mh = Minecraft.getInstance().mouseHandler;
-            double rx = mh.xpos();
-            double ry = mh.ypos();
+            double rx = CursorLock.x(Minecraft.getInstance());
+            double ry = CursorLock.y(Minecraft.getInstance());
             if (Math.abs(rx - downRawX) + Math.abs(ry - downRawY) > 3) {
                 moved = true;
             }
@@ -239,8 +238,8 @@ public class ReplayControlsScreen extends Screen {
             Minecraft mc = Minecraft.getInstance();
             rotating = true;
             moved = false;
-            downRawX = mc.mouseHandler.xpos();
-            downRawY = mc.mouseHandler.ypos();
+            downRawX = CursorLock.x(mc);
+            downRawY = CursorLock.y(mc);
             lastRawX = downRawX;
             lastRawY = downRawY;
             if (ReplayPlayer.isFlying()) {

@@ -8,8 +8,16 @@ public final class CursorLock {
     private CursorLock() {
     }
 
+    public static double x(Minecraft mc) {
+        return mc.mouseHandler.xpos();
+    }
+
+    public static double y(Minecraft mc) {
+        return mc.mouseHandler.ypos();
+    }
+
     public static void lock(Minecraft mc) {
-        InputConstants.grabOrReleaseMouse(mc.getWindow(), 212995, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+        InputConstants.grabOrReleaseMouse(mc.getWindow(), 212995, x(mc), y(mc));
     }
 
     public static void unlock(Minecraft mc, double x, double y) {
