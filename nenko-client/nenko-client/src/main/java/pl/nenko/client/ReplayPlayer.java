@@ -391,10 +391,17 @@ public final class ReplayPlayer {
             pos[3] = b.getFloat();
             pos[4] = b.getFloat();
             pos[5] = b.hasRemaining() ? b.get() : 0;
-            recSlot = b.hasRemaining() ? b.get() : -1;
-            int sw = b.hasRemaining() ? b.get() : 0;
-            if (sw > 0) {
-                recSwing = sw;
+            recHave = false;
+            if (b.remaining() >= 1 + 1 + 1 + 12 + 24 && b.get() == 100) {
+                recFlags = b.get();
+                recStage = b.get();
+                recDx = b.getInt();
+                recDy = b.getInt();
+                recDz = b.getInt();
+                for (int i = 0; i < 6; i++) {
+                    recItems[i] = b.getInt();
+                }
+                recHave = true;
             }
             curT = f.time();
             return;
@@ -717,9 +724,15 @@ public final class ReplayPlayer {
         return playing && firstPerson && mc.player != null && mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player;
     }
 
-    /** Z ostatniej ramki lokalnej: slot hotbara nagrywajacego i zamach reki (1 glowna, 2 druga), -1/0 gdy brak. */
-    private static int recSlot = -1;
-    private static int recSwing = 0;
+    /** Z ostatniej ramki lokalnej: flagi (1 zamach, 2 zamach lewa reka, 4 uzywanie przedmiotu, 8 lewa reka, 16 niszczenie bloku), etap niszczenia, pozycja bloku i przedmioty (reka, druga reka, glowa, tors, nogi, stopy). */
+    private static boolean recHave;
+    private static int recFlags;
+    private static int recStage;
+    private static int recDx;
+    private static int recDy;
+    private static int recDz;
+    private static final int[] recItems = new int[6];
+    private static net.minecraft.core.BlockPos destroyShown;
 
     private static void syncBody(Minecraft mc) {
         boolean want = playing && firstPerson && mc.level != null && mc.player != null
@@ -765,6 +778,43 @@ public final class ReplayPlayer {
         body.calculateEntityAnimation(false);
     }
 
+    private static final net.minecraft.world.entity.EquipmentSlot[] EQUIP = {
+            net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+            net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+
+    /** Odtwarza to, czego serwer nagrywajacemu nie odsyla: trzymane przedmioty i zbroje, zamachy, uzywanie przedmiotu i niszczenie bloku. */
+    private static void applyRecorded(Minecraft mc, net.minecraft.client.player.LocalPlayer p) {
+        for (int i = 0; i < EQUIP.length; i++) {
+            net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(recItems[i]);
+            net.minecraft.world.item.ItemStack want = item == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(item);
+            if (!net.minecraft.world.item.ItemStack.isSameItem(p.getItemBySlot(EQUIP[i]), want)) {
+                p.setItemSlot(EQUIP[i], want);
+            }
+        }
+        net.minecraft.world.InteractionHand swingHand = (recFlags & 2) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        if ((recFlags & 1) != 0 && !p.swinging) {
+            p.swing(swingHand);
+        }
+        net.minecraft.world.InteractionHand useHand = (recFlags & 8) != 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        if ((recFlags & 4) != 0) {
+            if (!p.isUsingItem() && !p.getItemInHand(useHand).isEmpty()) {
+                p.startUsingItem(useHand);
+            }
+        } else if (p.isUsingItem()) {
+            p.stopUsingItem();
+        }
+        net.minecraft.core.BlockPos now = (recFlags & 16) != 0 && recStage >= 0 ? new net.minecraft.core.BlockPos(recDx, recDy, recDz) : null;
+        if (destroyShown != null && !destroyShown.equals(now)) {
+            mc.level.destroyBlockProgress(p.getId(), destroyShown, -1);
+            destroyShown = null;
+        }
+        if (now != null) {
+            mc.level.destroyBlockProgress(p.getId(), now, recStage);
+            destroyShown = now;
+        }
+    }
+
     private static void removeBody() {
         if (body != null) {
             body.discard();
@@ -802,14 +852,8 @@ public final class ReplayPlayer {
             p.setYBodyRot((float) ipos[3]);
             p.setShiftKeyDown(pos[5] != 0);
             p.setSprinting(false);
-            if (recSlot >= 0 && recSlot < 9 && !spectatingOther()) {
-                ((pl.nenko.client.mixin.InventoryAccessor) p.getInventory()).nenko$setSelected(recSlot);
-            }
-            if (recSwing > 0) {
-                if (!p.swinging && !spectatingOther()) {
-                    p.swing(recSwing == 2 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
-                }
-                recSwing = 0;
+            if (recHave && !spectatingOther()) {
+                applyRecorded(mc, p);
             }
             // xo/zo to pozycja z poprzedniego ticku, wiec ruch nog liczy sie z faktycznego przesuniecia
             p.calculateEntityAnimation(false);
@@ -821,8 +865,8 @@ public final class ReplayPlayer {
     }
 
     private static void cleanup() {
-        recSlot = -1;
-        recSwing = 0;
+        recHave = false;
+        destroyShown = null;
         removeBody();
         flyCam = null;
         playing = false;

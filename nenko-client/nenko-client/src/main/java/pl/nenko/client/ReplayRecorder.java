@@ -340,7 +340,10 @@ public final class ReplayRecorder {
     }
 
     /** Wolane co tick klienta: pokazuje ekran zapisu i dopisuje pozycje lokalnego gracza. */
-    private static boolean lastSwinging;
+    private static final net.minecraft.world.entity.EquipmentSlot[] EQUIP_SLOTS = {
+            net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+            net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
 
     public static void tick(Minecraft mc) {
         Pending p = pending;
@@ -356,18 +359,33 @@ public final class ReplayRecorder {
                 try {
                     out.writeByte('L');
                     out.writeInt((int) ((System.nanoTime() - startNanos) / 1_000_000L));
-                    out.writeInt(35);
+                    out.writeInt(72);
                     out.writeDouble(mc.player.getX());
                     out.writeDouble(mc.player.getY());
                     out.writeDouble(mc.player.getZ());
                     out.writeFloat(mc.player.getYRot());
                     out.writeFloat(mc.player.getXRot());
                     out.writeByte(mc.player.isShiftKeyDown() ? 1 : 0);
-                    // wybrany slot hotbara (serwer go nie wysyla) i poczatek zamachu reki
-                    out.writeByte(((pl.nenko.client.mixin.InventoryAccessor) mc.player.getInventory()).nenko$getSelected());
-                    boolean swingStart = mc.player.swinging && !lastSwinging;
-                    lastSwinging = mc.player.swinging;
-                    out.writeByte(swingStart ? (mc.player.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND ? 2 : 1) : 0);
+                    // stan lokalnego gracza, ktorego serwer mu nie odsyla: ruchy rak, uzywanie przedmiotu, niszczenie bloku, to co trzyma i ma na sobie
+                    var lp = mc.player;
+                    boolean swingNow = lp.swinging;
+                    boolean swingOff = swingNow && lp.swingingArm == net.minecraft.world.InteractionHand.OFF_HAND;
+                    boolean usingNow = lp.isUsingItem();
+                    boolean usingOff = usingNow && lp.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND;
+                    var gm = mc.gameMode != null ? (pl.nenko.client.mixin.GameModeAccessor) mc.gameMode : null;
+                    boolean destroying = gm != null && gm.nenko$isDestroying();
+                    int flags = (swingNow ? 1 : 0) | (swingOff ? 2 : 0) | (usingNow ? 4 : 0) | (usingOff ? 8 : 0) | (destroying ? 16 : 0);
+                    int stage = destroying ? Math.max(0, Math.min(9, (int) (gm.nenko$destroyProgress() * 10.0F))) : -1;
+                    net.minecraft.core.BlockPos dp = destroying ? gm.nenko$destroyPos() : null;
+                    out.writeByte(100);
+                    out.writeByte(flags);
+                    out.writeByte(stage);
+                    out.writeInt(dp != null ? dp.getX() : 0);
+                    out.writeInt(dp != null ? dp.getY() : 0);
+                    out.writeInt(dp != null ? dp.getZ() : 0);
+                    for (var slot : EQUIP_SLOTS) {
+                        out.writeInt(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(lp.getItemBySlot(slot).getItem()));
+                    }
                 } catch (IOException ignored) {
                     // brak
                 }

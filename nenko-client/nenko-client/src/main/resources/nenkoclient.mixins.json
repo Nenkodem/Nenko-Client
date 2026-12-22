@@ -29,7 +29,7 @@
     "ReplayHandMixin",
     "ReplayArmMixin",
     "ReplayInventoryLockMixin",
-    "InventoryAccessor",
+    "GameModeAccessor",
     "ReplayNoOpenScreenMixin",
     "FramerateMixin",
     "ScreenshotChatMixin",
