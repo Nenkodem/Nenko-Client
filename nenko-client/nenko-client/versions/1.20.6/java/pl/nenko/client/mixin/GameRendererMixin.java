@@ -19,7 +19,7 @@ public abstract class GameRendererMixin {
 
     /** Po F1 (ukryte GUI) hak HUD sie nie wykonuje, wiec zrzut do FaceTime robimy na koncu klatki. */
     @Inject(method = "render", at = @At("TAIL"), require = 1)
-    private void nenko$callCapture(CallbackInfo ci) {
+    private void nenko$callCapture(float partialTick, long nanoTime, boolean renderLevel, CallbackInfo ci) {
         if (net.minecraft.client.Minecraft.getInstance().options.hideGui) {
             pl.nenko.client.CallManager.captureHook();
         }
