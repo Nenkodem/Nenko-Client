@@ -54,14 +54,16 @@ jobs:
           mkdir /tmp/jar && unzip -q "$(ls $D/build/libs/*.jar | grep -v sources)" 'pl/*' -d /tmp/jar
           cp $D/versions/1.20.4/java/pl/nenko/client/Compat.java $D/versions/1.20.2/java/pl/nenko/client/Compat.java
           (cd $D && gradle compileJava -Ptarget=1.20.2 -q)
-          for V in 1.20.2 1.20.4; do
-            [ $V = 1.20.4 ] && (cd $D && gradle compileJava -Ptarget=1.20.4 -q)
-            J=$(find $D/.gradle/loom-cache/minecraftMaven -name '*.jar' ! -name '*sources*' -path "*$V-loom*" | head -1)
-            echo "== named $V"; java .github/tools/Audit.java /tmp/classes $J
-            I=$(find ~/.gradle/caches/fabric-loom/$V $D/.gradle -name '*intermediary*.jar' 2>/dev/null | grep -F $V | head -1)
-            echo "== intermediary $V $I"; [ -n "$I" ] && java .github/tools/Audit.java /tmp/jar $I | grep -E 'class missing|method missing|field missing|-----' | grep -v 'target '
-          done
-          true
+          (cd $D && gradle build -Ptarget=1.20.2 -q)
+          mkdir /tmp/jar2 && unzip -q "$(ls $D/build/libs/*1.20.2*.jar | grep -v sources)" -d /tmp/jar2
+          rm -rf /tmp/jar && mkdir /tmp/jar
+          (cd $D && gradle build -Ptarget=1.20.4 -q)
+          unzip -q "$(ls $D/build/libs/*1.20.4*.jar | grep -v sources)" -d /tmp/jar
+          dump() { (cd $1 && for f in $(find pl -name '*.class' | sort); do echo "## $f"; javap -c -p -constants $f | sed 's/#[0-9]*\(, *[0-9]*\)*//g; s/ldc_w/ldc/; s/^ *[0-9]*: //; s/[[:space:]]\+/ /g' ; done); }
+          dump /tmp/jar > /tmp/a.txt; dump /tmp/jar2 > /tmp/b.txt
+          echo "== bytecode diff"; diff /tmp/a.txt /tmp/b.txt | head -60
+          echo "== refmap diff"; diff <(python3 -m json.tool --sort-keys /tmp/jar/*refmap.json) <(python3 -m json.tool --sort-keys /tmp/jar2/*refmap.json) | head -30
+          echo "== end $(wc -l < /tmp/a.txt) lines, $(ls /tmp/jar/*refmap.json)"
 
       - name: Upload JAR
         uses: actions/upload-artifact@v6
