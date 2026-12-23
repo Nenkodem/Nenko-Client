@@ -52,6 +52,7 @@ jobs:
           D=nenko-client/nenko-client
           cp -r $D/build/classes/java/main /tmp/classes
           mkdir /tmp/jar && unzip -q "$(ls $D/build/libs/*.jar | grep -v sources)" 'pl/*' -d /tmp/jar
+          cp $D/versions/1.20.4/java/pl/nenko/client/Compat.java $D/versions/1.20.2/java/pl/nenko/client/Compat.java
           (cd $D && gradle compileJava -Ptarget=1.20.2 -q)
           for V in 1.20.2 1.20.4; do
             [ $V = 1.20.4 ] && (cd $D && gradle compileJava -Ptarget=1.20.4 -q)
