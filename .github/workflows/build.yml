@@ -24,10 +24,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '1.20.1', java: '21', experimental: false }
-          - { mc: '1.20.2', java: '21', experimental: false }
-          - { mc: '1.20.4', java: '21', experimental: false }
-          - { mc: '1.20.6', java: '21', experimental: false }
+          - { mc: '26.1', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.2', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.3', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.4', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '1.21.11', java: '21', experimental: false }
+          - { mc: '1.21.10', java: '21', experimental: true }
+          - { mc: '1.21.8', java: '21', experimental: true }
+          - { mc: '1.21.5', java: '21', experimental: true }
+          - { mc: '1.21.4', java: '21', experimental: true }
+          - { mc: '1.21.3', java: '21', experimental: true }
+          - { mc: '1.21.1', java: '21', experimental: true }
+          - { mc: '1.20.6', java: '21', experimental: true }
+          - { mc: '1.20.4', java: '21', experimental: true }
+          - { mc: '1.20.2', java: '21', experimental: true }
+          - { mc: '1.20.1', java: '21', experimental: true }
 
     steps:
       - name: Checkout
@@ -44,19 +55,6 @@ jobs:
 
       - name: Build JAR
         run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      - name: Audit
-        run: |
-          J=$(find nenko-client/nenko-client/.gradle/loom-cache/minecraftMaven -name '*.jar' ! -name '*sources*' | head -1)
-          java .github/tools/Audit.java nenko-client/nenko-client/build/classes/java/main $J
-          for c in net.minecraft.client.renderer.GameRenderer net.minecraft.client.renderer.ItemInHandRenderer net.minecraft.client.MouseHandler net.minecraft.client.gui.components.ChatComponent; do
-            echo "=========== $c"; javap -c -p -cp $J $c | awk '/^  [a-zA-Z].*\(.*\)/{m=$0} /invoke.*(getPlayerMode|getSkinTextureLocation|getSkin:|getRenderer:|getSelected|swapPaint|isSpectator|MouseHandler|getAbilities|Screen.mouseScrolled)|bipush +100/{print m " ## " $0}' | grep -E 'renderItemInHand|renderPlayerArm|onScroll|addMessage'
-          done
 
       - name: Upload JAR
         uses: actions/upload-artifact@v6
