@@ -178,4 +178,26 @@ public final class Compat {
         if (last < 0) return null;
         return new java.util.ArrayList<>(list.subList(0, Math.max(last + 1, 27)));
     }
+
+    /** 1.20.2 i 1.20.4 otwieraja swiat innymi metodami (jeden jar), wiec szukamy ich po typach parametrow. */
+    public static void reopenWorld(Minecraft mc, String id) {
+        Object flows = mc.createWorldOpenFlows();
+        try {
+            for (java.lang.reflect.Method m : flows.getClass().getMethods()) {
+                if (m.getReturnType() != void.class || m.getParameterCount() != 2) continue;
+                Class<?>[] p = m.getParameterTypes();
+                if (p[0] == String.class && p[1] == Runnable.class) {
+                    m.invoke(flows, id, (Runnable) () -> mc.setScreen(new TitleScreen()));
+                    return;
+                }
+                if (p[0] == net.minecraft.client.gui.screens.Screen.class && p[1] == String.class) {
+                    m.invoke(flows, new TitleScreen(), id);
+                    return;
+                }
+            }
+            NenkoClient.LOGGER.warn("Replay: nie znaleziono metody otwierajacej swiat");
+        } catch (Exception e) {
+            NenkoClient.LOGGER.warn("Replay: nie udalo sie wrocic do swiata", e);
+        }
+    }
 }
