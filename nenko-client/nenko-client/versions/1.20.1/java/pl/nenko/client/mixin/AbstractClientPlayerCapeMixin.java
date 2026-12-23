@@ -18,6 +18,11 @@ public abstract class AbstractClientPlayerCapeMixin {
         Minecraft mc = Minecraft.getInstance();
         if (ReplayPlayer.isBody(this) && mc.player != null) {
             cir.setReturnValue(mc.player.getSkinTextureLocation());
+            return;
+        }
+        AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
+        if (pl.nenko.client.compat.Arm.drawing && other != null && other != (Object) this) {
+            cir.setReturnValue(other.getSkinTextureLocation());
         }
     }
 
@@ -26,6 +31,11 @@ public abstract class AbstractClientPlayerCapeMixin {
         Minecraft mc = Minecraft.getInstance();
         if (ReplayPlayer.isBody(this) && mc.player != null) {
             cir.setReturnValue(mc.player.getModelName());
+            return;
+        }
+        AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
+        if (pl.nenko.client.compat.Arm.drawing && other != null && other != (Object) this) {
+            cir.setReturnValue(other.getModelName());
         }
     }
 
