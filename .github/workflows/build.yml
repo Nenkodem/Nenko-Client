@@ -62,8 +62,8 @@ jobs:
           dump() { (cd $1 && for f in $(find pl -name '*.class' | sort); do echo "## $f"; javap -c -p -constants $f | sed 's/#[0-9]*\(, *[0-9]*\)*//g; s/ldc_w/ldc/; s/^ *[0-9]*: //; s/[[:space:]]\+/ /g' ; done); }
           dump /tmp/jar > /tmp/a.txt; dump /tmp/jar2 > /tmp/b.txt
           echo "== bytecode diff"; diff /tmp/a.txt /tmp/b.txt | head -60
-          echo "== refmap diff"; diff <(python3 -m json.tool --sort-keys /tmp/jar/*refmap.json) <(python3 -m json.tool --sort-keys /tmp/jar2/*refmap.json) | head -30
-          echo "== end $(wc -l < /tmp/a.txt) lines, $(ls /tmp/jar/*refmap.json)"
+          echo "== files diff"; diff -rq /tmp/jar /tmp/jar2; echo "== classes: $(find /tmp/jar/pl -name "*.class" | wc -l) vs $(find /tmp/jar2/pl -name "*.class" | wc -l)"
+          echo "== end"
 
       - name: Upload JAR
         uses: actions/upload-artifact@v6
