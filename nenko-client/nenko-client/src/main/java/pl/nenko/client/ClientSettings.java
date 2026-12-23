@@ -36,6 +36,8 @@ public final class ClientSettings {
     public static boolean distanceLimits;
     /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
     public static boolean screenshotManager;
+    /** Pelny ekran jako okno bez ramki (wersje przed 26.3; nowsze maja to wbudowane). */
+    public static boolean borderless = true;
     /** Podglad serwera (ikona, MOTD, ping) pod polem adresu w Direct Connection. */
     public static boolean serverPreview = true;
     /** Wlasne menu glowne Nenko (true) albo zwykle menu Minecrafta (false). */

@@ -27,7 +27,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * The contents no longer stay on screen after you move the mouse off the container, and locking them no longer lags.
 
 ### Borderless Fullscreen
-* Fullscreen (F11 or the Fullscreen option) can be a borderless window like in the newest versions of the game. In versions that already have it built in, the module is hidden.
+* Fullscreen (F11 or the Fullscreen option) becomes a borderless window like in the newest versions of the game. It is a client setting (Settings → General) and is not shown in versions that already have it built in.
 
 ## Changed
 

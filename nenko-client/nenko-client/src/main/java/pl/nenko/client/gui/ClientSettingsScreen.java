@@ -10,6 +10,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+import pl.nenko.client.Borderless;
 import pl.nenko.client.ClientSettings;
 import pl.nenko.client.Icons;
 import pl.nenko.client.Lang;
@@ -49,6 +50,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int SHOT = 4;
     private static final int SRV = 5;
     private static final int FONT = 6;
+    private static final int BORDERLESS = 7;
     private static final int MIC = 10;
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
@@ -145,7 +147,7 @@ public class ClientSettingsScreen extends Screen {
 
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
-        s.add(new Object[] {Lang.t("General"), new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV}});
+        s.add(new Object[] {Lang.t("General"), Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BORDERLESS}});
         java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
@@ -212,6 +214,7 @@ public class ClientSettingsScreen extends Screen {
             case FRIENDS_KEY_ROW -> Lang.t("Friends key");
             case ANIM -> Lang.t("Menu animation");
             case SHOT -> Lang.t("Screenshot manager");
+            case BORDERLESS -> Lang.t("Borderless fullscreen");
             case SRV -> Lang.t("Server preview in Direct Connection");
             case FONT -> Lang.t("Minecraft font in menus");
             case MIC -> Lang.t("Call microphone");
@@ -226,13 +229,14 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
     }
 
     private boolean toggleValue(int id) {
         return switch (id) {
             case ANIM -> ClientSettings.menuAnimations;
             case SHOT -> ClientSettings.screenshotManager;
+            case BORDERLESS -> ClientSettings.borderless;
             case SRV -> ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk;
@@ -246,6 +250,10 @@ public class ClientSettingsScreen extends Screen {
         switch (id) {
             case ANIM -> ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
             case SHOT -> ClientSettings.screenshotManager = !ClientSettings.screenshotManager;
+            case BORDERLESS -> {
+                ClientSettings.borderless = !ClientSettings.borderless;
+                Borderless.settingChanged();
+            }
             case SRV -> ClientSettings.serverPreview = !ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;

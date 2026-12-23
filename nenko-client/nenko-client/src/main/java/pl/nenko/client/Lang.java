@@ -64,6 +64,7 @@ public final class Lang {
             Map.entry("Toggle mode", "Tryb przełączania"),
             Map.entry("Distance limits", "Limity odległości"),
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
+            Map.entry("Borderless fullscreen", "Pełny ekran bez ramki"),
             Map.entry("Screenshot saved", "Zapisano zrzut"),
             Map.entry("Screenshots", "Zrzuty ekranu"),
             Map.entry("Mods", "Mody"),

@@ -1,80 +1,85 @@
-package pl.nenko.client.module.impl;
+package pl.nenko.client;
 
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVidMode;
-import pl.nenko.client.module.Module;
+import net.minecraft.client.Minecraft;
 
 /**
  * Borderless Fullscreen jak w nowych wersjach gry (26.3+): pelny ekran (F11 albo opcja Fullscreen) to okno bez
  * ramki rozciagniete na caly monitor, a nie pelny ekran na wylacznosc. Alt+Tab i drugi monitor dzialaja plynnie.
  * Ponowne wlaczenie pelnego ekranu przywraca zwykle okno w tym samym miejscu i rozmiarze.
- * W 26.3+ gra ma to wbudowane, wiec tam modul sie nie pojawia.
+ * W 26.3+ gra ma to wbudowane, wiec tam ustawienie sie nie pojawia.
  */
-public class BorderlessModule extends Module {
-    private static BorderlessModule instance;
+public final class Borderless {
+    private static final Minecraft mc = Minecraft.getInstance();
+    private static boolean applied;
 
-    private boolean applied;
-    private int savedX;
-    private int savedY;
-    private int savedW;
-    private int savedH;
+    private static int savedX;
+    private static int savedY;
+    private static int savedW;
+    private static int savedH;
 
-    public BorderlessModule() {
-        super("borderless", "Borderless Fullscreen", false);
-        instance = this;
+    private Borderless() {
     }
 
     /** Czy wersja gry ma juz wbudowany borderless fullscreen (26.3+, SDL3). */
     public static boolean nativeSupport() {
-        try {
-            com.mojang.blaze3d.platform.Window.class.getDeclaredMethod("applyFullscreenMode");
-            return true;
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return false;
+        if (nativeCache == null) {
+            boolean found;
+            try {
+                com.mojang.blaze3d.platform.Window.class.getDeclaredMethod("applyFullscreenMode");
+                found = true;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                found = false;
+            }
+            nativeCache = found;
         }
+        return nativeCache;
     }
 
+    private static Boolean nativeCache;
+
     public static boolean active() {
-        return instance != null && instance.isEnabled();
+        return ClientSettings.borderless && !nativeSupport();
     }
 
     /** True, gdy okno jest teraz w trybie borderless (wtedy gra ma uwazac, ze jest w pelnym ekranie). */
     public static boolean applied() {
-        return active() && instance.applied;
+        return active() && applied;
     }
 
     /**
-     * Przelacza pelny ekran (F11 / opcja Fullscreen). Zwraca true, gdy zrobil to modul i vanillowe przelaczanie
+     * Przelacza pelny ekran (F11 / opcja Fullscreen). Zwraca true, gdy zrobilo to ustawienie i vanillowe przelaczanie
      * ma byc pominiete; false, gdy gra jest w prawdziwym pelnym ekranie i ma z niego wyjsc sama.
      */
     public static boolean toggleFullscreen() {
         if (!active()) {
             return false;
         }
-        if (instance.applied) {
-            instance.restore();
+        if (applied) {
+            restore();
             return true;
         }
         if (mc.getWindow().isFullscreen()) {
             return false;
         }
-        instance.apply();
+        apply();
         return true;
+    }
+
+    /** Wywolywane po zmianie ustawienia: wylaczenie przywraca zwykle okno. */
+    public static void settingChanged() {
+        if (!ClientSettings.borderless && applied) {
+            restore();
+        }
     }
 
     private static long window() {
         return pl.nenko.client.Compat.windowHandle(mc.getWindow());
     }
 
-    @Override
-    public void onDisable() {
-        if (applied) {
-            restore();
-        }
-    }
-
-    private void apply() {
+    private static void apply() {
         long handle = window();
         if (GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE) {
             GLFW.glfwRestoreWindow(handle);
@@ -128,7 +133,7 @@ public class BorderlessModule extends Module {
         applied = true;
     }
 
-    private void restore() {
+    private static void restore() {
         long handle = window();
         GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
         GLFW.glfwSetWindowSize(handle, Math.max(savedW, 1), Math.max(savedH, 1));

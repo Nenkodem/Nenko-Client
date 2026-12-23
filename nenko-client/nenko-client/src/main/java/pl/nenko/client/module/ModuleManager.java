@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import pl.nenko.client.module.impl.ArmorHudWidget;
-import pl.nenko.client.module.impl.BorderlessModule;
 import pl.nenko.client.module.impl.ChatModule;
 import pl.nenko.client.module.impl.ComboWidget;
 import pl.nenko.client.module.impl.WaypointModule;
@@ -43,9 +42,6 @@ public class ModuleManager {
         add(new ZoomModule());
         add(new FreelookModule());
         add(new FullbrightModule());
-        if (!BorderlessModule.nativeSupport()) {
-            add(new BorderlessModule());
-        }
         add(new SaturationModule());
         add(new pl.nenko.client.module.impl.ContainerTooltipModule());
         add(new NametagModule());
