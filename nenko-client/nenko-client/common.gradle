@@ -43,6 +43,10 @@ def prepareSources = tasks.register('prepareSources', Sync) {
     def legacy1211 = mc.legacy_1211 == 'true'
     // 26.x: GuiGraphics -> GuiGraphicsExtractor i zmienione nazwy metod rysowania
     def extractGui = mc.extract_gui == 'true'
+    // 1.20.x / 1.20.1-1.20.4 (bez komponentow przedmiotow) / 1.20.1 (bez fazy konfiguracji i sprite'ow GUI)
+    def legacy120 = mc.legacy_120 == 'true'
+    def legacy1204 = mc.legacy_1204 == 'true'
+    def legacy1201 = mc.legacy_1201 == 'true'
     // nakladki: najpierw wspolna (mc.overlay), potem wlasna wersji (nadpisuje)
     def overlayDirs = []
     if (mc.overlay) mc.overlay.split(',').each { overlayDirs << file("versions/${it.trim()}/java") }
@@ -194,6 +198,74 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 return l
             }
         }
+        if (legacy120) {
+            filter { String l ->
+                l = l.replaceAll(/((?:net\.minecraft\.resources\.)?)ResourceLocation\.(?:fromNamespaceAndPath|withDefaultNamespace)\(/, 'new $1ResourceLocation(')
+                l = l.replace('getTimer().getGameTimeDeltaPartialTick(false)', 'getFrameTime()')
+                l = l.replace('net.minecraft.client.gui.screens.options.OptionsScreen', 'net.minecraft.client.gui.screens.OptionsScreen')
+                return l
+            }
+        }
+        if (legacy1204) {
+            filter { String l ->
+                l = l.replace('EnchantingTableBlockEntity', 'EnchantmentTableBlockEntity')
+                // przedmioty: NBT zamiast komponentow
+                l = l.replace('import net.minecraft.core.component.DataComponents;', '').replace('import net.minecraft.world.item.component.ItemContainerContents;', '')
+                l = l.replace('ItemContainerContents c = stack.get(DataComponents.CONTAINER);', 'java.util.List<ItemStack> c = pl.nenko.client.Compat.container(stack);')
+                l = l.replace('c == null || c.nonEmptyStream().findAny().isEmpty()', 'c == null').replace('c.stream().forEach(list::add);', 'list.addAll(c);')
+                l = l.replace('stack.get(DataComponents.FOOD)', 'stack.getItem().getFoodProperties()')
+                l = l.replace('food.nutrition()', 'food.getNutrition()').replace('food.saturation()', '(food.getNutrition() * food.getSaturationModifier() * 2f)')
+                l = l.replace('ItemStack.isSameItemSameComponents(', 'ItemStack.isSameItemSameTags(')
+                l = l.replace('(stack, context, type, lines) -> onTooltip', '(stack, type, lines) -> onTooltip')
+                l = l.replace('effect.getEffect().value()', 'effect.getEffect()')
+                // lista serwerow: stary parser opisu
+                l = l.replace('import net.minecraft.network.chat.ComponentSerialization;', '')
+                l = l.replace('ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, json.get("description")).result()', 'java.util.Optional.<Component>ofNullable(Component.Serializer.fromJson(json.get("description")))')
+                l = l.replace('GenericMessageScreen', 'GenericDirtMessageScreen')
+                // nagrywanie replaya: stary protokol
+                l = l.replace('import net.minecraft.network.ProtocolInfo;', '').replace('import net.minecraft.network.codec.StreamCodec;', '')
+                l = l.replace('ProtocolInfo<?> info', 'Object info')
+                l = l.replace('info.flow() != PacketFlow.CLIENTBOUND || info.id() != ConnectionProtocol.CONFIGURATION', '!pl.nenko.client.compat.ReplayNet.isStart(info)')
+                l = l.replace('info.id() == ConnectionProtocol.CONFIGURATION', 'pl.nenko.client.compat.ReplayNet.isConfig(info)')
+                l = l.replace('info.id() == ConnectionProtocol.PLAY', 'pl.nenko.client.compat.ReplayNet.isPlay(info)')
+                l = l.replace('((StreamCodec) info.codec()).encode(buf, packet);', 'pl.nenko.client.compat.ReplayNet.encode(buf, packet);')
+                return l
+            }
+        }
+        if (legacy1204 && !legacy1201) {
+            filter { String l ->
+                l = l.replaceAll(/mc\.disconnect\((.*), false\);/, 'mc.disconnect($1);')
+                l = l.replace('mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));',
+                    mc.minecraft_version == '1.20.2'
+                        ? 'mc.createWorldOpenFlows().loadLevel(new net.minecraft.client.gui.screens.TitleScreen(), id);'
+                        : 'mc.createWorldOpenFlows().checkForBackupAndLoad(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));')
+                return l
+            }
+        }
+        if (legacy1201) {
+            filter { String l ->
+                l = l.replace('mc.getResourceManager().getResource(id)', 'pl.nenko.client.compat.Px.resource(id)')
+                l = l.replace('var res = Minecraft.getInstance().getResourceManager().getResource(', 'var res = pl.nenko.client.compat.Px.resource(')
+                l = l.replaceAll(/mc\.disconnect\((.*), false\);/, 'mc.clearLevel($1);')
+                l = l.replace('mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));', 'mc.createWorldOpenFlows().loadLevel(new net.minecraft.client.gui.screens.TitleScreen(), id);')
+                l = l.replace('connection.getLoggableAddress(false)', 'String.valueOf(connection.getRemoteAddress())')
+                l = l.replace('mc.getGameProfile()', 'mc.getUser().getGameProfile()')
+                l = l.replace('mc.level.addEntity(b);', 'mc.level.addPlayer(b.getId(), b);')
+                // skorki: wlasny rekord zamiast PlayerSkin
+                l = l.replace('import net.minecraft.client.resources.PlayerSkin;', 'import pl.nenko.client.compat.PlayerSkin;')
+                l = l.replace('import net.minecraft.client.resources.DefaultPlayerSkin;', 'import pl.nenko.client.compat.Skins;')
+                l = l.replace('DefaultPlayerSkin.get(', 'Skins.byId(').replace('info.getSkin()', 'pl.nenko.client.compat.Skins.of(info)')
+                l = l.replace('PlayerFaceRenderer.draw(graphics, skin,', 'PlayerFaceRenderer.draw(graphics, skin.texture(),')
+                // przewijanie kolkiem: 3 argumenty
+                if (l.contains('public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {')) {
+                    return l.replace('public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {',
+                        'public boolean mouseScrolled(double nx, double ny, double amount) { return nenko_mouseScrolled(nx, ny, 0, amount); }\n    public boolean nenko_mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {')
+                }
+                l = l.replace('super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)', 'super.mouseScrolled(mouseX, mouseY, scrollY)')
+                l = l.replace('public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {', 'public void renderBackground(GuiGraphics graphics) {')
+                return l
+            }
+        }
     }
     if (legacyInput) {
         from('versions/_legacy_input/java')
@@ -216,8 +288,9 @@ processResources {
     from("versions/${target}/resources")
     inputs.property "version", project.version
     inputs.property "minecraft_dep", mc.minecraft_dep
+    inputs.property "java_dep", mc.java_dep ?: '21'
     filesMatching("fabric.mod.json") {
-        expand "version": inputs.properties.version, "minecraft_dep": inputs.properties.minecraft_dep
+        expand "version": inputs.properties.version, "minecraft_dep": inputs.properties.minecraft_dep, "java_dep": inputs.properties.java_dep
     }
 }
 
