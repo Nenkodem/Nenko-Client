@@ -235,10 +235,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
         if (legacy1204 && !legacy1201) {
             filter { String l ->
                 l = l.replaceAll(/mc\.disconnect\((.*), false\);/, 'mc.disconnect($1);')
-                l = l.replace('mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));',
-                    mc.minecraft_version == '1.20.2'
-                        ? 'mc.createWorldOpenFlows().loadLevel(new net.minecraft.client.gui.screens.TitleScreen(), id);'
-                        : 'mc.createWorldOpenFlows().checkForBackupAndLoad(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));')
+                l = l.replace('mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));', 'pl.nenko.client.Compat.reopenWorld(mc, id);')
                 return l
             }
         }

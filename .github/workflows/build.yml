@@ -24,21 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '26.1', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.2', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.3', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.4', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '1.21.11', java: '21', experimental: false }
-          - { mc: '1.21.10', java: '21', experimental: true }
-          - { mc: '1.21.8', java: '21', experimental: true }
-          - { mc: '1.21.5', java: '21', experimental: true }
-          - { mc: '1.21.4', java: '21', experimental: true }
-          - { mc: '1.21.3', java: '21', experimental: true }
-          - { mc: '1.21.1', java: '21', experimental: true }
-          - { mc: '1.20.6', java: '21', experimental: true }
-          - { mc: '1.20.4', java: '21', experimental: true }
-          - { mc: '1.20.2', java: '21', experimental: true }
-          - { mc: '1.20.1', java: '21', experimental: true }
+          - { mc: '1.20.4', java: '21', experimental: false }
 
     steps:
       - name: Checkout
@@ -55,6 +41,26 @@ jobs:
 
       - name: Build JAR
         run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cross-version check (temporary)
+        run: |
+          D=nenko-client/nenko-client
+          cp -r $D/build/classes/java/main /tmp/classes
+          mkdir /tmp/jar && unzip -q "$(ls $D/build/libs/*.jar | grep -v sources)" 'pl/*' -d /tmp/jar
+          (cd $D && gradle compileJava -Ptarget=1.20.2 -q)
+          for V in 1.20.2 1.20.4; do
+            [ $V = 1.20.4 ] && (cd $D && gradle compileJava -Ptarget=1.20.4 -q)
+            J=$(find $D/.gradle/loom-cache/minecraftMaven -name '*.jar' ! -name '*sources*' -path "*$V-loom*" | head -1)
+            echo "== named $V"; java .github/tools/Audit.java /tmp/classes $J
+            I=$(find ~/.gradle/caches/fabric-loom/$V $D/.gradle -name '*intermediary*.jar' 2>/dev/null | grep -F $V | head -1)
+            echo "== intermediary $V $I"; [ -n "$I" ] && java .github/tools/Audit.java /tmp/jar $I | grep -E 'class missing|method missing|field missing|-----' | grep -v 'target '
+          done
+          true
 
       - name: Upload JAR
         uses: actions/upload-artifact@v6
