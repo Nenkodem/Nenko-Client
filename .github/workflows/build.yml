@@ -45,6 +45,15 @@ jobs:
       - name: Build JAR
         run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
 
+      - name: Probe
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom nenko-client/nenko-client/.gradle -name '*.jar' -path '*minecraft*' -path "*${{ matrix.mc }}*" ! -name '*sources*' | grep -iE 'merged|clientonly|common' | grep -v intermediary )
+          echo "$J"
+          CP=$(echo "$J" | tr '\n' ':')$(find ~/.gradle/caches -name 'authlib*.jar' | grep -v sources | head -1):$(find ~/.gradle/caches/fabric-loom nenko-client/nenko-client/.gradle -path '*remapped*' -name '*.jar' ! -name '*sources*' | tr '\n' ':')
+          [ -f .probe ] && for c in $(cat .probe); do echo "=========== $c"; javap -p -s -cp "$CP" "$c" || true; done
+          true
+
       - name: Upload JAR
         uses: actions/upload-artifact@v6
         with:
