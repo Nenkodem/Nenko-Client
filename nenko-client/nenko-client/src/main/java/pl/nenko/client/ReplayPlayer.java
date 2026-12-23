@@ -10,7 +10,6 @@ import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.ServerLinks;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;

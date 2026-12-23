@@ -58,7 +58,7 @@ public final class Compat {
                                float nx, float ny, float nz) {
         lines.vertex(pose.pose(), x, y, z)
                 .color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, color >>> 24)
-                .normal(pose.normal(), nx, ny, nz)
+                .normal(pose, nx, ny, nz)
                 .endVertex();
     }
 
