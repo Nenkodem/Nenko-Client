@@ -38,7 +38,6 @@
     "ScreenshotChatMixin",
     "ContainerTooltipMixin",
     "ContainerTooltipScreenMixin",
-    "SelectionListAccessor",
     "ServerListDragMixin",
     "WindowFullscreenMixin",
     "ParticleCullMixin",

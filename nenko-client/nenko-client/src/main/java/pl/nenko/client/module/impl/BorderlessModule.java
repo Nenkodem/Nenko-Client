@@ -48,7 +48,7 @@ public class BorderlessModule extends Module {
      * Przelacza pelny ekran (F11 / opcja Fullscreen). Zwraca true, gdy zrobil to modul i vanillowe przelaczanie
      * ma byc pominiete; false, gdy gra jest w prawdziwym pelnym ekranie i ma z niego wyjsc sama.
      */
-    public static boolean toggle() {
+    public static boolean toggleFullscreen() {
         if (!active()) {
             return false;
         }

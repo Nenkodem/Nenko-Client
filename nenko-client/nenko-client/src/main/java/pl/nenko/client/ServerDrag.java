@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import org.lwjgl.glfw.GLFW;
-import pl.nenko.client.mixin.SelectionListAccessor;
 
 /** Przeciaganie serwerow na liscie multiplayer: wciskasz serwer lewym przyciskiem i przesuwasz w gore lub w dol. */
 public final class ServerDrag {
@@ -16,6 +15,15 @@ public final class ServerDrag {
     private static boolean prevDown;
 
     private ServerDrag() {
+    }
+
+    private static Object entryAt(ServerSelectionList list, double mx, double my) {
+        for (var child : list.children()) {
+            if (child.isMouseOver(mx, my)) {
+                return child;
+            }
+        }
+        return null;
     }
 
     public static void tick(JoinMultiplayerScreen screen, ServerSelectionList list) {
@@ -35,12 +43,11 @@ public final class ServerDrag {
         }
         double mx = CursorLock.x(mc) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth();
         double my = CursorLock.y(mc) * mc.getWindow().getGuiScaledHeight() / (double) mc.getWindow().getScreenHeight();
-        SelectionListAccessor access = (SelectionListAccessor) (Object) list;
         if (!prevDown) {
             pressed = null;
             dragged = false;
             // lewa czesc wiersza to ikona z przyciskami wejscia i strzalkami - tam nie zaczynamy przeciagania
-            if (access.nenko$entryAt(mx, my) instanceof ServerSelectionList.OnlineServerEntry entry
+            if (entryAt(list, mx, my) instanceof ServerSelectionList.OnlineServerEntry entry
                     && mx > list.getRowLeft() + 36) {
                 pressed = entry.getServerData();
                 startY = my;
@@ -54,7 +61,7 @@ public final class ServerDrag {
             return;
         }
         dragged = true;
-        if (!(access.nenko$entryAt(mx, my) instanceof ServerSelectionList.OnlineServerEntry under)) {
+        if (!(entryAt(list, mx, my) instanceof ServerSelectionList.OnlineServerEntry under)) {
             return;
         }
         ServerData target = under.getServerData();

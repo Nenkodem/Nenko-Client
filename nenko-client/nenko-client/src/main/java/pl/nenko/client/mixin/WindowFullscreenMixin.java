@@ -13,7 +13,7 @@ import pl.nenko.client.module.impl.BorderlessModule;
 public abstract class WindowFullscreenMixin {
     @Inject(method = "toggleFullScreen()V", at = @At("HEAD"), cancellable = true, require = 0)
     private void nenko$borderless(CallbackInfo ci) {
-        if (BorderlessModule.toggle()) {
+        if (BorderlessModule.toggleFullscreen()) {
             ci.cancel();
         }
     }

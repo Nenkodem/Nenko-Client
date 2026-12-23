@@ -33,7 +33,7 @@ public abstract class ChatScreenMixin extends Screen {
     private EditBox nenko$search;
     /** Wszystkie wiadomosci z szukanym tekstem (od najnowszej) - liczone tylko gdy zmieni sie zapytanie albo historia. */
     @Unique
-    private final List<GuiMessage> nenko$matches = new ArrayList<>();
+    private final List<Integer> nenko$matches = new ArrayList<>();
     @Unique
     private String nenko$lastQuery = null;
     @Unique
@@ -97,20 +97,31 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Unique
+    private static String nenko$plain(FormattedCharSequence seq) {
+        StringBuilder sb = new StringBuilder();
+        seq.accept((index, style, codePoint) -> {
+            sb.appendCodePoint(codePoint);
+            return true;
+        });
+        return sb.toString();
+    }
+
+    /** Szuka w wierszach czatu (tak jak sa widoczne); wynik liczony tylko gdy zmieni sie zapytanie albo historia. */
+    @Unique
     private void nenko$refresh(String needle) {
-        List<GuiMessage> all = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$allMessages();
-        Object newest = all.isEmpty() ? null : all.get(0);
-        if (needle.equals(nenko$lastQuery) && all.size() == nenko$lastSize && newest == nenko$lastNewest) {
+        List<GuiMessage.Line> trimmed = ((ChatAccessor) this.minecraft.gui.getChat()).nenko$trimmed();
+        Object newest = trimmed.isEmpty() ? null : trimmed.get(0);
+        if (needle.equals(nenko$lastQuery) && trimmed.size() == nenko$lastSize
+                && (newest == nenko$lastNewest || nenko$swapped.containsKey(newest) || nenko$swapped.containsValue(nenko$lastNewest))) {
             return;
         }
         nenko$lastQuery = needle;
-        nenko$lastSize = all.size();
+        nenko$lastSize = trimmed.size();
         nenko$lastNewest = newest;
         nenko$matches.clear();
-        // allMessages jest posortowane od najnowszej
-        for (GuiMessage message : all) {
-            if (message.content().getString().toLowerCase(Locale.ROOT).contains(needle)) {
-                nenko$matches.add(message);
+        for (int i = 0; i < trimmed.size(); i++) {
+            if (nenko$plain(trimmed.get(i).content()).toLowerCase(Locale.ROOT).contains(needle)) {
+                nenko$matches.add(i);
             }
         }
     }
@@ -147,30 +158,33 @@ public abstract class ChatScreenMixin extends Screen {
             nenko$jumpPos = -1;
         }
         nenko$jumpPos = (nenko$jumpPos + 1) % nenko$matches.size();
-        GuiMessage target = nenko$matches.get(nenko$jumpPos);
+        int index = nenko$matches.get(nenko$jumpPos);
 
         ChatComponent chat = this.minecraft.gui.getChat();
         nenko$unhighlight();
         List<GuiMessage.Line> trimmed = ((ChatAccessor) chat).nenko$trimmed();
-        int first = -1;
-        int last = -1;
-        for (int i = 0; i < trimmed.size(); i++) {
-            GuiMessage.Line line = trimmed.get(i);
-            if (line.parent() == target) {
-                if (first < 0) {
-                    first = i;
-                }
-                last = i;
-                GuiMessage.Line tinted = new GuiMessage.Line(line.parent(), nenko$tint(line.content()), line.endOfEntry());
-                nenko$swapped.put(tinted, line);
-                trimmed.set(i, tinted);
-            }
+        if (index >= trimmed.size()) {
+            return;
         }
-        if (first < 0) {
-            return; // wiadomosc jest poza widocznym buforem wierszy
+        GuiMessage.Line line = trimmed.get(index);
+        try {
+            // rekord Line ma rozne pola w roznych wersjach, wiec kopiujemy go z podmieniona trescia przez refleksje
+            var components = line.getClass().getRecordComponents();
+            Class<?>[] types = new Class<?>[components.length];
+            Object[] args = new Object[components.length];
+            for (int i = 0; i < components.length; i++) {
+                types[i] = components[i].getType();
+                args[i] = types[i] == FormattedCharSequence.class
+                        ? nenko$tint(line.content()) : components[i].getAccessor().invoke(line);
+            }
+            GuiMessage.Line tinted = (GuiMessage.Line) line.getClass().getDeclaredConstructor(types).newInstance(args);
+            nenko$swapped.put(tinted, line);
+            trimmed.set(index, tinted);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // bez podswietlenia, samo przewiniecie nadal dziala
         }
         int perPage = chat.getLinesPerPage();
-        int pos = Math.max(0, Math.min(trimmed.size() - perPage, (first + last) / 2 - perPage / 2));
+        int pos = Math.max(0, Math.min(trimmed.size() - perPage, index - perPage / 2));
         chat.resetChatScroll();
         chat.scrollChat(pos);
     }
