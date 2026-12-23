@@ -20,7 +20,7 @@ jobs:
       - run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }}
       - name: Probe
         run: |
-          JAR=$(find ~/.gradle/caches/fabric-loom nenko-client/nenko-client/.gradle/loom-cache/minecraftMaven -name '*.jar' 2>/dev/null | grep -i minecraft | grep -v sources | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          JAR=$(find ~/.gradle/caches/fabric-loom nenko-client/nenko-client/.gradle/loom-cache/minecraftMaven -name '*.jar' 2>/dev/null | grep -i minecraft | grep -v sources | grep -- "-${{ matrix.mc }}-" | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
           echo "$JAR"
           P=com.mojang.blaze3d.font
           javap -c -p -cp "$JAR" "$P.TrueTypeGlyphProvider" "$P.TrueTypeGlyphProvider\$Glyph" "$P.SheetGlyphInfo" net.minecraft.client.gui.font.glyphs.BakedGlyph net.minecraft.client.gui.font.providers.TrueTypeGlyphProviderDefinition | grep -v '^ *[0-9]*: *\(dup\|aload_0\|pop\)$'
