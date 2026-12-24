@@ -1,0 +1,41 @@
+#!/bin/bash
+# Uruchamia klienta NeoForge na wirtualnym ekranie: menu glowne, potem wejscie na lokalny serwer. Zrzuty i logi do smoke/.
+set -u
+V="$1"
+ROOT="$PWD"
+OUT="$ROOT/smoke"
+NEO="$ROOT/nenko-client/nenko-client/neoforge"
+mkdir -p "$OUT" "$NEO/run" server
+export LIBGL_ALWAYS_SOFTWARE=1
+Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
+export DISPLAY=:99
+printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nguiScale:2\nrenderDistance:4\nsoundCategory_master:0.0\n' > "$NEO/run/options.txt"
+
+client() { # nazwa, sekundy, dodatkowe argumenty
+  (cd "$NEO" && timeout "$2" gradle runClient -Pneo_version="$V" $3 > "$OUT/$1.log" 2>&1) &
+  PID=$!
+  for i in $(seq 1 $(($2 / 20))); do
+    sleep 20
+    import -window root "$OUT/$1-$i.png" 2>/dev/null
+    kill -0 $PID 2>/dev/null || break
+  done
+  wait $PID
+  pkill -f 'net.neoforged.devlaunch' ; pkill -f 'DevLaunch'; sleep 3
+}
+
+client menu 200 ""
+
+URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import json,sys; print([v['url'] for v in json.load(sys.stdin)['versions'] if v['id']=='1.21.11'][0])")
+curl -s -o server/server.jar "$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['server']['url'])")"
+echo 'eula=true' > server/eula.txt
+printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nspawn-protection=0\ngamemode=creative\n' > server/server.properties
+mkfifo server/in
+(cd server && tail -f in | java -Xmx1G -jar server.jar nogui > "$OUT/server.log" 2>&1) &
+for i in $(seq 1 40); do grep -q 'Done (' "$OUT/server.log" 2>/dev/null && break; sleep 3; done
+
+client world 220 "-PquickPlay=localhost:25565"
+
+echo '=== problemy w logach klienta'
+grep -n -i 'mixin.*\(fail\|error\)\|InvalidInjection\|InjectionError\|Exception\|/ERROR\]\|Crash report\|Nenko' "$OUT"/menu.log "$OUT"/world.log | head -150
+echo '=== serwer'
+grep -i 'joined\|lost connection' "$OUT/server.log"

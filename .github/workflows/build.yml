@@ -20,6 +20,24 @@ jobs:
           V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '21\.11\.[0-9]*\(-beta\)\?<' | tr -d '<' | sort -V | tail -1)
           echo "NEO=$V"
           cd nenko-client/nenko-client/neoforge && gradle build -Pneo_version=$V
-      - name: Versions
+          echo "NEO=$V" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Audit
+        run: |
+          JAR=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' | head -20)
+          echo "$JAR"
+          MAIN=$(for j in $JAR; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          java .github/tools/Audit.java nenko-client/nenko-client/neoforge/build/classes/java/main "$MAIN"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - name: Smoke test
         if: always()
-        run: find nenko-client/nenko-client/neoforge/build -name '*.jar' | head -30
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
+          bash .github/tools/neo-smoke.sh "$NEO"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: smoke, path: smoke }
+      - uses: actions/upload-artifact@v6
+        with: { name: Nenko-Client-neoforge-1.21.11, path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
