@@ -45,6 +45,11 @@ for m in armor chat combo containers cps crosshair effects freelook fullbright k
 
 client world 220 "-PquickPlay=localhost:25565"
 
+echo '=== koniec logu serwera'
+tail -15 "$OUT/server.log"
+echo '=== laczenie klienta'
+grep -v '^\s*at ' "$OUT/world.log" | grep -i 'connect\|quickplay\|quick play\|/WARN\]\|Stopping' | cut -c1-300 | tail -25
+
 echo '=== problemy w logach klienta'
 grep -n -i 'mixin.*\(fail\|error\)\|InvalidInjection\|InjectionError\|Exception\|/ERROR\]\|Crash report\|Nenko' "$OUT"/menu.log "$OUT"/world.log | head -150
 echo '=== serwer'

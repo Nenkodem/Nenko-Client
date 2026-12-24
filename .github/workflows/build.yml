@@ -100,6 +100,16 @@ jobs:
           echo "NEO=$V"
           echo "NEO=$V" >> "$GITHUB_ENV"
           gradle build -Ptarget=${{ matrix.target }} -Pneo_version=$V
+      # gdy kompilacja padnie: pokaz prawdziwe sygnatury klas NeoForge dla tej wersji
+      - name: Show NeoForge API
+        if: failure()
+        run: |
+          cd nenko-client/nenko-client/neoforge/build
+          JAR=$(find moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' | while read j; do unzip -l "$j" | grep -q 'net/neoforged/neoforge/client/event/ScreenEvent.class' && echo "$PWD/$j"; done | head -1)
+          [ -n "$JAR" ] || JAR=$(find ~/.gradle -name 'neoforge-*universal.jar' | head -1)
+          echo "$JAR"
+          unzip -l "$JAR" | awk '{print $4}' | grep -E 'neoforge/client/(event/(ScreenEvent|RenderGui|ExtractGui|.*Gui.*Event)|gui/[A-Za-z]*(Layer|Gui)[A-Za-z]*)' | grep class | tee /tmp/names
+          sed 's/\.class$//; s#/#.#g' /tmp/names | xargs -d '\n' javap -public -cp "$JAR"
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - name: Audit
