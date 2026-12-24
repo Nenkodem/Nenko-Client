@@ -9,6 +9,8 @@ NEO="$ROOT/nenko-client/nenko-client/neoforge"
 MC=$(sed -n 's/^minecraft_version=//p' "$NEO/versions/$T.properties")
 [ -n "$MC" ] || MC=$(sed -n 's/^minecraft_version=//p' "$ROOT/nenko-client/nenko-client/versions/$T.properties")
 mkdir -p "$OUT" "$NEO/run" server
+# 1.20.2 i 1.20.3 buduje NeoGradle w podkatalogu legacy/
+GDIR="$NEO"; grep -q '^legacy=true' "$NEO/versions/$T.properties" && GDIR="$NEO/legacy"
 export LIBGL_ALWAYS_SOFTWARE=1
 # 26.3+ tworzy okno przez SDL: na Xvfb brakuje pasujacego visuala GLX, wiec bierzemy EGL
 export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
@@ -17,7 +19,7 @@ export DISPLAY=:99
 printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nguiScale:2\nrenderDistance:4\nsoundCategory_master:0.0\n' > "$NEO/run/options.txt"
 
 client() { # nazwa, sekundy, dodatkowe argumenty
-  (cd "$NEO" && timeout "$2" gradle runClient -Ptarget="$T" -Pneo_version="$V" $3 > "$OUT/$1.log" 2>&1) &
+  (cd "$GDIR" && timeout "$2" gradle runClient -Ptarget="$T" -Pneo_version="$V" $3 > "$OUT/$1.log" 2>&1) &
   PID=$!
   for i in $(seq 1 $(($2 / 20))); do
     sleep 20
@@ -25,7 +27,7 @@ client() { # nazwa, sekundy, dodatkowe argumenty
     kill -0 $PID 2>/dev/null || break
   done
   wait $PID
-  pkill -f 'net.neoforged.devlaunch' ; pkill -f 'DevLaunch'; sleep 3
+  pkill -f 'net.neoforged.devlaunch' ; pkill -f 'DevLaunch'; pkill -f 'userdevlaunch'; pkill -f 'BootstrapLauncher'; sleep 3
 }
 
 # CI nie moze odpytywac prawdziwego backendu (to kosztuje limit Cloudflare): wylaczamy funkcje online tylko w tej kopii

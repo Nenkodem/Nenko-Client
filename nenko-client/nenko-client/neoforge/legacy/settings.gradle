@@ -1,0 +1,9 @@
+// NeoForge 20.2 i 20.3 nie obsluguja ModDevGradle: budujemy je NeoGradle (Gradle 8)
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+rootProject.name = 'nenko-client-neoforge'

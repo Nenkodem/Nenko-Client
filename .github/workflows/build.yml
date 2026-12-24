@@ -68,8 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: '1.20.2', java: '17' }
-          - { target: '1.20.3', java: '17' }
+          - { target: '1.20.2', java: '17', legacy: true }
+          - { target: '1.20.3', java: '17', legacy: true }
           - { target: '1.20.4', java: '17' }
           - { target: '1.20.6', java: '21' }
           - { target: '1.21.1', java: '21' }
@@ -93,6 +93,10 @@ jobs:
             ${{ matrix.java }}
             21
       - uses: gradle/actions/setup-gradle@v6
+      # NeoGradle (1.20.2, 1.20.3) dziala na Gradle 8
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.legacy
+        with: { gradle-version: '8.8' }
       - name: Build
         run: |
           cd nenko-client/nenko-client/neoforge
@@ -101,7 +105,7 @@ jobs:
               | grep -oE "<version>${P//./\\.}(\.[0-9]+)+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
           echo "NEO=$V"
           echo "NEO=$V" >> "$GITHUB_ENV"
-          gradle build -Ptarget=${{ matrix.target }} -Pneo_version=$V
+          gradle ${{ matrix.legacy && '-p legacy' || '' }} build -Ptarget=${{ matrix.target }} -Pneo_version=$V
       # gdy kompilacja padnie: pokaz prawdziwe sygnatury klas NeoForge dla tej wersji
       - name: Show NeoForge API
         if: failure()
