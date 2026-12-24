@@ -1,22 +1,15 @@
 package pl.nenko.client;
 
-import io.netty.buffer.Unpooled;
-import io.netty.channel.Channel;
-import io.netty.channel.ChannelInitializer;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ClientRegistryLayer;
-import net.minecraft.client.multiplayer.CommonListenerCookie;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
-import net.minecraft.server.ServerLinks;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -292,32 +285,10 @@ public final class ReplayPlayer {
 
             GameProfile profile = new GameProfile(mc.getUser().getProfileId(), mc.getUser().getName());
             Connection c = new Connection(PacketFlow.CLIENTBOUND);
-            EmbeddedChannel ch = new EmbeddedChannel(new ChannelInitializer<Channel>() {
-                @Override
-                protected void initChannel(Channel channel) {
-                    Connection.configureInMemoryPipeline(channel.pipeline(), PacketFlow.CLIENTBOUND);
-                    c.configurePacketHandler(channel.pipeline());
-                    // odpowiedzi klienta (np. Fabric API) nie ida nigdzie: polykamy wszystko, w tym zadania zmiany protokolu
-                    channel.pipeline().addLast("nenko_sink", new io.netty.channel.ChannelOutboundHandlerAdapter() {
-                        @Override
-                        public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) {
-                            // gubimy tylko pakiety i zadania zmiany kodera; zadania dekodera musza dojsc do "inbound_config"
-                            if (msg instanceof net.minecraft.network.protocol.Packet
-                                    || msg instanceof net.minecraft.network.UnconfiguredPipelineHandler.OutboundConfigurationTask) {
-                                promise.setSuccess();
-                                return;
-                            }
-                            ctx.write(msg, promise);
-                        }
-                    });
-                }
-            });
+            EmbeddedChannel ch = ReplayLink.open(mc, c, profile);
             connection = c;
             channel = ch;
-
-            CommonListenerCookie cookie = Compat.cookie(mc, profile);
-            c.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, new ClientConfigurationPacketListenerImpl(mc, c, cookie));
-            c.setupOutboundProtocol(ConfigurationProtocols.SERVERBOUND);
+            ReplayLink.listen(mc, c, profile);
             playing = true;
         } catch (Throwable t) {
             NenkoClient.LOGGER.error("Replay: nie udalo sie wystartowac", t);
@@ -410,7 +381,7 @@ public final class ReplayPlayer {
             return;
         }
         try {
-            channel.writeInbound(Unpooled.wrappedBuffer(f.data()));
+            ReplayLink.feed(connection, channel, f.phase(), f.data());
         } catch (RuntimeException e) {
             // pakiet, ktorego nie da sie odczytac albo obsluzyc, nie moze zatrzymac reszty (diagnostyka replaya)
             if (feedFails++ < 30) {

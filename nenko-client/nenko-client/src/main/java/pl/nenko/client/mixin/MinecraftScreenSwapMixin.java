@@ -20,6 +20,10 @@ public abstract class MinecraftScreenSwapMixin {
                 && pl.nenko.client.ReplayPlayer.awayFromRecorder()) {
             return null;
         }
+        // Esc w menu Minecrafta daje setScreen(null); poza swiatem gra sama tworzy wtedy TitleScreen juz po tym miejscu
+        if (screen == null && ClientSettings.nenkoMenu && Minecraft.getInstance().level == null) {
+            return new NenkoMainMenu();
+        }
         if (screen != null && screen.getClass() == TitleScreen.class && ClientSettings.nenkoMenu) {
             return new NenkoMainMenu();
         }
