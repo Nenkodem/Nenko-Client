@@ -77,8 +77,19 @@ public class ContainerTooltipModule extends Module {
 
     /** Zamiast listy "Diament x4..." dajemy tylko podpowiedz, jak otworzyc podglad. */
     private void onTooltip(ItemStack stack, List<Component> lines) {
-        if (!isEnabled() || contents(stack) == null) {
+        if (!isEnabled()) {
             return;
+        }
+        List<ItemStack> items = contents(stack);
+        if (items == null) {
+            return;
+        }
+        // 1.20 - 1.20.4: linie listy to "Nazwa xN" bez klucza tlumaczenia, wiec porownujemy sam tekst
+        for (ItemStack item : items) {
+            if (!item.isEmpty()) {
+                String listed = item.getHoverName().getString() + " x" + item.getCount();
+                lines.removeIf(line -> line.getString().equals(listed));
+            }
         }
         lines.removeIf(line -> line.getContents() instanceof TranslatableContents tc
                 && (tc.getKey().startsWith("item.container.") || tc.getKey().startsWith("container.shulkerBox.")));
