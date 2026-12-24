@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="nenkoclient"
+version="${version}"
+displayName="Nenko Client"
+authors="Nenko"
+logoFile="assets/nenkoclient/icon.png"
+description='''HUD, zoom, freelook, replay, waypoints, screenshot gallery, friends with calls and a redesigned menu.'''
+
+[[mixins]]
+config="nenkoclient.mixins.json"
+
+[[mixins]]
+config="nenkoclient-neoforge.mixins.json"
+
+[[dependencies.nenkoclient]]
+modId="neoforge"
+type="required"
+versionRange="${neo_range}"
+side="CLIENT"
+
+[[dependencies.nenkoclient]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_range}"
+side="CLIENT"

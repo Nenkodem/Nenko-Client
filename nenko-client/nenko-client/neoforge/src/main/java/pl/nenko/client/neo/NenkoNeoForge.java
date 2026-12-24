@@ -6,24 +6,15 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import pl.nenko.client.NenkoClient;
-import pl.nenko.client.gui.ClickGuiScreen;
-import pl.nenko.client.neo.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import pl.nenko.client.neo.fabric.api.client.item.v1.ItemTooltipCallback;
 import pl.nenko.client.neo.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import pl.nenko.client.neo.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import pl.nenko.client.neo.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import pl.nenko.client.neo.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import pl.nenko.client.neo.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import pl.nenko.client.neo.fabric.api.client.screen.v1.ScreenEvents;
 import pl.nenko.client.neo.fabric.api.event.player.AttackEntityCallback;
 
@@ -38,12 +29,11 @@ public final class NenkoNeoForge {
             start();
             KeyBindingHelper.REGISTERED.forEach(event::register);
         });
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ClickGuiScreen(parent));
+        NeoConfigScreen.register(container);
+        NeoTicks.register();
+        NeoHud.register();
+        NeoWorld.register();
 
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class,
-                e -> ClientTickEvents.START_CLIENT_TICK.listeners().forEach(l -> l.tick(Minecraft.getInstance())));
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class,
-                e -> ClientTickEvents.END_CLIENT_TICK.listeners().forEach(l -> l.tick(Minecraft.getInstance())));
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Pre.class, e -> ScreenEvents.beforeInit(e.getScreen()));
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, e -> {
             Minecraft mc = Minecraft.getInstance();
@@ -65,18 +55,6 @@ public final class NenkoNeoForge {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             Minecraft mc = Minecraft.getInstance();
             ClientPlayConnectionEvents.DISCONNECT.listeners().forEach(l -> l.onDisconnect(mc.getConnection(), mc));
-        });
-        NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, e -> {
-            for (HudElementRegistry.Attached a : HudElementRegistry.ELEMENTS) {
-                if (a.before().equals(e.getName())) {
-                    a.element().render(e.getGuiGraphics(), e.getPartialTick());
-                }
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterEntities.class, e -> {
-            var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-            WorldRenderContext context = new WorldRenderContext(e.getPoseStack(), buffers, e.getLevelRenderState());
-            WorldRenderEvents.BEFORE_TRANSLUCENT.listeners().forEach(l -> l.render(context));
         });
     }
 

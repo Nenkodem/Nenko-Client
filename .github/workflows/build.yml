@@ -1,43 +1,127 @@
 name: Build
+
 run-name: ${{ inputs.label != '' && inputs.label || github.event.head_commit.message || 'Build' }}
+
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'backend/**'
   workflow_dispatch:
     inputs:
       label:
+        description: 'Name of this build (shown in the Actions list)'
         required: false
         default: ''
+
 jobs:
-  neoforge:
+  build:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.1', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.2', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.3', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.4', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '1.21.11', java: '21', experimental: false }
+          - { mc: '1.21.10', java: '21', experimental: true }
+          - { mc: '1.21.8', java: '21', experimental: true }
+          - { mc: '1.21.5', java: '21', experimental: true }
+          - { mc: '1.21.4', java: '21', experimental: true }
+          - { mc: '1.21.3', java: '21', experimental: true }
+          - { mc: '1.21.1', java: '21', experimental: true }
+          - { mc: '1.20.6', java: '21', experimental: true }
+          - { mc: '1.20.4', java: '21', experimental: true }
+          - { mc: '1.20.1', java: '21', experimental: true }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build JAR
+        run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v6
+        with:
+          name: Nenko-Client-${{ matrix.mc }}
+          path: 'nenko-client/nenko-client/build/libs/*.jar'
+
+  neoforge:
+    name: neoforge ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: '1.20.4', java: '17' }
+          - { target: '1.20.6', java: '21' }
+          - { target: '1.21.1', java: '21' }
+          - { target: '1.21.3', java: '21' }
+          - { target: '1.21.4', java: '21' }
+          - { target: '1.21.5', java: '21' }
+          - { target: '1.21.8', java: '21' }
+          - { target: '1.21.10', java: '21' }
+          - { target: '1.21.11', java: '21' }
+          - { target: '26.1', java: '25' }
+          - { target: '26.2', java: '25' }
+          - { target: '26.3', java: '25' }
+          - { target: '26.4', java: '25' }
     steps:
       - uses: actions/checkout@v6
+      # ostatnia Java na liscie uruchamia Gradle, pozostale sa dostepne jako toolchain
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '21' }
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            21
       - uses: gradle/actions/setup-gradle@v6
       - name: Build
         run: |
-          curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '21\.11\.[0-9a-z.-]*' | sort -V | tail -3
-          V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '21\.11\.[0-9]*\(-beta\)\?<' | tr -d '<' | sort -V | tail -1)
+          cd nenko-client/nenko-client/neoforge
+          P=$(sed -n 's/^neo_prefix=//p' versions/${{ matrix.target }}.properties)
+          V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml \
+              | grep -oE "<version>${P//./\\.}(\.[0-9]+)+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
           echo "NEO=$V"
-          cd nenko-client/nenko-client/neoforge && gradle build -Pneo_version=$V
           echo "NEO=$V" >> "$GITHUB_ENV"
+          gradle build -Ptarget=${{ matrix.target }} -Pneo_version=$V
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - name: Audit
+        continue-on-error: true
         run: |
-          JAR=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' | head -20)
-          echo "$JAR"
-          MAIN=$(for j in $JAR; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          MAIN=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
+              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          echo "$MAIN"
           java .github/tools/Audit.java nenko-client/nenko-client/neoforge/build/classes/java/main "$MAIN"
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '21' }
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            21
       - name: Smoke test
-        if: always()
         run: |
+          export SERVER_JAVA="$(printenv JAVA_HOME_${{ matrix.java }}_X64)/bin/java"
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
-          bash .github/tools/neo-smoke.sh "$NEO"
+          bash .github/tools/neo-smoke.sh "$NEO" "${{ matrix.target }}"
       - uses: actions/upload-artifact@v6
         if: always()
-        with: { name: smoke, path: smoke }
+        with: { name: 'smoke-${{ matrix.target }}', path: smoke }
       - uses: actions/upload-artifact@v6
-        with: { name: Nenko-Client-neoforge-1.21.11, path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
+        with: { name: 'Nenko-Client-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }

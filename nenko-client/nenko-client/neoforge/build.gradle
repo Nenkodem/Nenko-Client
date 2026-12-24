@@ -3,34 +3,61 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 
-def common = new Properties()
-file('../gradle.properties').withInputStream { common.load(it) }
-version = "${common.mod_version}+${minecraft_version}-neoforge"
+// ./gradlew build -Ptarget=1.21.1 -Pneo_version=21.1.x
+def target = (project.findProperty('target') ?: '1.21.11').toString()
+def modDir = file('..')
+def read = { File f -> def p = new Properties(); f.withInputStream { p.load(it) }; p }
+def common = read(new File(modDir, 'gradle.properties'))
+def versionProps = read(new File(modDir, "versions/${target}.properties"))
+def neo = read(file("versions/${target}.properties"))
+def eras = neo.eras.split(',').collect { it.trim() }
+def javaVersion = Integer.parseInt(versionProps.java_version)
+
+version = "${common.mod_version}+${target}-neoforge"
 group = common.maven_group
 
 base {
     archivesName = common.archives_base_name
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
 
-// wspolny kod modu: odwolania do Fabric API ida do zamiennikow z pakietu pl.nenko.client.neo
-def genSrc = layout.buildDirectory.dir('shared-src')
-def prepareSources = tasks.register('prepareSources', Sync) {
-    from('../src/main/java') {
-        exclude 'pl/nenko/client/ModMenuEntry.java' // Mod Menu istnieje tylko na Fabric
+// 1) kod modu dla tej wersji Minecrafta, tak samo jak na Fabric
+ext.mc = versionProps
+ext.modRoot = modDir
+ext.target = target
+apply from: new File(modDir, 'sources.gradle')
+
+// 2) odwolania do Fabric API kierujemy do zamiennikow z pakietu pl.nenko.client.neo
+def neoSrc = layout.buildDirectory.dir("neo-src-${target}")
+def neoSources = tasks.register('neoSources', Sync) {
+    dependsOn 'prepareSources'
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    filteringCharset = 'UTF-8'
+    from(layout.buildDirectory.dir("src-${target}")) {
+        exclude 'pl/nenko/client/ModMenuEntry.java', 'com/terraformersmc/**' // Mod Menu istnieje tylko na Fabric
         filter { String line -> line.replace('net.fabricmc.', 'pl.nenko.client.neo.') }
         // przycisk "Mods" w menu Nenko otwiera liste modow NeoForge
         filter { String line -> line.replace('com.terraformersmc.modmenu.gui.ModsScreen', 'net.neoforged.neoforge.client.gui.ModListScreen') }
     }
-    into genSrc
-    filteringCharset = 'UTF-8'
+    // zamienniki: wspolne, potem nakladki wersji (pozniejsza nadpisuje)
+    ([file('src/main/java')] + eras.collect { file("eras/${it}/java") }).each { dir ->
+        from(dir) {
+            if (versionProps.legacy_identifier == 'true') {
+                filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
+            }
+            if (versionProps.extract_gui == 'true') {
+                filter { String line -> line.replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor') }
+            }
+        }
+    }
+    into neoSrc
 }
 
-sourceSets.main.java.srcDir(genSrc)
+sourceSets.main.java.srcDirs = [neoSrc]
 
 neoForge {
-    version = neo_version
+    version = project.property('neo_version').toString()
     runs {
         client {
             client()
@@ -47,22 +74,32 @@ neoForge {
     }
 }
 
-tasks.named('compileJava') { dependsOn prepareSources }
+tasks.named('compileJava') { dependsOn neoSources }
 
 processResources {
-    from('../src/main/resources') {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from(new File(modDir, 'src/main/resources')) {
         exclude 'fabric.mod.json'
     }
+    def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [target]
+    overlays.each { name ->
+        from(new File(modDir, "versions/${name}/resources"))
+    }
+    eras.each { from(file("eras/${it}/resources")) }
+    // Java 17 (1.20.4) nie zna JAVA_21 w konfiguracji mixinow
+    filesMatching('nenkoclient-neoforge.mixins.json') {
+        filter { String line -> line.replace('JAVA_21', javaVersion < 21 ? 'JAVA_17' : 'JAVA_21') }
+    }
     inputs.property 'version', project.version
-    inputs.property 'minecraft_range', minecraft_range
-    inputs.property 'neo_range', neo_range
-    filesMatching('META-INF/neoforge.mods.toml') {
+    inputs.property 'minecraft_range', neo.minecraft_range
+    inputs.property 'neo_range', "[${neo.neo_prefix},)".toString()
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml']) {
         expand 'version': inputs.properties.version, 'minecraft_range': inputs.properties.minecraft_range, 'neo_range': inputs.properties.neo_range
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
-    it.options.release = 21
+    it.options.release = javaVersion
     it.options.compilerArgs << '-Xmaxerrs' << '3000'
 }
