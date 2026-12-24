@@ -55,6 +55,13 @@ tail -15 "$OUT/server.log"
 echo '=== laczenie klienta'
 grep -v '^\s*at ' "$OUT/world.log" | grep -i 'connect\|quickplay\|quick play\|/WARN\]\|Stopping' | cut -c1-300 | tail -25
 
+# gdy klient nie wszedl na serwer: wypisz tekst z ostatniego zrzutu ekranu
+if ! grep -q 'joined the game' "$OUT/server.log"; then
+  echo '=== tekst na ekranie klienta'
+  SHOT=$(ls "$OUT"/world-*.png 2>/dev/null | sort -V | tail -1)
+  [ -n "$SHOT" ] && convert "$SHOT" -resize 200% "$OUT/ocr.png" && tesseract "$OUT/ocr.png" - 2>/dev/null | grep -v '^\s*$' | head -30
+fi
+
 echo '=== problemy w logach klienta'
 grep -n -i 'mixin.*\(fail\|error\)\|InvalidInjection\|InjectionError\|Exception\|/ERROR\]\|Crash report\|Nenko' "$OUT"/menu.log "$OUT"/world.log | head -150
 echo '=== serwer'
