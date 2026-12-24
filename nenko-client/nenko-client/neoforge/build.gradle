@@ -1,0 +1,64 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+def common = new Properties()
+file('../gradle.properties').withInputStream { common.load(it) }
+version = "${common.mod_version}+${minecraft_version}-neoforge"
+group = common.maven_group
+
+base {
+    archivesName = common.archives_base_name
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// wspolny kod modu: odwolania do Fabric API ida do zamiennikow z pakietu pl.nenko.client.neo
+def genSrc = layout.buildDirectory.dir('shared-src')
+def prepareSources = tasks.register('prepareSources', Sync) {
+    from('../src/main/java') {
+        exclude 'pl/nenko/client/ModMenuEntry.java' // Mod Menu istnieje tylko na Fabric
+        filter { String line -> line.replace('net.fabricmc.', 'pl.nenko.client.neo.') }
+        // przycisk "Mods" w menu Nenko otwiera liste modow NeoForge
+        filter { String line -> line.replace('com.terraformersmc.modmenu.gui.ModsScreen', 'net.neoforged.neoforge.client.gui.ModListScreen') }
+    }
+    into genSrc
+    filteringCharset = 'UTF-8'
+}
+
+sourceSets.main.java.srcDir(genSrc)
+
+neoForge {
+    version = neo_version
+    runs {
+        client {
+            client()
+        }
+    }
+    mods {
+        nenkoclient {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.named('compileJava') { dependsOn prepareSources }
+
+processResources {
+    from('../src/main/resources') {
+        exclude 'fabric.mod.json'
+    }
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_range', minecraft_range
+    inputs.property 'neo_range', neo_range
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': inputs.properties.version, 'minecraft_range': inputs.properties.minecraft_range, 'neo_range': inputs.properties.neo_range
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 21
+    it.options.compilerArgs << '-Xmaxerrs' << '3000'
+}

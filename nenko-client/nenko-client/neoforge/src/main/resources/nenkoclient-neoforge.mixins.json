@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "pl.nenko.client.neo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ScreenInvoker",
+    "CommandSendMixin",
+    "LoginInitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

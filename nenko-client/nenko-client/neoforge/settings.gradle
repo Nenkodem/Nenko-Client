@@ -1,0 +1,9 @@
+// NeoForge: osobny build, ale ten sam kod modu co Fabric (../src/main)
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+rootProject.name = 'nenko-client-neoforge'

@@ -1,62 +1,21 @@
 name: Build
-
 run-name: ${{ inputs.label != '' && inputs.label || github.event.head_commit.message || 'Build' }}
-
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'LICENSE'
-      - 'backend/**'
   workflow_dispatch:
     inputs:
       label:
-        description: 'Name of this build (shown in the Actions list)'
         required: false
         default: ''
-
 jobs:
-  build:
+  neoforge:
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.experimental }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { mc: '26.1', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.2', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.3', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '26.4', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
-          - { mc: '1.21.11', java: '21', experimental: false }
-          - { mc: '1.21.10', java: '21', experimental: true }
-          - { mc: '1.21.8', java: '21', experimental: true }
-          - { mc: '1.21.5', java: '21', experimental: true }
-          - { mc: '1.21.4', java: '21', experimental: true }
-          - { mc: '1.21.3', java: '21', experimental: true }
-          - { mc: '1.21.1', java: '21', experimental: true }
-          - { mc: '1.20.6', java: '21', experimental: true }
-          - { mc: '1.20.4', java: '21', experimental: true }
-          - { mc: '1.20.1', java: '21', experimental: true }
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build JAR
-        run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
-
-      - name: Upload JAR
-        uses: actions/upload-artifact@v6
-        with:
-          name: Nenko-Client-${{ matrix.mc }}
-          path: 'nenko-client/nenko-client/build/libs/*.jar'
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build
+        run: cd nenko-client/nenko-client/neoforge && gradle build
+      - name: Versions
+        if: always()
+        run: find nenko-client/nenko-client/neoforge/build -name '*.jar' | head -30
