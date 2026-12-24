@@ -9,6 +9,8 @@ NEO="$ROOT/nenko-client/nenko-client/neoforge"
 MC=$(sed -n 's/^minecraft_version=//p' "$ROOT/nenko-client/nenko-client/versions/$T.properties")
 mkdir -p "$OUT" "$NEO/run" server
 export LIBGL_ALWAYS_SOFTWARE=1
+# 26.3+ tworzy okno przez SDL: na Xvfb brakuje pasujacego visuala GLX, wiec bierzemy EGL
+export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 export DISPLAY=:99
 printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nguiScale:2\nrenderDistance:4\nsoundCategory_master:0.0\n' > "$NEO/run/options.txt"
