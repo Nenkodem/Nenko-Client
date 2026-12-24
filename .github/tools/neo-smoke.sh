@@ -23,6 +23,10 @@ client() { # nazwa, sekundy, dodatkowe argumenty
   pkill -f 'net.neoforged.devlaunch' ; pkill -f 'DevLaunch'; sleep 3
 }
 
+# CI nie moze odpytywac prawdziwego backendu (to kosztuje limit Cloudflare): wylaczamy funkcje online tylko w tej kopii
+sed -i 's/boolean onlineFeatures = true;/boolean onlineFeatures = false;/' "$ROOT/nenko-client/nenko-client/src/main/java/pl/nenko/client/ClientSettings.java"
+grep -q 'onlineFeatures = false;' "$ROOT/nenko-client/nenko-client/src/main/java/pl/nenko/client/ClientSettings.java" || exit 1
+
 client menu 200 ""
 
 URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import json,sys; print([v['url'] for v in json.load(sys.stdin)['versions'] if v['id']=='1.21.11'][0])")
