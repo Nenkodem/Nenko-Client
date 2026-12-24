@@ -98,7 +98,8 @@ jobs:
                   'dependencies': [{'project_id': 'P7dR8mSH', 'dependency_type': 'required'}],
                   'game_versions': games,
                   'version_type': channel,
-                  'loaders': ['fabric', 'quilt'],
+                  # Fabric API dla 26.4 wymaga nowszego Fabric Loadera niz ten, ktory udaje Quilt
+                  'loaders': ['fabric'] if mc == '26.4' else ['fabric', 'quilt'],
                   'featured': False,
                   'project_id': os.environ.get('MODRINTH_PROJECT', ''),
                   'file_parts': ['file'],
