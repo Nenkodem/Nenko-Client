@@ -33,6 +33,10 @@ mkfifo server/in
 (cd server && tail -f in | java -Xmx1G -jar server.jar nogui > "$OUT/server.log" 2>&1) &
 for i in $(seq 1 40); do grep -q 'Done (' "$OUT/server.log" 2>/dev/null && break; sleep 3; done
 
+# do testu w swiecie wlaczamy wszystkie funkcje, zeby ich kod naprawde sie wykonal
+mkdir -p "$NEO/run/config"
+for m in armor chat combo containers cps crosshair effects freelook fullbright keystrokes nametag ping reconnect replay saturation tnt waypoints zoom; do echo "$m.enabled=true"; done > "$NEO/run/config/nenkoclient.properties"
+
 client world 220 "-PquickPlay=localhost:25565"
 
 echo '=== problemy w logach klienta'
