@@ -78,12 +78,18 @@ tasks.named('compileJava') { dependsOn neoSources }
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    from(new File(modDir, 'src/main/resources')) {
-        exclude 'fabric.mod.json'
-    }
+    // tak jak w sources.gradle: plik z nakladki (pozniejsza wygrywa) calkowicie zastepuje wspolny
     def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [target]
-    overlays.each { name ->
-        from(new File(modDir, "versions/${name}/resources"))
+    def chosen = [:]
+    ([new File(modDir, 'src/main/resources')] + overlays.collect { new File(modDir, "versions/${it}/resources") })
+        .findAll { it.exists() }
+        .each { dir -> fileTree(dir).files.each { chosen[dir.toPath().relativize(it.toPath()).toString().replace('\\', '/')] = dir } }
+    chosen.remove('fabric.mod.json')
+    chosen.values().toList().unique().each { dir ->
+        def names = chosen.findAll { it.value == dir }.keySet()
+        from(dir) {
+            include names
+        }
     }
     eras.each { from(file("eras/${it}/resources")) }
     // Java 17 (1.20.4) nie zna JAVA_21 w konfiguracji mixinow
