@@ -111,6 +111,12 @@ processResources {
     inputs.property 'version', project.version
     inputs.property 'minecraft_range', neo.minecraft_range
     inputs.property 'neo_range', "[${neo.neo_prefix},)".toString()
+    // od NeoForge 26.2 `logoFile` pokazuje przy starcie ekran z ostrzezeniem: kwadratowa ikona to `iconFile`
+    if (versionProps.api262 == 'true') {
+        filesMatching('META-INF/neoforge.mods.toml') {
+            filter { String line -> line.replace('logoFile=', 'iconFile=') }
+        }
+    }
     filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml']) {
         expand 'version': inputs.properties.version, 'minecraft_range': inputs.properties.minecraft_range, 'neo_range': inputs.properties.neo_range
     }

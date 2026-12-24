@@ -128,7 +128,7 @@ jobs:
       - name: Smoke test
         run: |
           export SERVER_JAVA="$(printenv JAVA_HOME_${{ matrix.java }}_X64)/bin/java"
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers > /dev/null
           bash .github/tools/neo-smoke.sh "$NEO" "${{ matrix.target }}"
       - uses: actions/upload-artifact@v6
         if: always()

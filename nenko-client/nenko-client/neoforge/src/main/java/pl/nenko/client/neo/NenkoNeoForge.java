@@ -40,8 +40,7 @@ public final class NenkoNeoForge {
             ScreenEvents.AFTER_INIT.listeners().forEach(
                     l -> l.afterInit(mc, e.getScreen(), e.getScreen().width, e.getScreen().height));
         });
-        NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Post.class, e -> ScreenEvents.fireRender(e.getScreen(),
-                e.getGuiGraphics(), e.getMouseX(), e.getMouseY(), e.getPartialTick()));
+        NeoScreenRender.register();
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Closing.class, e -> ScreenEvents.fireRemove(e.getScreen()));
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> ItemTooltipCallback.EVENT.listeners()
                 .forEach(l -> l.getTooltip(e.getItemStack(), e.getContext(), e.getFlags(), e.getToolTip())));
