@@ -96,7 +96,7 @@ jobs:
       # NeoGradle (1.20.2, 1.20.3) dziala na Gradle 8
       - uses: gradle/actions/setup-gradle@v6
         if: matrix.legacy
-        with: { gradle-version: '8.8' }
+        with: { gradle-version: '8.14' }
       - name: Build
         run: |
           cd nenko-client/nenko-client/neoforge
