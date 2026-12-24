@@ -18,12 +18,14 @@ config="nenkoclient-neoforge.mixins.json"
 
 [[dependencies.nenkoclient]]
 modId="neoforge"
+mandatory=true
 type="required"
 versionRange="${neo_range}"
 side="CLIENT"
 
 [[dependencies.nenkoclient]]
 modId="minecraft"
+mandatory=true
 type="required"
 versionRange="${minecraft_range}"
 side="CLIENT"
