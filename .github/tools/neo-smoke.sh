@@ -6,7 +6,8 @@ T="$2"
 ROOT="$PWD"
 OUT="$ROOT/smoke"
 NEO="$ROOT/nenko-client/nenko-client/neoforge"
-MC=$(sed -n 's/^minecraft_version=//p' "$ROOT/nenko-client/nenko-client/versions/$T.properties")
+MC=$(sed -n 's/^minecraft_version=//p' "$NEO/versions/$T.properties")
+[ -n "$MC" ] || MC=$(sed -n 's/^minecraft_version=//p' "$ROOT/nenko-client/nenko-client/versions/$T.properties")
 mkdir -p "$OUT" "$NEO/run" server
 export LIBGL_ALWAYS_SOFTWARE=1
 # 26.3+ tworzy okno przez SDL: na Xvfb brakuje pasujacego visuala GLX, wiec bierzemy EGL

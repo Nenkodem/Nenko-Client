@@ -8,8 +8,10 @@ def target = (project.findProperty('target') ?: '1.21.11').toString()
 def modDir = file('..')
 def read = { File f -> def p = new Properties(); f.withInputStream { p.load(it) }; p }
 def common = read(new File(modDir, 'gradle.properties'))
-def versionProps = read(new File(modDir, "versions/${target}.properties"))
 def neo = read(file("versions/${target}.properties"))
+// 1.20.2 i 1.20.3 nie maja wlasnego kodu: biora go z wersji `code`
+def code = neo.code ?: target
+def versionProps = read(new File(modDir, "versions/${code}.properties"))
 def eras = neo.eras.split(',').collect { it.trim() }
 def javaVersion = Integer.parseInt(versionProps.java_version)
 
@@ -37,7 +39,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
 // 1) kod modu dla tej wersji Minecrafta, tak samo jak na Fabric
 ext.mc = versionProps
 ext.modRoot = modDir
-ext.target = target
+ext.target = code
 apply from: new File(modDir, 'sources.gradle')
 
 // 2) odwolania do Fabric API kierujemy do zamiennikow z pakietu pl.nenko.client.neo
@@ -46,7 +48,7 @@ def neoSources = tasks.register('neoSources', Sync) {
     dependsOn 'prepareSources'
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     filteringCharset = 'UTF-8'
-    from(layout.buildDirectory.dir("src-${target}")) {
+    from(layout.buildDirectory.dir("src-${code}")) {
         exclude 'pl/nenko/client/ModMenuEntry.java', 'com/terraformersmc/**' // Mod Menu istnieje tylko na Fabric
         filter { String line -> line.replace('net.fabricmc.', 'pl.nenko.client.neo.') }
         // przycisk "Mods" w menu Nenko otwiera liste modow NeoForge
@@ -91,7 +93,7 @@ tasks.named('compileJava') { dependsOn neoSources }
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     // tak jak w sources.gradle: plik z nakladki (pozniejsza wygrywa) calkowicie zastepuje wspolny
-    def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [target]
+    def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [code]
     def chosen = [:]
     ([new File(modDir, 'src/main/resources')] + overlays.collect { new File(modDir, "versions/${it}/resources") })
         .findAll { it.exists() }
