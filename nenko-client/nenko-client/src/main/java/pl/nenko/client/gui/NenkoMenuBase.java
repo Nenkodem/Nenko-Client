@@ -20,7 +20,7 @@ import java.util.Map;
  * logo otwierajace menu Nenko Client oraz rzad ikon w prawym gornym rogu (ustawienia, galeria, znajomi,
  * powtorki i przelacznik na zwykle menu Minecrafta).
  */
-public abstract class NenkoMenuBase extends Screen {
+public abstract class NenkoMenuBase extends NenkoBackdropScreen {
     protected record Item(int x, int y, int w, int h, String label, Runnable action, String icon, boolean active) {
         boolean hit(double mx, double my) {
             return mx >= x && mx < x + w && my >= y && my < y + h;
