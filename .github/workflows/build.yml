@@ -15,7 +15,11 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v6
       - name: Build
-        run: cd nenko-client/nenko-client/neoforge && gradle build
+        run: |
+          curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '21\.11\.[0-9a-z.-]*' | sort -V | tail -3
+          V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '21\.11\.[0-9]*\(-beta\)\?<' | tr -d '<' | sort -V | tail -1)
+          echo "NEO=$V"
+          cd nenko-client/nenko-client/neoforge && gradle build -Pneo_version=$V
       - name: Versions
         if: always()
         run: find nenko-client/nenko-client/neoforge/build -name '*.jar' | head -30
