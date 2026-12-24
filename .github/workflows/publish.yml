@@ -77,7 +77,7 @@ jobs:
                   'dependencies': [{'project_id': 'P7dR8mSH', 'dependency_type': 'required'}],
                   'game_versions': games,
                   'version_type': channel,
-                  'loaders': ['fabric'],
+                  'loaders': ['fabric', 'quilt'],
                   'featured': False,
                   'project_id': os.environ.get('MODRINTH_PROJECT', ''),
                   'file_parts': ['file'],
