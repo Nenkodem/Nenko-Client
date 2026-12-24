@@ -7,6 +7,11 @@ import net.minecraft.client.gui.screens.Screen;
 import pl.nenko.client.neo.mixin.ScreenInvoker;
 
 public final class Screens {
+    /** Nazwa z Fabric API dla 26.x. */
+    public static List<AbstractWidget> getWidgets(Screen screen) {
+        return getButtons(screen);
+    }
+
     public static List<AbstractWidget> getButtons(Screen screen) {
         return new AbstractList<>() {
             private List<AbstractWidget> widgets() {

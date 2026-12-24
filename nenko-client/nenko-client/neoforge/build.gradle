@@ -13,6 +13,18 @@ def neo = read(file("versions/${target}.properties"))
 def eras = neo.eras.split(',').collect { it.trim() }
 def javaVersion = Integer.parseInt(versionProps.java_version)
 
+// 26.4: biblioteki LWJGL z dopiskiem -mojang sa tylko w repozytorium Mojanga (bez plikow POM)
+repositories {
+    maven {
+        url = 'https://libraries.minecraft.net'
+        metadataSources {
+            mavenPom()
+            artifact()
+        }
+        content { includeVersionByRegex('org\\.lwjgl', '.*', '.*-mojang.*') }
+    }
+}
+
 version = "${common.mod_version}+${target}-neoforge"
 group = common.maven_group
 

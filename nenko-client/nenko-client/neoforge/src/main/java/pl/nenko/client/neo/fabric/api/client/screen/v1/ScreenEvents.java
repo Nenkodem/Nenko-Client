@@ -29,6 +29,11 @@ public final class ScreenEvents {
         return RENDER.computeIfAbsent(screen, s -> new Event<>());
     }
 
+    /** Nazwa z Fabric API dla 26.x. */
+    public static Event<AfterRender> afterExtract(Screen screen) {
+        return afterRender(screen);
+    }
+
     public static Event<Remove> remove(Screen screen) {
         return REMOVE.computeIfAbsent(screen, s -> new Event<>());
     }
