@@ -138,5 +138,6 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << '-Xmaxerrs' << '3000'
 }
 
+
 // tymczasowo: podglad sygnatur w CI
 tasks.register('printCp') { doLast { println 'CP=' + configurations.compileClasspath.files.join(':') } }

@@ -34,6 +34,10 @@ for i in $(seq 1 24); do
   grep -q 'joined the game' "$OUT/server.log" && { sleep 40; break; }
   kill -0 $PID 2>/dev/null || break
 done
+if ! grep -q 'joined the game' "$OUT/server.log"; then
+  echo '=== watki zawieszonego klienta'
+  for J in $(pgrep -f 'forge-' ); do "$(dirname "$JAVA_BIN")/jstack" "$J" 2>/dev/null | grep -A25 '"main"\|"Render thread"' | head -60; done
+fi
 kill $PID 2>/dev/null; pkill -f 'fmlclient\|ForgeBootstrap\|bootstraplauncher'
 
 echo '=== log klienta'
