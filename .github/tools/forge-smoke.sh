@@ -28,6 +28,7 @@ for i in $(seq 1 40); do grep -q 'Done (' "$OUT/server.log" 2>/dev/null && break
 portablemc --main-dir "$ROOT/mc" --work-dir "$RUN" start -u Dev --jvm "$JAVA_BIN" -s localhost -p 25565 "forge:$FORGE" > "$OUT/client.log" 2>&1 &
 PID=$!
 for i in $(seq 1 24); do
+  kill -0 $PID 2>/dev/null || echo "klient zakonczyl sie po $((i*20-20)) s"
   sleep 20
   import -window root "$OUT/shot-$i.png" 2>/dev/null
   grep -q 'joined the game' "$OUT/server.log" && { sleep 40; break; }
@@ -39,6 +40,10 @@ echo '=== log klienta'
 grep -v '^\s*at ' "$OUT/client.log" | grep -i 'nenko\|/ERROR\]\|/FATAL\]\|Exception\|Caused by\|Mixin apply\|InvalidInjection\|Loading errors\|error:' | grep -vi 'narrator\|flite\|openal\|soundsystem' | cut -c1-300 | head -60
 if ! grep -q 'joined the game' "$OUT/server.log"; then
   echo '=== koniec logu klienta'; tail -40 "$OUT/client.log" | cut -c1-300
+  echo '=== latest.log'; tail -60 "$RUN/logs/latest.log" | cut -c1-250
+  ls -la "$RUN" "$RUN/logs" "$RUN/crash-reports" 2>/dev/null
+  head -60 "$RUN"/crash-reports/* "$RUN"/hs_err* 2>/dev/null | cut -c1-250
+  cp "$RUN"/logs/*.log "$OUT/" 2>/dev/null
   echo '=== tekst na ekranie klienta'
   SHOT=$(ls "$OUT"/shot-*.png 2>/dev/null | sort -V | tail -1)
   [ -n "$SHOT" ] && convert "$SHOT" -resize 200% "$OUT/ocr.png" && tesseract "$OUT/ocr.png" - 2>/dev/null | grep -v '^\s*$' | head -30

@@ -23,7 +23,7 @@ public final class NenkoForge {
 
     public NenkoForge(FMLJavaModLoadingContext context) {
         ForgeModBus.register(context.getModBusGroup());
-        events();
+        events(context);
     }
 
     static void start() {
@@ -33,8 +33,8 @@ public final class NenkoForge {
         }
     }
 
-    private static void events() {
-        ForgeConfigScreen.register();
+    private static void events(FMLJavaModLoadingContext context) {
+        ForgeConfigScreen.register(context);
         ForgeWorld.register();
         TickEvent.ClientTickEvent.Pre.BUS.addListener(e -> {
             ClientTickEvents.START_CLIENT_TICK.listeners().forEach(l -> l.tick(Minecraft.getInstance()));
