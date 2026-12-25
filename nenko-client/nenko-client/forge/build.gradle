@@ -65,12 +65,12 @@ def forgeSources = tasks.register('forgeSources', Sync) {
         filter { String line -> line.replace('com.terraformersmc.modmenu.gui.ModsScreen', 'net.minecraftforge.client.gui.ModListScreen') }
     }
     from(new File(neoDir, 'src/main/java')) {
-        exclude '**/Neo*.java', '**/loader/api/FabricLoader.java', '**/VanillaHudElements.java'
+        exclude '**/Neo*.java', '**/NenkoNeoForge.java', '**/loader/api/FabricLoader.java', '**/VanillaHudElements.java'
         renames(it)
     }
     shims.each { era ->
         from(new File(neoDir, "eras/${era}/java")) {
-            exclude '**/Neo*.java', '**/VanillaHudElements.java'
+            exclude '**/Neo*.java', '**/NenkoNeoForge.java', '**/VanillaHudElements.java'
             renames(it)
         }
     }
