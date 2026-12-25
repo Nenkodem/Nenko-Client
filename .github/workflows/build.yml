@@ -141,3 +141,33 @@ jobs:
         with: { name: 'smoke-${{ matrix.target }}', path: smoke }
       - uses: actions/upload-artifact@v6
         with: { name: 'Nenko-Client-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
+
+  # tymczasowe: czy jeden jar (zbudowany na 1.20.2) pasuje tez do 1.20.4
+  combine-check:
+    needs: neoforge
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/download-artifact@v7
+        with: { name: Nenko-Client-neoforge-1.20.2, path: old }
+      - name: Audit 1.20.2 jar against 1.20.4
+        run: |
+          (cd nenko-client/nenko-client/neoforge && gradle createMinecraftArtifacts -Ptarget=1.20.4 -Pneo_version=20.4.253)
+          mkdir classes && unzip -q -o old/*.jar -d classes
+          MC=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
+              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          echo "$MC"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - run: |
+          MC=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
+              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          java .github/tools/Audit.java classes "$MC"
