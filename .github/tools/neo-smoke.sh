@@ -9,7 +9,7 @@ NEO="$ROOT/nenko-client/nenko-client/neoforge"
 MC=$(sed -n 's/^minecraft_version=//p' "$NEO/versions/$T.properties")
 [ -n "$MC" ] || MC=$(sed -n 's/^minecraft_version=//p' "$ROOT/nenko-client/nenko-client/versions/$T.properties")
 mkdir -p "$OUT" "$NEO/run" server
-# 1.20.2 i 1.20.3 buduje NeoGradle w podkatalogu legacy/
+# 1.20.2 – 1.20.4 buduje NeoGradle w podkatalogu legacy/
 GDIR="$NEO"; grep -q '^legacy=true' "$NEO/versions/$T.properties" && GDIR="$NEO/legacy"
 export LIBGL_ALWAYS_SOFTWARE=1
 # 26.3+ tworzy okno przez SDL: na Xvfb brakuje pasujacego visuala GLX, wiec bierzemy EGL

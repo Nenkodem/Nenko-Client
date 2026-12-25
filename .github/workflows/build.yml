@@ -68,9 +68,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: '1.20.2', java: '17', legacy: true }
-          - { target: '1.20.3', java: '17', legacy: true }
-          - { target: '1.20.4', java: '17' }
+          - { target: '1.20.4', java: '17', legacy: true }
           - { target: '1.20.6', java: '21' }
           - { target: '1.21.1', java: '21' }
           - { target: '1.21.3', java: '21' }
@@ -105,17 +103,9 @@ jobs:
               | grep -oE "<version>${P//./\\.}(\.[0-9]+)+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
           echo "NEO=$V"
           echo "NEO=$V" >> "$GITHUB_ENV"
-          gradle ${{ matrix.legacy && '-p legacy' || '' }} build -Ptarget=${{ matrix.target }} -Pneo_version=$V
-      # gdy kompilacja padnie: pokaz prawdziwe sygnatury klas NeoForge dla tej wersji
-      - name: Show NeoForge API
-        if: failure()
-        run: |
-          cd nenko-client/nenko-client/neoforge/build
-          JAR=$(find moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' | while read j; do unzip -l "$j" | grep -q 'net/neoforged/neoforge/client/event/ScreenEvent.class' && echo "$PWD/$j"; done | head -1)
-          [ -n "$JAR" ] || JAR=$(find ~/.gradle -name 'neoforge-*universal.jar' | head -1)
-          echo "$JAR"
-          unzip -l "$JAR" | awk '{print $4}' | grep -E 'neoforge/client/event/[A-Za-z]*(Hud|Layer|Gui)[A-Za-z$]*\.class' | tee /tmp/names
-          sed 's/\.class$//; s#/#.#g' /tmp/names | xargs -d '\n' javap -public -cp "$JAR"
+          build() { gradle ${{ matrix.legacy && '-p legacy' || '' }} build -Ptarget=${{ matrix.target }} -Pneo_version=$V; }
+          # repozytoria Maven czasem odpowiadaja 429 (za duzo zapytan): jedna powtorka
+          build || { sleep 90; build; }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - name: Audit
@@ -141,33 +131,3 @@ jobs:
         with: { name: 'smoke-${{ matrix.target }}', path: smoke }
       - uses: actions/upload-artifact@v6
         with: { name: 'Nenko-Client-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
-
-  # tymczasowe: czy jeden jar (zbudowany na 1.20.2) pasuje tez do 1.20.4
-  combine-check:
-    needs: neoforge
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: |
-            17
-            21
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: actions/download-artifact@v7
-        with: { name: Nenko-Client-neoforge-1.20.2, path: old }
-      - name: Audit 1.20.2 jar against 1.20.4
-        run: |
-          (cd nenko-client/nenko-client/neoforge && gradle createMinecraftArtifacts -Ptarget=1.20.4 -Pneo_version=20.4.253)
-          mkdir classes && unzip -q -o old/*.jar -d classes
-          MC=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
-              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
-          echo "$MC"
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '25' }
-      - run: |
-          MC=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
-              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
-          java .github/tools/Audit.java classes "$MC"
