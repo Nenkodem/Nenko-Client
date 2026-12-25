@@ -16,22 +16,16 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Forge versions and MDK setup
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Forge event API per version
         run: |
           B=https://maven.minecraftforge.net/net/minecraftforge/forge
-          curl -s $B/maven-metadata.xml | grep -oE '<version>[^<]+</version>' | sed 's/<[^>]*>//g' > all.txt
-          for mc in 1.20 1.20.1 1.20.2 1.20.4 1.20.6 1.21.1 1.21.3 1.21.4 1.21.5 1.21.8 1.21.10 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1; do
-            v=$(grep -E "^${mc//./\\.}-" all.txt | sort -V | tail -1)
-            echo "VERSION $mc = $v"
+          for v in 1.20.1-47.4.32 1.20.4-49.2.13 1.20.6-50.2.17 1.21.1-52.1.22 1.21.4-54.1.22 1.21.5-55.1.18 1.21.8-58.1.26 1.21.11-61.2.6 26.2-65.1.10 26.4.1-68.0.2; do
+            curl -sfo u.jar $B/$v/forge-$v-universal.jar || { echo "NOJAR $v"; continue; }
+            echo "===== $v"
+            unzip -l u.jar | awk '{print $4}' | grep -E 'net/minecraftforge/(client/event|client/gui|event/TickEvent|event/entity/player/(AttackEntity|ItemTooltip))' | grep -E 'class$' \
+              | grep -E 'TickEvent|ScreenEvent(\$(Init|Render|Closing)[^/]*)?\.class|Gui|Overlay|Layer|KeyMapping|LoggingIn|LoggingOut|ClientPlayerNetwork|RenderLevel|ConfigScreen|Tooltip|Attack' \
+              | sed 's/\.class$//; s#/#.#g' > names
+            xargs -d '\n' javap -public -cp u.jar < names | grep -vE '^Compiled|^}|toString|hashCode|equals|getListenerList|<init>'
           done
-          for mc in 1.20.1 1.20.6 1.21.4 1.21.8 26.1.2 26.4 26.4.1; do
-            v=$(grep -E "^${mc//./\\.}-" all.txt | sort -V | tail -1); [ -n "$v" ] || continue
-            curl -sfo mdk.zip $B/$v/forge-$v-mdk.zip || continue
-            rm -rf mdk; unzip -q mdk.zip -d mdk
-            echo "===== MDK $v"
-            grep -vE '^\s*(//|$)' mdk/build.gradle
-            echo "--- settings"; grep -vE '^\s*(//|$)' mdk/settings.gradle
-            echo "--- wrapper"; grep distributionUrl mdk/gradle/wrapper/gradle-wrapper.properties
-          done
-          echo "===== ForgeGradle"
-          curl -s https://maven.minecraftforge.net/net/minecraftforge/forgegradle/net.minecraftforge.gradle.gradle.plugin/maven-metadata.xml | grep -oE '<version>[^<]+</version>' | tail -8
