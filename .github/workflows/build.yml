@@ -13,19 +13,44 @@ on:
         default: ''
 
 jobs:
-  probe:
+  forge:
+    name: forge ${{ matrix.target }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
     steps:
+      - uses: actions/checkout@v6
+      - name: Read Java version
+        id: j
+        run: echo "java=$(sed -n 's/^java_version=//p' nenko-client/nenko-client/versions/${{ matrix.target }}.properties)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '25' }
-      - name: Forge event API per version
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ steps.j.outputs.java }}
+            25
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.7.1' }
+      - name: Build
         run: |
-          B=https://maven.minecraftforge.net/net/minecraftforge/forge
-          for v in 1.20.1-47.4.32 1.20.4-49.2.13 1.20.6-50.2.17 1.21.1-52.1.22 1.21.4-54.1.22 1.21.5-55.1.18 1.21.8-58.1.26 1.21.11-61.2.6 26.2-65.1.10 26.4.1-68.0.2; do
-            curl -sfo u.jar $B/$v/forge-$v-universal.jar || { echo "NOJAR $v"; continue; }
-            echo "===== $v"
-            unzip -l u.jar | awk '{print $4}' | grep -E 'net/minecraftforge/(client/event|client/gui|event/TickEvent|event/entity/player/(AttackEntity|ItemTooltip))' | grep -E 'class$' \
-              | grep -E 'TickEvent|ScreenEvent(\$(Init|Render|Closing)[^/]*)?\.class|Gui|Overlay|Layer|KeyMapping|LoggingIn|LoggingOut|ClientPlayerNetwork|RenderLevel|ConfigScreen|Tooltip|Attack' \
-              | sed 's/\.class$//; s#/#.#g' > names
-            xargs -d '\n' javap -public -cp u.jar < names | grep -vE '^Compiled|^}|toString|hashCode|equals|getListenerList|<init>'
-          done
+          cd nenko-client/nenko-client/forge
+          build() { gradle build -Ptarget=${{ matrix.target }}; }
+          build || { sleep 90; build; }
+          mkdir -p ../../../release && cp build/libs/*.jar ../../../release/
+          # jar do testu: bez funkcji online, zeby CI nie odpytywalo prawdziwego backendu
+          sed -i 's/onlineFeatures = true/onlineFeatures = false/' ../src/main/java/pl/nenko/client/ClientSettings.java
+          grep -q 'onlineFeatures = false' ../src/main/java/pl/nenko/client/ClientSettings.java
+          build
+      - name: Smoke test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers tesseract-ocr > /dev/null
+          F=$(sed -n 's/^forge=//p' nenko-client/nenko-client/forge/versions/${{ matrix.target }}.properties)
+          bash .github/tools/forge-smoke.sh "$F" "$(printenv JAVA_HOME_${{ steps.j.outputs.java }}_X64)/bin/java"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: 'smoke-forge-${{ matrix.target }}', path: smoke }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: 'Nenko-Client-forge-${{ matrix.target }}', path: 'release/*.jar' }

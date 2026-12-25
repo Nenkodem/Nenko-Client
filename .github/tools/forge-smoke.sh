@@ -1,0 +1,49 @@
+#!/bin/bash
+# Gotowy jar Forge w prawdziwej instalacji gry (portablemc): menu, potem wejscie na lokalny serwer.
+set -u
+FORGE="$1"   # np. 1.21.4-54.1.22
+MC="${FORGE%%-*}"
+JAVA_BIN="$2"
+ROOT="$PWD"
+OUT="$ROOT/smoke"
+RUN="$ROOT/run"
+mkdir -p "$OUT" "$RUN/mods" "$RUN/config" server
+cp "$ROOT"/nenko-client/nenko-client/forge/build/libs/*.jar "$RUN/mods/"
+export LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
+Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
+export DISPLAY=:99
+pip install --quiet --break-system-packages portablemc==4.4.1
+printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nguiScale:2\nrenderDistance:4\nsoundCategory_master:0.0\n' > "$RUN/options.txt"
+: > "$RUN/config/nenkoclient.properties"
+for m in armor chat combo containers cps crosshair effects freelook fullbright keystrokes nametag ping reconnect replay saturation tnt waypoints zoom; do echo "$m.enabled=true"; done >> "$RUN/config/nenkoclient.properties"
+
+URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import json,sys; print([v['url'] for v in json.load(sys.stdin)['versions'] if v['id']=='$MC'][0])")
+curl -s -o server/server.jar "$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['server']['url'])")"
+echo 'eula=true' > server/eula.txt
+printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nspawn-protection=0\ngamemode=creative\n' > server/server.properties
+mkfifo server/in
+(cd server && tail -f in | "$JAVA_BIN" -Xmx1G -jar server.jar nogui > "$OUT/server.log" 2>&1) &
+for i in $(seq 1 40); do grep -q 'Done (' "$OUT/server.log" 2>/dev/null && break; sleep 3; done
+
+portablemc --main-dir "$ROOT/mc" --work-dir "$RUN" start -u Dev --jvm "$JAVA_BIN" -s localhost -p 25565 "forge:$FORGE" > "$OUT/client.log" 2>&1 &
+PID=$!
+for i in $(seq 1 24); do
+  sleep 20
+  import -window root "$OUT/shot-$i.png" 2>/dev/null
+  grep -q 'joined the game' "$OUT/server.log" && { sleep 40; break; }
+  kill -0 $PID 2>/dev/null || break
+done
+kill $PID 2>/dev/null; pkill -f 'fmlclient\|ForgeBootstrap\|bootstraplauncher'
+
+echo '=== log klienta'
+grep -v '^\s*at ' "$OUT/client.log" | grep -i 'nenko\|/ERROR\]\|/FATAL\]\|Exception\|Caused by\|Mixin apply\|InvalidInjection\|Loading errors\|error:' | grep -vi 'narrator\|flite\|openal\|soundsystem' | cut -c1-300 | head -60
+if ! grep -q 'joined the game' "$OUT/server.log"; then
+  echo '=== koniec logu klienta'; tail -40 "$OUT/client.log" | cut -c1-300
+  echo '=== tekst na ekranie klienta'
+  SHOT=$(ls "$OUT"/shot-*.png 2>/dev/null | sort -V | tail -1)
+  [ -n "$SHOT" ] && convert "$SHOT" -resize 200% "$OUT/ocr.png" && tesseract "$OUT/ocr.png" - 2>/dev/null | grep -v '^\s*$' | head -30
+  exit 1
+fi
+echo 'DOLACZYL do serwera'
+# po wejsciu na serwer klient nie moze sie wysypac
+! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log"
