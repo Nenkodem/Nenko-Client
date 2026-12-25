@@ -149,7 +149,10 @@ public final class Compat {
     public static CommonListenerCookie cookie(Minecraft mc, com.mojang.authlib.GameProfile profile) {
         return new CommonListenerCookie(new LevelLoadTracker(), profile,
                 mc.getTelemetryManager().createWorldSessionManager(false, java.time.Duration.ZERO, null, null),
-                ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null,
+                ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null,
+                // od 26.3 gra wymaga danych serwera, gdy nie ma swiata jednoosobowego
+                new net.minecraft.client.multiplayer.ServerData("Replay", "localhost",
+                        net.minecraft.client.multiplayer.ServerData.Type.OTHER),
                 new TitleScreen(), new java.util.HashMap<>(), null, java.util.Map.of(), ServerLinks.EMPTY,
                 new java.util.HashMap<>(), false, net.minecraft.commands.SuggestionBox.EMPTY);
     }
