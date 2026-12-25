@@ -1,0 +1,26 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
+}
+
+// gradle -p legacy build -Ptarget=1.20.1
+layout.buildDirectory = file('../build')
+apply from: '../shared.gradle'
+
+legacyForge {
+    version = forgeInfo.forge
+}
+
+mixin {
+    add sourceSets.main, 'nenkoclient.refmap.json'
+    config 'nenkoclient.mixins.json'
+    config 'nenkoclient-forge.mixins.json'
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'nenkoclient.mixins.json,nenkoclient-forge.mixins.json')
+}

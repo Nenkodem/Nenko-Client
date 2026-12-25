@@ -4,22 +4,7 @@ plugins {
 }
 
 // gradle build -Ptarget=1.21.4
-def target = (project.findProperty('target') ?: '1.21.11').toString()
-def modDir = file('..')
-def neoDir = new File(modDir, 'neoforge')
-def read = { File f -> def p = new Properties(); f.withInputStream { p.load(it) }; p }
-def common = read(new File(modDir, 'gradle.properties'))
-def forge = read(file("versions/${target}.properties"))
-def versionProps = read(new File(modDir, "versions/${target}.properties"))
-def eras = forge.eras.split(',').collect { it.trim() }
-def shims = forge.shims.split(',').collect { it.trim() }
-def javaVersion = Integer.parseInt(versionProps.java_version)
-def mcVersion = forge.forge.split('-')[0]
-
-version = "${common.mod_version}+${target}-forge"
-group = common.maven_group
-base.archivesName = common.archives_base_name
-java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+apply from: 'shared.gradle'
 
 minecraft {
     // od 26.1 Minecraft nie jest zaciemniony i mappingi nie sa potrzebne
@@ -36,108 +21,5 @@ repositories {
 }
 
 dependencies {
-    implementation minecraft.dependency("net.minecraftforge:forge:${forge.forge}")
+    implementation minecraft.dependency("net.minecraftforge:forge:${forgeInfo.forge}")
 }
-
-// 1) kod modu dla tej wersji Minecrafta, tak samo jak na Fabric
-ext.mc = versionProps
-ext.modRoot = modDir
-ext.target = target
-apply from: new File(modDir, 'sources.gradle')
-
-// 2) zamienniki Fabric API: czesc wspolna z NeoForge i nakladki Forge
-def outSrc = layout.buildDirectory.dir("forge-src-${target}")
-def renames = { spec ->
-    if (versionProps.legacy_identifier == 'true') {
-        spec.filter { String line -> line.replaceAll(/\bIdentifier\b/, 'ResourceLocation') }
-    }
-    if (versionProps.extract_gui == 'true') {
-        spec.filter { String line -> line.replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor') }
-    }
-}
-def forgeSources = tasks.register('forgeSources', Sync) {
-    dependsOn 'prepareSources'
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    filteringCharset = 'UTF-8'
-    from(layout.buildDirectory.dir("src-${target}")) {
-        exclude 'pl/nenko/client/ModMenuEntry.java', 'com/terraformersmc/**'
-        filter { String line -> line.replace('net.fabricmc.', 'pl.nenko.client.neo.') }
-        filter { String line -> line.replace('com.terraformersmc.modmenu.gui.ModsScreen', 'net.minecraftforge.client.gui.ModListScreen') }
-    }
-    from(new File(neoDir, 'src/main/java')) {
-        exclude '**/Neo*.java', '**/NenkoNeoForge.java', '**/loader/api/FabricLoader.java', '**/VanillaHudElements.java'
-        renames(it)
-    }
-    shims.each { era ->
-        from(new File(neoDir, "eras/${era}/java")) {
-            exclude '**/Neo*.java', '**/NenkoNeoForge.java', '**/VanillaHudElements.java'
-            renames(it)
-        }
-    }
-    ([file('src/main/java')] + eras.collect { file("eras/${it}/java") }).each { dir ->
-        from(dir) { renames(it) }
-    }
-    into outSrc
-}
-// VanillaHudElements.CHAT: tylko punkt zaczepienia, na Forge warstwa moda jest dodawana na wierzchu
-def hudIds = tasks.register('hudIds') {
-    dependsOn forgeSources
-    def dir = layout.buildDirectory.dir("forge-src-${target}")
-    def layers = shims.contains('hud_layers')
-    def legacy = versionProps.legacy_identifier == 'true'
-    doLast {
-        if (!layers) return
-        def id = legacy ? 'ResourceLocation' : 'Identifier'
-        def f = new File(dir.get().asFile, 'pl/nenko/client/neo/fabric/api/client/rendering/v1/hud/VanillaHudElements.java')
-        f.parentFile.mkdirs()
-        f.text = """package pl.nenko.client.neo.fabric.api.client.rendering.v1.hud;
-
-import net.minecraft.resources.${id};
-
-public final class VanillaHudElements {
-    public static final ${id} CHAT = ${id}.fromNamespaceAndPath("minecraft", "chat");
-}
-"""
-    }
-}
-
-sourceSets.main.java.srcDirs = [outSrc]
-sourceSets.main.resources.srcDirs = [file('src/main/resources')]
-tasks.named('compileJava') { dependsOn hudIds }
-
-processResources {
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [target]
-    def chosen = [:]
-    ([new File(modDir, 'src/main/resources')] + overlays.collect { new File(modDir, "versions/${it}/resources") })
-        .findAll { it.exists() }
-        .each { dir -> fileTree(dir).files.each { chosen[dir.toPath().relativize(it.toPath()).toString().replace('\\', '/')] = dir } }
-    chosen.remove('fabric.mod.json')
-    chosen.values().toList().unique().each { dir ->
-        def names = chosen.findAll { it.value == dir }.keySet()
-        from(dir) { include names }
-    }
-    filesMatching('nenkoclient-forge.mixins.json') {
-        filter { String line -> line.replace('JAVA_21', javaVersion < 21 ? 'JAVA_17' : 'JAVA_21') }
-    }
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_range', forge.minecraft_range
-    inputs.property 'forge_range', "[${forge.forge.split('-')[1].split('\\.')[0]},)".toString()
-    filesMatching('META-INF/mods.toml') {
-        expand 'version': inputs.properties.version, 'minecraft_range': inputs.properties.minecraft_range, 'forge_range': inputs.properties.forge_range
-    }
-}
-
-tasks.named('jar', Jar) {
-    manifest.attributes('MixinConfigs': 'nenkoclient.mixins.json,nenkoclient-forge.mixins.json')
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.release = javaVersion
-    options.compilerArgs << '-Xmaxerrs' << '3000'
-}
-
-
-// tymczasowo: podglad sygnatur w CI
-tasks.register('printCp') { doLast { println 'CP=' + configurations.compileClasspath.files.join(':') } }

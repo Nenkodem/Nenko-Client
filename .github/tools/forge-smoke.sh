@@ -5,9 +5,12 @@ FORGE="$1"   # np. 1.21.4-54.1.22
 MC="${FORGE%%-*}"
 JAVA_BIN="$2"
 ROOT="$PWD"
-OUT="$ROOT/smoke"
-RUN="$ROOT/run"
+OUT="$ROOT/smoke/$MC"
+RUN="$ROOT/run-$MC"
+rm -rf server; pkill Xvfb; pkill -f server.jar; sleep 3
 mkdir -p "$OUT" "$RUN/mods" "$RUN/config" server
+# bez wczesnego okna Forge (zawiesza sie w Xvfb)
+echo 'earlyWindowControl=false' > "$RUN/config/fml.toml"
 cp "$ROOT"/nenko-client/nenko-client/forge/build/libs/*.jar "$RUN/mods/"
 export LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
@@ -36,9 +39,9 @@ for i in $(seq 1 24); do
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
   echo '=== watki zawieszonego klienta'
-  for J in $(pgrep -f 'forge-' ); do "$(dirname "$JAVA_BIN")/jstack" "$J" 2>/dev/null | grep -A25 '"main"\|"Render thread"' | head -60; done
+  for J in $(pgrep -x java); do ps -o args= -p $J | grep -q server.jar && continue; "$(dirname "$JAVA_BIN")/jstack" $J 2>&1 | grep -A25 '"main"\|"Render thread"\|jstack\|Unable' | head -60; done
 fi
-kill $PID 2>/dev/null; pkill -f 'fmlclient\|ForgeBootstrap\|bootstraplauncher'
+kill $PID 2>/dev/null; pkill -f 'fmlclient|ForgeBootstrap|bootstraplauncher|cpw.mods'
 
 echo '=== log klienta'
 grep -v '^\s*at ' "$OUT/client.log" | grep -i 'nenko\|/ERROR\]\|/FATAL\]\|Exception\|Caused by\|Mixin apply\|InvalidInjection\|Loading errors\|error:' | grep -vi 'narrator\|flite\|openal\|soundsystem' | cut -c1-300 | head -60

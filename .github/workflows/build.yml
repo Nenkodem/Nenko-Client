@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ['1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
+        target: ['1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
     steps:
       - uses: actions/checkout@v6
       - name: Read Java version
@@ -36,20 +36,28 @@ jobs:
       - name: Build
         run: |
           cd nenko-client/nenko-client/forge
-          build() { gradle build -Ptarget=${{ matrix.target }}; }
+          case "${{ matrix.target }}" in 1.20.1|1.20.4) DIR=legacy ;; *) DIR=. ;; esac
+          build() { gradle -p $DIR build -Ptarget=${{ matrix.target }}; }
           build || { sleep 90; build; }
           mkdir -p ../../../release && cp build/libs/*.jar ../../../release/
           # jar do testu: bez funkcji online, zeby CI nie odpytywalo prawdziwego backendu
           sed -i 's/onlineFeatures = true/onlineFeatures = false/' ../src/main/java/pl/nenko/client/ClientSettings.java
           grep -q 'onlineFeatures = false' ../src/main/java/pl/nenko/client/ClientSettings.java
           build
-      - name: Probe
-        run: bash .github/tools/probe.sh ${{ matrix.target }} "$(printenv JAVA_HOME_${{ steps.j.outputs.java }}_X64)"
       - name: Smoke test
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers tesseract-ocr > /dev/null
           F=$(sed -n 's/^forge=//p' nenko-client/nenko-client/forge/versions/${{ matrix.target }}.properties)
-          bash .github/tools/forge-smoke.sh "$F" "$(printenv JAVA_HOME_${{ steps.j.outputs.java }}_X64)/bin/java"
+          case "${{ matrix.target }}" in
+            1.20.1) F="1.20.1-47.4.32 1.20-46.0.14" ;;
+            1.20.4) F="1.20.4-49.2.13 1.20.2-48.1.0" ;;
+          esac
+          rc=0
+          for v in $F; do
+            echo "##### $v"
+            bash .github/tools/forge-smoke.sh "$v" "$(printenv JAVA_HOME_${{ steps.j.outputs.java }}_X64)/bin/java" || rc=1
+          done
+          exit $rc
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: 'smoke-forge-${{ matrix.target }}', path: smoke }
