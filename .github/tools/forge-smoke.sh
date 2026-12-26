@@ -23,7 +23,7 @@ for m in armor chat combo containers cps crosshair effects freelook fullbright k
 URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import json,sys; print([v['url'] for v in json.load(sys.stdin)['versions'] if v['id']=='$MC'][0])")
 curl -s -o server/server.jar "$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['server']['url'])")"
 echo 'eula=true' > server/eula.txt
-printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nspawn-protection=0\ngamemode=creative\n' > server/server.properties
+printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nspawn-protection=0\ngamemode=creative\nwhite-list=false\nenforce-whitelist=false\n' > server/server.properties
 mkfifo server/in
 (cd server && tail -f in | "$JAVA_BIN" -Xmx1G -jar server.jar nogui > "$OUT/server.log" 2>&1) &
 for i in $(seq 1 40); do grep -q 'Done (' "$OUT/server.log" 2>/dev/null && break; sleep 3; done
