@@ -111,7 +111,10 @@ jobs:
       - name: Audit
         continue-on-error: true
         run: |
-          MAIN=$(find nenko-client/nenko-client/neoforge/build/moddev/artifacts -name '*.jar' | grep -v 'sources\|resources' \
+          # NeoGradle (1.20.4) trzyma jar Minecrafta gdzie indziej niz ModDevGradle
+          DIR=nenko-client/nenko-client/neoforge/build/moddev/artifacts
+          if [ "${{ matrix.legacy }}" = true ]; then DIR=nenko-client/nenko-client/neoforge/legacy/.gradle/repositories; fi
+          MAIN=$(find "$DIR" -name '*.jar' | grep -v 'sources\|resources' \
               | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
           echo "$MAIN"
           java .github/tools/Audit.java nenko-client/nenko-client/neoforge/build/classes/java/main "$MAIN"
