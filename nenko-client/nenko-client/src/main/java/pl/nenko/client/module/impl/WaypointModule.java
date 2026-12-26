@@ -497,6 +497,7 @@ public class WaypointModule extends Module {
      * Bloki jednego waypointu sa polaczone w jeden obrys. Wywolywane z eventu renderu swiata.
      */
     public void renderBlocks(PoseStack poseStack, MultiBufferSource consumers, Vec3 cam) {
+        cameraPos = cam;
         if (!isEnabled() || mc.player == null || mc.level == null || consumers == null || cam == null) {
             return;
         }
@@ -546,6 +547,9 @@ public class WaypointModule extends Module {
         }
     }
 
+    /** Pozycja kamery z ostatniej klatki swiata. */
+    private Vec3 cameraPos;
+
     /** Rysuje waypointy na ekranie: rzutuje ich pozycje z swiata na ekran na podstawie kamery gracza. */
     public void renderWorld(GuiGraphics graphics) {
         if (!isEnabled() || mc.player == null || mc.level == null) {
@@ -560,9 +564,15 @@ public class WaypointModule extends Module {
         float viewYaw = view.getViewYRot(partial);
         float viewPitch = view.getViewXRot(partial);
         net.minecraft.client.CameraType type = mc.options.getCameraType();
+        boolean freelook = FreelookModule.isActive();
+        if (freelook) {
+            // freelook obraca sama kamere, gracz patrzy gdzie indziej
+            viewYaw = FreelookModule.getYaw();
+            viewPitch = FreelookModule.getPitch();
+        }
         if (!type.isFirstPerson()) {
             // kamera 3. osoby: z tylu (F5) patrzy tak jak gracz, z przodu (F5 x2) w druga strone
-            if (type.isMirrored()) {
+            if (type.isMirrored() && !freelook) {
                 viewYaw += 180f;
                 viewPitch = -viewPitch;
             }
@@ -572,6 +582,10 @@ public class WaypointModule extends Module {
             double dirY = -Math.sin(pr);
             double dirZ = Math.cos(yr) * Math.cos(pr);
             eye = eye.add(-dirX * 4.0, -dirY * 4.0, -dirZ * 4.0);
+        }
+        // prawdziwa pozycja kamery z rysowania swiata (np. przysunieta przez sciane w 3. osobie)
+        if (cameraPos != null) {
+            eye = cameraPos;
         }
         ex = eye.x;
         ey = eye.y;
