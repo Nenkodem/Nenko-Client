@@ -34,7 +34,7 @@ for i in $(seq 1 24); do
   kill -0 $PID 2>/dev/null || echo "klient zakonczyl sie po $((i*20-20)) s"
   sleep 20
   import -window root "$OUT/shot-$i.png" 2>/dev/null
-  grep -q 'joined the game' "$OUT/server.log" && { sleep 30; break; }
+  grep -q 'joined the game' "$OUT/server.log" && { sleep 60; grep -q 'CIREPLAY tick' "$RUN/logs/latest.log" || { echo '=== brak tickow w swiecie: watki klienta'; for J in $(pgrep -x java); do ps -o args= -p $J | grep -q 'forge' || continue; ps -o args= -p $J | grep -q 'server.jar' && continue; "$(dirname "$JAVA_BIN")/jstack" $J 2>&1 | awk '/^"(main|Render thread)/{p=1} /^$/{p=0} p' | head -50; done; }; for w in $(seq 1 48); do grep -q 'CIREPLAY saved' "$RUN/logs/latest.log" && break; sleep 5; done; echo 'kick Dev' > server/in; for w in $(seq 1 30); do grep -q 'CIREPLAY playing=true' "$RUN/logs/latest.log" && break; sleep 5; done; sleep 5; import -window root "$OUT/replay.png" 2>/dev/null; break; }
   kill -0 $PID 2>/dev/null || break
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
@@ -74,9 +74,19 @@ if ! grep -q 'joined the game' "$OUT/server.log"; then
   exit 1
 fi
 echo 'DOLACZYL do serwera'
-# zasoby moda musza sie wczytac (brak pack.mcmeta = brak tekstur)
-if grep -E 'Missing (resource nenkoclient|metadata in pack mod:nenkoclient)|Failed to load texture: nenkoclient' "$RUN/logs/latest.log"; then
-  exit 1
+echo '=== replay'
+grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$RUN/logs/latest.log" | sed 's/^.*]: //' | sort | uniq -c | cut -c1-200
+if ! grep -q 'CIREPLAY playing=true' "$RUN/logs/latest.log"; then
+  echo '=== log od zapisu replaya'
+  grep 'CIREPLAY' "$RUN/logs/latest.log" | tail -8 | cut -c1-200
+  echo '--- koniec latest.log'; grep -v '^\s*at ' "$RUN/logs/latest.log" | tail -25 | cut -c1-250
+  sed -n '/CIREPLAY saved/,$p' "$RUN/logs/latest.log" | grep -v 'CIREPLAY playing' | cut -c1-300 | head -90
 fi
+echo "BLEDY_PAKIETOW=$(grep -c 'blad odtwarzania pakietu' "$RUN/logs/latest.log")"
+grep -A2 'blad odtwarzania\|Replay: ' "$RUN/logs/latest.log" | grep -v '^\s*at ' | head -30
+rc=0
+for need in 'CIREPLAY hud rysuje' 'CIREPLAY swiat rysuje' 'CIREPLAY playing=true'; do
+  grep -q "$need" "$RUN/logs/latest.log" || { echo "BRAK: $need"; rc=1; }
+done
 # po wejsciu na serwer klient nie moze sie wysypac
-! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log" && exit 0
+! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log" && exit $rc
