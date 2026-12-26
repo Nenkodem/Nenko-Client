@@ -126,6 +126,11 @@ public class HudEditorScreen extends Screen {
     private void drawReference(GuiGraphics graphics) {
         int cx = this.width / 2;
         int bottom = this.height;
+        // vanillowy HUD w takiej wielkosci, jaka ma w grze przy skali gracza
+        float unit = FixedScale.vanillaUnit();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(cx * (1 - unit), bottom * (1 - unit));
+        graphics.pose().scale(unit, unit);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_HOTBAR, cx - 91, bottom - 22, 182, 22);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_SELECTION, cx - 92, bottom - 23, 24, 23);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_OFFHAND, cx - 91 - 29, bottom - 23, 29, 24);
@@ -134,6 +139,7 @@ public class HudEditorScreen extends Screen {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_HEART, cx - 91 + i * 8, bottom - 39, 9, 9);
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, S_FOOD, cx + 91 - 9 - i * 8, bottom - 39, 9, 9);
         }
+        graphics.pose().popMatrix();
     }
 
     /** Linie, do ktorych mozna przykleic element: krawedzie i srodek ekranu, hotbaru oraz innych elementow. */
@@ -141,14 +147,15 @@ public class HudEditorScreen extends Screen {
         xs.add(0);
         xs.add(this.width / 2);
         xs.add(this.width);
-        xs.add(this.width / 2 - 91);
-        xs.add(this.width / 2 + 91);
-        xs.add(this.width / 2 - 91 - 29);
+        float unit = FixedScale.vanillaUnit();
+        xs.add(this.width / 2 - Math.round(91 * unit));
+        xs.add(this.width / 2 + Math.round(91 * unit));
+        xs.add(this.width / 2 - Math.round((91 + 29) * unit));
         ys.add(0);
         ys.add(this.height / 2);
         ys.add(this.height);
-        ys.add(this.height - 22);
-        ys.add(this.height - 39);
+        ys.add(this.height - Math.round(22 * unit));
+        ys.add(this.height - Math.round(39 * unit));
         for (HudWidget other : NenkoClient.MODULES.getWidgets()) {
             if (other == moving || !other.isEnabled()) {
                 continue;
