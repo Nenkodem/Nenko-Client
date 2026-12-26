@@ -107,7 +107,7 @@ processResources {
             if (project.hasProperty('refmap')) {
                 filter { String line -> line.replace('"required": true,', '"required": true,\n  "refmap": "nenkoclient.refmap.json",') }
             }
-        filter { String line -> line.replace('JAVA_21', javaVersion < 21 ? 'JAVA_17' : 'JAVA_21') }
+        filter { String line -> line.replace('JAVA_21', javaVersion < 21 || target == '1.20.6' ? 'JAVA_17' : 'JAVA_21') }
     }
     inputs.property 'version', project.version
     inputs.property 'minecraft_range', forge.minecraft_range
