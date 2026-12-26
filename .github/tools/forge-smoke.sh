@@ -74,5 +74,9 @@ if ! grep -q 'joined the game' "$OUT/server.log"; then
   exit 1
 fi
 echo 'DOLACZYL do serwera'
+# zasoby moda musza sie wczytac (brak pack.mcmeta = brak tekstur)
+if grep -E 'Missing (resource nenkoclient|metadata in pack mod:nenkoclient)|Failed to load texture: nenkoclient' "$RUN/logs/latest.log"; then
+  exit 1
+fi
 # po wejsciu na serwer klient nie moze sie wysypac
 ! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log" && exit 0
