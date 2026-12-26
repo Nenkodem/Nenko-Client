@@ -14,6 +14,11 @@ public final class ScaleGuard {
     private ScaleGuard() {
     }
 
+    /** Skala gracza zapamietana na czas otwartego ekranu Nenko (-1 = nic nie zmieniono). */
+    static double saved() {
+        return saved;
+    }
+
     private static boolean ours(Screen screen) {
         return screen != null && screen.getClass().getName().startsWith("pl.nenko.client.gui.");
     }

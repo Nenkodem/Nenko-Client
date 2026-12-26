@@ -86,6 +86,16 @@ public class ModuleManager {
         }
     }
 
+    /** Elementy dorysowane do vanillowego HUD (pasek glodu): w skali gracza, nie w stalej skali Nenko. */
+    public void renderVanillaHud(GuiGraphics graphics) {
+        SaturationModule.renderHeld(graphics);
+        for (Module module : modules) {
+            if (module instanceof SaturationModule saturation && saturation.isEnabled()) {
+                saturation.render(graphics);
+            }
+        }
+    }
+
     public void renderHud(GuiGraphics graphics) {
         for (HudWidget widget : widgets) {
             if (widget.isEnabled() && widget.shouldRender()) {
@@ -93,13 +103,9 @@ public class ModuleManager {
             }
 
         }
-        SaturationModule.renderHeld(graphics);
         for (Module module : modules) {
             if (module instanceof WaypointModule waypoints) {
                 waypoints.renderWorld(graphics);
-            }
-            if (module instanceof SaturationModule saturation && saturation.isEnabled()) {
-                saturation.render(graphics);
             }
         }
     }

@@ -80,7 +80,8 @@ public class ArmorHudWidget extends HudWidget {
     public int getX() {
         if (getRawX() == UNSET) {
             // hotbar zaczyna sie 91 px na lewo od srodka, a slot offhand ma 29 px szerokosci
-            return clampX(screenWidth() / 2 - 91 - 29 - GAP - scaledWidth());
+            return clampX(screenWidth() / 2 - Math.round((91 + 29) * pl.nenko.client.gui.FixedScale.vanillaUnit())
+                    - GAP - scaledWidth());
         }
         return super.getX();
     }

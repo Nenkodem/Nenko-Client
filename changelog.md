@@ -17,6 +17,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 ### Multiplayer
 * **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars. With a large GUI scale it moves above the address box so it never covers the buttons.
 * Nenko notifications and messages are drawn above chat, subtitles and other game text.
+* The saturation outline, food preview, armor HUD default position and the HUD editor hotbar line up with the hunger bar and hotbar at every GUI scale.
 * **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
 * **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
 * Drag a server in the server list with the left mouse button to reorder it, no arrows needed.

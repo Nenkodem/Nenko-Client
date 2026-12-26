@@ -1048,7 +1048,8 @@ public final class ReplayPlayer {
 
     // ---------- HUD ----------
 
-    public static void renderHud(GuiGraphics g) {
+    /** Przedmioty ogladanego gracza w vanillowym hotbarze (w skali gracza). */
+    public static void renderHotbarItems(GuiGraphics g) {
         if (!playing || connection == null || !inPlayPhase()) {
             return;
         }
@@ -1069,6 +1070,13 @@ public final class ReplayPlayer {
                 g.renderItemDecorations(mc.font, off, ox, g.guiHeight() - 19);
             }
         }
+    }
+
+    public static void renderHud(GuiGraphics g) {
+        if (!playing || connection == null || !inPlayPhase()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof pl.nenko.client.gui.ReplayControlsScreen)) {
             pl.nenko.client.gui.ReplayControlsScreen.drawBar(g, -1, -1, false, -1);
         }

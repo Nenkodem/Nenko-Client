@@ -205,7 +205,13 @@ public class NenkoClient implements ClientModInitializer {
             }
         });
 
-        Compat.registerHud(graphics -> pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
+        Compat.registerHud(graphics -> {
+                Minecraft client = Minecraft.getInstance();
+                if (client.player != null && !client.options.hideGui && !(client.screen instanceof HudEditorScreen)) {
+                    MODULES.renderVanillaHud(graphics);
+                    pl.nenko.client.ReplayPlayer.renderHotbarItems(graphics);
+                }
+                pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                     Minecraft mc = Minecraft.getInstance();
                     pl.nenko.client.CallManager.captureHook();
                     // w edytorze HUD elementy rysuje sam edytor
@@ -215,7 +221,8 @@ public class NenkoClient implements ClientModInitializer {
                     pl.nenko.client.module.impl.CrosshairModule.render(graphics);
                     MODULES.renderHud(graphics);
                     pl.nenko.client.ReplayPlayer.renderHud(graphics);
-                }));
+                });
+        });
 
         // powiadomienia i rozmowa nad wszystkim (czat, napisy, podpisy dzwiekow, lista graczy)
         Compat.registerTopHud(graphics -> pl.nenko.client.gui.FixedScale.draw(graphics, () -> {

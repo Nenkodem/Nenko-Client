@@ -21,6 +21,13 @@ public final class FixedScale {
         return (float) (TARGET / Minecraft.getInstance().getWindow().getGuiScale());
     }
 
+    /** Ile jednostek Nenko przypada na jedna jednostke vanillowego HUD (hotbar, serca) przy skali gracza. */
+    public static float vanillaUnit() {
+        double orig = drawOrig > 0 ? drawOrig
+                : ScaleGuard.saved() > 0 ? ScaleGuard.saved() : Minecraft.getInstance().getWindow().getGuiScale();
+        return (float) (orig / TARGET);
+    }
+
     public static int vw() {
         return Math.max(1, Math.round(Minecraft.getInstance().getWindow().getGuiScaledWidth() / s()));
     }
