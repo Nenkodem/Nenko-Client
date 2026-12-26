@@ -107,6 +107,7 @@ processResources {
     def extraMixins = []
     if (eras.any { it.startsWith('world_mixin') }) extraMixins << 'ForgeWorldMixin'
     if (eras.any { it.startsWith('mb_guimixin') }) extraMixins << 'ForgeHudMixin'
+    if (eras.contains('bus7')) extraMixins << 'ForgeTickMixin'
     inputs.property 'extraMixins', extraMixins.join(',')
     filesMatching('nenkoclient-forge.mixins.json') {
         filter { String line -> line.replace('"LoginInitMixin"', (['LoginInitMixin'] + extraMixins).collect { '"' + it + '"' }.join(', ')) }

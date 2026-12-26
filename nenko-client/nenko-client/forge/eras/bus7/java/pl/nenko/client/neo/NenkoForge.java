@@ -4,13 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import pl.nenko.client.NenkoClient;
-import pl.nenko.client.neo.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import pl.nenko.client.neo.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import pl.nenko.client.neo.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import pl.nenko.client.neo.fabric.api.client.screen.v1.ScreenEvents;
@@ -36,12 +34,6 @@ public final class NenkoForge {
     private static void events(FMLJavaModLoadingContext context) {
         ForgeConfigScreen.register(context);
         ForgeWorld.register();
-        TickEvent.ClientTickEvent.Pre.BUS.addListener(e -> {
-            ClientTickEvents.START_CLIENT_TICK.listeners().forEach(l -> l.tick(Minecraft.getInstance()));
-        });
-        TickEvent.ClientTickEvent.Post.BUS.addListener(e -> {
-            ClientTickEvents.END_CLIENT_TICK.listeners().forEach(l -> l.tick(Minecraft.getInstance()));
-        });
         ScreenEvent.Init.Pre.BUS.addListener(e -> {
             ScreenEvents.beforeInit(e.getScreen());
         });
