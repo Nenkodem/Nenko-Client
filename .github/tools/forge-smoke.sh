@@ -34,7 +34,7 @@ for i in $(seq 1 24); do
   kill -0 $PID 2>/dev/null || echo "klient zakonczyl sie po $((i*20-20)) s"
   sleep 20
   import -window root "$OUT/shot-$i.png" 2>/dev/null
-  grep -q 'joined the game' "$OUT/server.log" && { sleep 40; break; }
+  grep -q 'joined the game' "$OUT/server.log" && { sleep 35; echo 'kick Dev' > server/in; sleep 45; import -window root "$OUT/replay.png" 2>/dev/null; break; }
   kill -0 $PID 2>/dev/null || break
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
@@ -74,5 +74,7 @@ if ! grep -q 'joined the game' "$OUT/server.log"; then
   exit 1
 fi
 echo 'DOLACZYL do serwera'
+echo '=== replay'
+grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$OUT/client.log" | sed 's/^\[[0-9:]*\] //' | sort | uniq -c | cut -c1-200
 # po wejsciu na serwer klient nie moze sie wysypac
 ! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log"

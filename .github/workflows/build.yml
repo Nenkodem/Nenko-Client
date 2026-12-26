@@ -48,6 +48,9 @@ jobs:
           # jar do testu: bez funkcji online, zeby CI nie odpytywalo prawdziwego backendu
           sed -i 's/onlineFeatures = true/onlineFeatures = false/' ../src/main/java/pl/nenko/client/ClientSettings.java
           grep -q 'onlineFeatures = false' ../src/main/java/pl/nenko/client/ClientSettings.java
+          cp ../../../.github/tools/CiReplay.java ../src/main/java/pl/nenko/client/
+          sed -i 's/pl.nenko.client.ReplayPlayer.tick(client);/pl.nenko.client.ReplayPlayer.tick(client); pl.nenko.client.CiReplay.tick(client);/' ../src/main/java/pl/nenko/client/NenkoClient.java
+          grep -q CiReplay ../src/main/java/pl/nenko/client/NenkoClient.java
           build
       - name: Smoke test
         run: |
@@ -57,6 +60,17 @@ jobs:
             1.20.1) F="1.20.1-47.4.32 1.20-46.0.14" ;;
             1.20.4) F="1.20.4-49.2.13 1.20.2-48.1.0" ;;
           esac
+          # pozostale wersje gry, ktore ten sam jar deklaruje
+          case "${{ matrix.target }}" in
+            1.21.1) EXTRA="1.21" ;;
+            1.21.8) EXTRA="1.21.6 1.21.7" ;;
+            1.21.10) EXTRA="1.21.9" ;;
+            26.1) EXTRA="26.1 26.1.1" ;;
+            26.4) EXTRA="26.4" ;;
+            *) EXTRA="" ;;
+          esac
+          META=$(curl -s https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml | grep -oE '<version>[^<]+</version>' | sed 's/<[^>]*>//g')
+          for e in $EXTRA; do F="$F $(echo "$META" | grep -E "^${e//./\\.}-[0-9.]+$" | sort -V | tail -1)"; done
           rc=0
           for v in $F; do
             echo "##### $v"
