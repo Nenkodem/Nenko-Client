@@ -34,7 +34,7 @@ for i in $(seq 1 24); do
   kill -0 $PID 2>/dev/null || echo "klient zakonczyl sie po $((i*20-20)) s"
   sleep 20
   import -window root "$OUT/shot-$i.png" 2>/dev/null
-  grep -q 'joined the game' "$OUT/server.log" && { sleep 35; echo 'kick Dev' > server/in; sleep 45; import -window root "$OUT/replay.png" 2>/dev/null; break; }
+  grep -q 'joined the game' "$OUT/server.log" && { for w in $(seq 1 48); do grep -q 'CIREPLAY saved' "$RUN/logs/latest.log" && break; sleep 5; done; echo 'kick Dev' > server/in; for w in $(seq 1 30); do grep -q 'CIREPLAY playing=true' "$RUN/logs/latest.log" && break; sleep 5; done; sleep 5; import -window root "$OUT/replay.png" 2>/dev/null; break; }
   kill -0 $PID 2>/dev/null || break
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
@@ -78,6 +78,8 @@ echo '=== replay'
 grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$RUN/logs/latest.log" | sed 's/^.*]: //' | sort | uniq -c | cut -c1-200
 if ! grep -q 'CIREPLAY playing=true' "$RUN/logs/latest.log"; then
   echo '=== log od zapisu replaya'
+  grep 'CIREPLAY' "$RUN/logs/latest.log" | tail -8 | cut -c1-200
+  echo '--- koniec latest.log'; grep -v '^\s*at ' "$RUN/logs/latest.log" | tail -25 | cut -c1-250
   sed -n '/CIREPLAY saved/,$p' "$RUN/logs/latest.log" | grep -v 'CIREPLAY playing' | cut -c1-300 | head -90
 fi
 rc=0

@@ -22,6 +22,7 @@ public final class CiReplay {
             }
             if (mc.level != null && !started) {
                 inWorld++;
+                if (inWorld % 20 == 0) NenkoClient.LOGGER.info("{}", "CIREPLAY tick " + inWorld);
                 if (inWorld == 60) { ReplayRecorder.startRecording(); NenkoClient.LOGGER.info("{}", "CIREPLAY start, marked=" + ReplayRecorder.isMarked()); }
                 if (inWorld == 260) { ReplayRecorder.finishRecording(); NenkoClient.LOGGER.info("{}", "CIREPLAY finish"); }
                 if (inWorld == 280) {
