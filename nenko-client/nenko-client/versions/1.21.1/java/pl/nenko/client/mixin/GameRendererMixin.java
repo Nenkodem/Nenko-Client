@@ -28,8 +28,8 @@ public abstract class GameRendererMixin {
     }
 
     /** W naszym drugim renderze (FaceTime) nie rysujemy swojej reki. */
-    @Inject(method = "renderItemInHand(FZLorg/joml/Matrix4f;)V", at = @At("HEAD"), cancellable = true, require = 0)
-    private void nenko$noHand(float partialTick, boolean sleeping, org.joml.Matrix4f matrix, CallbackInfo ci) {
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true, require = 0)
+    private void nenko$noHand(CallbackInfo ci) {
         if (pl.nenko.client.LocalView.rendering()) {
             ci.cancel();
         }

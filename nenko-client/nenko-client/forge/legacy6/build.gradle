@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+// gradle -p legacy6 build -Ptarget=1.20.4   (Gradle 8)
+layout.buildDirectory = file('../build')
+apply from: '../shared.gradle'
+
+minecraft {
+    mappings channel: 'official', version: mcVersion
+}
+
+repositories {
+    maven { url = 'https://maven.minecraftforge.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${forgeInfo.forge}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+mixin {
+    add sourceSets.main, 'nenkoclient.refmap.json'
+    config 'nenkoclient.mixins.json'
+    config 'nenkoclient-forge.mixins.json'
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'nenkoclient.mixins.json,nenkoclient-forge.mixins.json')
+    finalizedBy 'reobfJar'
+}

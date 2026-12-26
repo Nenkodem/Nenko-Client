@@ -1,0 +1,25 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+// gradle build -Ptarget=1.21.4
+apply from: 'shared.gradle'
+
+minecraft {
+    // od 26.1 Minecraft nie jest zaciemniony i mappingi nie sa potrzebne
+    if (versionProps.unobfuscated != 'true') {
+        mappings channel: 'official', version: mcVersion
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${forgeInfo.forge}")
+}

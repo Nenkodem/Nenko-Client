@@ -210,7 +210,8 @@ public class Audit {
                                         var hp = new ArrayList<>(MethodTypeDesc.ofDescriptor(hd).parameterList());
                                         if (!hp.isEmpty()) hp.remove(hp.size() - 1);
                                         var tp = MethodTypeDesc.ofDescriptor(td).parameterList();
-                                        if (hp.equals(tp)) descOk = true;
+                                        // Mixin pozwala pominac wszystkie argumenty celu i przyjac samo CallbackInfo
+                                        if (hp.isEmpty() || hp.equals(tp)) descOk = true;
                                     }
                                 }
                             }

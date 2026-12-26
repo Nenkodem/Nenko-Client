@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="nenkoclient"
+version="${version}"
+displayName="Nenko Client"
+authors="Nenko"
+logoFile="assets/nenkoclient/icon.png"
+description='''HUD, zoom, freelook, replay, waypoints, screenshot gallery, friends with calls and a redesigned menu.'''
+
+[[dependencies.nenkoclient]]
+modId="forge"
+mandatory=true
+versionRange="${forge_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.nenkoclient]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="CLIENT"

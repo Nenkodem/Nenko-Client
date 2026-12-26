@@ -1,0 +1,25 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+ext.neoDir = projectDir
+apply from: 'shared.gradle'
+
+neoForge {
+    version = project.property('neo_version').toString()
+    runs {
+        client {
+            client()
+            // CI: od razu wejdz na lokalny serwer testowy
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll('--quickPlayMultiplayer', project.property('quickPlay').toString())
+            }
+        }
+    }
+    mods {
+        nenkoclient {
+            sourceSet sourceSets.main
+        }
+    }
+}
