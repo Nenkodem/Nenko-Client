@@ -6,7 +6,7 @@ import java.nio.file.Path;
 
 /** Tylko w CI: nagrywa, zapisuje i odtwarza replay. */
 public final class CiReplay {
-    private static int inWorld, outWorld;
+    private static int inWorld, outWorld, calls;
     private static boolean saved, started, hooked, hud, world;
 
     public static void tick(Minecraft mc) {
@@ -19,6 +19,10 @@ public final class CiReplay {
                 Compat.registerWorldRender((pose, consumers, cam) -> {
                     if (!world) { world = true; NenkoClient.LOGGER.info("{}", "CIREPLAY swiat rysuje"); }
                 });
+            }
+            if (++calls % 100 == 0 || (mc.level != null && calls % 5 == 0 && inWorld < 20)) {
+                NenkoClient.LOGGER.info("{}", "CIREPLAY calls=" + calls + " inWorld=" + inWorld + " level=" + (mc.level != null)
+                        + " screen=" + (mc.screen == null ? null : mc.screen.getClass().getSimpleName()));
             }
             if (mc.level != null && !started) {
                 inWorld++;
