@@ -40,6 +40,10 @@ done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
   if ! kill -0 $PID 2>/dev/null; then
     wait $PID; echo "klient sam sie zakonczyl, kod wyjscia $?"
+    echo '=== wyjatki przy starcie Z modem'
+    JAVA_TOOL_OPTIONS="-Xlog:exceptions=info:file=$OUT/exceptions.log -Dmixin.debug.verbose=true" timeout 90 portablemc --main-dir "$ROOT/mc" --work-dir "$RUN" start -u Dev --jvm "$JAVA_BIN" "forge:$FORGE" > "$OUT/verbose.log" 2>&1
+    grep '^\[[0-9]' "$OUT/verbose.log" | tail -15 | cut -c1-250
+    grep "Exception thrown" -A1 "$OUT/exceptions.log" | grep -v 'ClassNotFound\|NoSuchMethod\|NoSuchField\|LinkageError' | grep "Exception thrown\|<a " | grep "<a " | tail -15 | cut -c1-300
     echo '=== proba kontrolna: ten sam Forge BEZ moda'
     mv "$RUN/mods" "$RUN/mods.off"; mkdir "$RUN/mods"
     timeout 90 portablemc --main-dir "$ROOT/mc" --work-dir "$RUN" start -u Dev --jvm "$JAVA_BIN" "forge:$FORGE" > "$OUT/control.log" 2>&1
