@@ -5,6 +5,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 
 * Support for Minecraft 1.20 – 1.20.6.
 * NeoForge support for Minecraft 1.20.2 – 26.4.
+* Forge support for Minecraft 1.20 – 26.4.
 
 ### Menus
 * **Nenko menus** – the title screen and the pause menu can use Nenko's own redesigned menus with custom animated buttons. Click the logo (or press the menu key) to open the Nenko Client menu. A row of icons in the top-right corner opens Settings, Gallery, Friends and Replays, and switches to the regular Minecraft menu and back; the choice is remembered separately for the main and pause menu. Windows return to the screen they were opened from.
