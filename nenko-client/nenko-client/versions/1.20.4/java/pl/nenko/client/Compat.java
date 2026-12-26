@@ -138,6 +138,11 @@ public final class Compat {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> r.accept(g));
     }
 
+    /** HUD nad wszystkimi elementami gry. */
+    public static void registerTopHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphics> r) {
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> r.accept(g));
+    }
+
     /** Zaczyna nowa warstwe GUI: to, co rysowane dalej, przykrywa wczesniejsze napisy (okienka na wierzchu). */
     public static void nextStratum(net.minecraft.client.gui.GuiGraphics graphics) {
         // 1.21.5: brak warstw GUI, kolejnosc rysowania zalezy od kolejnosci wywolan
