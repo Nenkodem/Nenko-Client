@@ -38,6 +38,15 @@ for i in $(seq 1 24); do
   kill -0 $PID 2>/dev/null || break
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
+  if ! kill -0 $PID 2>/dev/null; then
+    wait $PID; echo "klient sam sie zakonczyl, kod wyjscia $?"
+    echo '=== proba kontrolna: ten sam Forge BEZ moda'
+    mv "$RUN/mods" "$RUN/mods.off"; mkdir "$RUN/mods"
+    timeout 90 portablemc --main-dir "$ROOT/mc" --work-dir "$RUN" start -u Dev --jvm "$JAVA_BIN" "forge:$FORGE" > "$OUT/control.log" 2>&1
+    echo "kontrola: kod wyjscia $? (124 = dzialal az do limitu czasu)"
+    grep '^\[[0-9]' "$OUT/control.log" | tail -8 | cut -c1-200
+    rmdir "$RUN/mods" 2>/dev/null; mv "$RUN/mods.off" "$RUN/mods"
+  fi
   echo '=== watki zawieszonego klienta'
   for J in $(pgrep -x java); do
     ps -o args= -p $J | grep -q 'GradleDaemon\|GradleWorker\|GradleWrapper\|-jar server.jar' && continue
