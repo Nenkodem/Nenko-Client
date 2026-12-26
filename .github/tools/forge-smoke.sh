@@ -75,6 +75,10 @@ if ! grep -q 'joined the game' "$OUT/server.log"; then
 fi
 echo 'DOLACZYL do serwera'
 echo '=== replay'
-grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$OUT/client.log" | sed 's/^\[[0-9:]*\] //' | sort | uniq -c | cut -c1-200
+grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$RUN/logs/latest.log" | sed 's/^.*]: //' | sort | uniq -c | cut -c1-200
+rc=0
+for need in 'CIREPLAY hud rysuje' 'CIREPLAY swiat rysuje' 'CIREPLAY playing=true'; do
+  grep -q "$need" "$RUN/logs/latest.log" || { echo "BRAK: $need"; rc=1; }
+done
 # po wejsciu na serwer klient nie moze sie wysypac
-! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log"
+! grep -q 'Crash report\|---- Minecraft Crash' "$OUT/client.log" && exit $rc

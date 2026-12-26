@@ -103,6 +103,14 @@ processResources {
         def names = chosen.findAll { it.value == dir }.keySet()
         from(dir) { include names }
     }
+    // mixiny zalezne od wersji: rysowanie w swiecie (Forge bez zdarzenia) i HUD (Forge 1.21)
+    def extraMixins = []
+    if (eras.any { it.startsWith('world_mixin') }) extraMixins << 'ForgeWorldMixin'
+    if (eras.contains('mb_guimixin')) extraMixins << 'ForgeHudMixin'
+    inputs.property 'extraMixins', extraMixins.join(',')
+    filesMatching('nenkoclient-forge.mixins.json') {
+        filter { String line -> line.replace('"LoginInitMixin"', (['LoginInitMixin'] + extraMixins).collect { '"' + it + '"' }.join(', ')) }
+    }
     filesMatching('nenkoclient*.mixins.json') {
             if (project.hasProperty('refmap')) {
                 filter { String line -> line.replace('"required": true,', '"required": true,\n  "refmap": "nenkoclient.refmap.json",') }
