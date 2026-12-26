@@ -33,10 +33,14 @@ jobs:
             25
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '9.7.1' }
+      # ForgeGradle 6 (1.20.2 - 1.20.4) dziala na Gradle 8
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.target == '1.20.4'
+        with: { gradle-version: '8.8' }
       - name: Build
         run: |
           cd nenko-client/nenko-client/forge
-          case "${{ matrix.target }}" in 1.20.1|1.20.4) DIR=legacy ;; *) DIR=. ;; esac
+          case "${{ matrix.target }}" in 1.20.1) DIR=legacy ;; 1.20.4) DIR=legacy6 ;; *) DIR=. ;; esac
           build() { gradle -p $DIR build -Ptarget=${{ matrix.target }}; }
           build || { sleep 90; build; }
           mkdir -p ../../../release && cp build/libs/*.jar ../../../release/

@@ -40,7 +40,7 @@ done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
   echo '=== watki zawieszonego klienta'
   for J in $(pgrep -x java); do
-    ps -o args= -p $J | grep -q 'gradle\|server.jar' && continue
+    ps -o args= -p $J | grep -q 'GradleDaemon\|GradleWorker\|GradleWrapper\|-jar server.jar' && continue
     ps -o args= -p $J | cut -c1-600
     "$(dirname "$JAVA_BIN")/jstack" $J 2>&1 | awk '/^"(main|Render thread|modloading)/{p=1} /^$/{p=0} p' | head -80
   done
