@@ -15,6 +15,8 @@ final class NeoHud {
                 }
             }
         });
+        NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Post.class, e -> HudElementRegistry.LAST
+                .forEach(h -> h.render(e.getGuiGraphics(), e.getPartialTick())));
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Post.class, e -> HudRenderCallback.EVENT.listeners()
                 .forEach(l -> l.onHudRender(e.getGuiGraphics(), e.getPartialTick())));
     }
