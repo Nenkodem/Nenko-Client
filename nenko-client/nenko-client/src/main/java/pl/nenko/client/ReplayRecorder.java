@@ -428,7 +428,7 @@ public final class ReplayRecorder {
                  InputStream in = Files.newInputStream(p.file())) {
                 DataOutputStream header = new DataOutputStream(file);
                 header.writeBytes("NRPL");
-                header.writeInt(2);
+                header.writeInt(3);
                 header.writeUTF(Minecraft.getInstance().getLaunchedVersion());
                 header.writeUTF(p.address());
                 header.writeLong(p.start());
@@ -438,6 +438,8 @@ public final class ReplayRecorder {
                 for (long v : p.pauses()) {
                     header.writeLong(v);
                 }
+                // od wersji 3: numer protokolu, zeby nie odtwarzac klipu z innej wersji gry
+                header.writeInt(net.minecraft.SharedConstants.getProtocolVersion());
                 header.flush();
                 long total = Math.max(1, Files.size(p.file()));
                 long done = 0;
