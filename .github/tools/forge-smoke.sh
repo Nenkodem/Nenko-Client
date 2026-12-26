@@ -76,6 +76,10 @@ fi
 echo 'DOLACZYL do serwera'
 echo '=== replay'
 grep -h 'CIREPLAY\|Replay: nie\|neither a singleplayer' "$RUN/logs/latest.log" | sed 's/^.*]: //' | sort | uniq -c | cut -c1-200
+if ! grep -q 'CIREPLAY playing=true' "$RUN/logs/latest.log"; then
+  echo '=== log od zapisu replaya'
+  sed -n '/CIREPLAY saved/,$p' "$RUN/logs/latest.log" | grep -v 'CIREPLAY playing' | cut -c1-300 | head -90
+fi
 rc=0
 for need in 'CIREPLAY hud rysuje' 'CIREPLAY swiat rysuje' 'CIREPLAY playing=true'; do
   grep -q "$need" "$RUN/logs/latest.log" || { echo "BRAK: $need"; rc=1; }
