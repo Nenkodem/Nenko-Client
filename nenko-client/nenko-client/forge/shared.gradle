@@ -1,6 +1,6 @@
 // wspolne dla build.gradle (ForgeGradle) i legacy/build.gradle (ModDevGradle, 1.20 - 1.20.4)
 def target = (project.findProperty('target') ?: '1.21.11').toString()
-def modDir = file('..')
+def modDir = project.hasProperty('nenkoModDir') ? file(project.property('nenkoModDir')) : file('..')
 def neoDir = new File(modDir, 'neoforge')
 def forgeDir = new File(modDir, 'forge')
 def read = { File f -> def p = new Properties(); f.withInputStream { p.load(it) }; p }
@@ -88,6 +88,10 @@ sourceSets.main.resources.srcDirs = [new File(forgeDir, 'src/main/resources')]
 tasks.named('compileJava') { dependsOn hudIds }
 
 processResources {
+    // pack.mcmeta: Forge 1.20.x i 26.3+ pokazuja bez niego ekran ostrzezenia
+    if (forge.pack) {
+        from(new File(forgeDir, "packs/${forge.pack}"))
+    }
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     def overlays = (versionProps.overlay ?: '').split(',').collect { it.trim() }.findAll { it } + [target]
     def chosen = [:]

@@ -39,7 +39,11 @@ for i in $(seq 1 24); do
 done
 if ! grep -q 'joined the game' "$OUT/server.log"; then
   echo '=== watki zawieszonego klienta'
-  for J in $(pgrep -x java); do ps -o args= -p $J | grep -q server.jar && continue; "$(dirname "$JAVA_BIN")/jstack" $J 2>&1 | grep -A25 '"main"\|"Render thread"\|jstack\|Unable' | head -60; done
+  for J in $(pgrep -x java); do
+    ps -o args= -p $J | grep -q 'gradle\|server.jar' && continue
+    ps -o args= -p $J | cut -c1-600
+    "$(dirname "$JAVA_BIN")/jstack" $J 2>&1 | awk '/^"(main|Render thread|modloading)/{p=1} /^$/{p=0} p' | head -80
+  done
 fi
 kill $PID 2>/dev/null; pkill -f 'fmlclient|ForgeBootstrap|bootstraplauncher|cpw.mods'
 
