@@ -164,13 +164,23 @@ public class WaypointModule extends Module {
         }
     }
 
+    private static Object keyServer;
+    private static String localKey;
+    private static Object dimensionKey;
+    private static String dimensionName;
+
     /** Klucz aktualnego swiata: adres serwera albo nazwa zapisu singleplayer. */
     public static String worldKey() {
         if (mc.getCurrentServer() != null) {
             return mc.getCurrentServer().ip;
         }
-        if (mc.getSingleplayerServer() != null) {
-            return "sp:" + mc.getSingleplayerServer().getWorldData().getLevelName();
+        var local = mc.getSingleplayerServer();
+        if (local != null) {
+            if (local != keyServer) {
+                keyServer = local;
+                localKey = "sp:" + local.getWorldData().getLevelName();
+            }
+            return localKey;
         }
         return "unknown";
     }
@@ -181,9 +191,13 @@ public class WaypointModule extends Module {
             return "minecraft:overworld";
         }
         // ResourceKey.toString() ma postac "ResourceKey[minecraft:dimension / minecraft:overworld]"
-        String text = mc.level.dimension().toString();
-        int slash = text.lastIndexOf('/');
-        return text.substring(slash + 1).replace("]", "").trim();
+        if (mc.level.dimension() != dimensionKey) {
+            dimensionKey = mc.level.dimension();
+            String text = dimensionKey.toString();
+            int slash = text.lastIndexOf('/');
+            dimensionName = text.substring(slash + 1).replace("]", "").trim();
+        }
+        return dimensionName;
     }
 
     /** Waypointy aktualnego swiata (wszystkie wymiary). */

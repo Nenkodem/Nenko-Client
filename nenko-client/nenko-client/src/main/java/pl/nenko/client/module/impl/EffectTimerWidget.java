@@ -53,12 +53,11 @@ public class EffectTimerWidget extends HudWidget {
 
     private List<Entry> entries() {
         int tick = mc.player == null ? -2 : mc.player.tickCount;
-        if (tick == cachedTick) {
-            return new ArrayList<>(cached);
+        if (tick != cachedTick) {
+            cachedTick = tick;
+            cached = buildEntries();
         }
-        cachedTick = tick;
-        cached = buildEntries();
-        return new ArrayList<>(cached);
+        return cached;
     }
 
     private List<Entry> buildEntries() {
@@ -84,6 +83,7 @@ public class EffectTimerWidget extends HudWidget {
     private List<Entry> entriesOrPreview() {
         List<Entry> list = entries();
         if (list.isEmpty() && mc.screen instanceof pl.nenko.client.gui.HudEditorScreen) {
+            list = new ArrayList<>();
             list.add(new Entry(sprite("minecraft", "speed"), false, true, 4100, false));
             list.add(new Entry(sprite("minecraft", "strength"), false, true, 1040, false));
             list.add(new Entry(sprite("minecraft", "weakness"), false, false, 600, false));

@@ -43,8 +43,8 @@ public class SaturationModule extends Module {
             ".###.....",
             "##......."};
 
-    /** Piksele ikony, ktore leza na krawedzi ksztaltu miesa (true = obwodka). */
-    private static boolean[][] edge;
+    /** Obrazek obwodki miesa (tworzony przy pierwszym rysowaniu). */
+    private static Identifier edgeTexture;
 
     private static final Identifier FOOD_FULL =
             Identifier.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
@@ -152,13 +152,14 @@ public class SaturationModule extends Module {
         if (saturation <= 0f) {
             return;
         }
-        if (edge == null) {
-            edge = loadMask();
+        if (edgeTexture == null) {
+            edgeTexture = buildEdgeTexture();
         }
 
         int right = graphics.guiWidth() / 2 + 91;
         int top = graphics.guiHeight() - 39;
 
+        // obwodka jest gotowym obrazkiem: jeden quad na ikone zamiast kilkunastu prostokatow
         for (int i = 0; i < 10; i++) {
             float amount = Math.max(0f, Math.min(2f, saturation - i * 2f));
             if (amount <= 0f) {
@@ -167,19 +168,21 @@ public class SaturationModule extends Module {
             int x0 = right - i * ICON_STEP - ICON;
             // polowa ikony = obwodka tylko po prawej stronie (miesko wypelnia sie od prawej)
             int fromX = amount >= 2f ? 0 : ICON / 2;
-            for (int y = 0; y < ICON; y++) {
-                int runStart = -1;
-                for (int x = fromX; x <= ICON; x++) {
-                    boolean on = x < ICON && edge[y][x];
-                    if (on && runStart < 0) {
-                        runStart = x;
-                    } else if (!on && runStart >= 0) {
-                        graphics.fill(x0 + runStart, top + y, x0 + x, top + y + 1, color);
-                        runStart = -1;
-                    }
-                }
+            graphics.blit(RenderPipelines.GUI_TEXTURED, edgeTexture, x0 + fromX, top, (float) fromX, 0f,
+                    ICON - fromX, ICON, ICON, ICON, color);
+        }
+    }
+
+    /** Biala maska obwodki; kolor i przezroczystosc nadaje dopiero rysowanie. */
+    private static Identifier buildEdgeTexture() {
+        boolean[][] mask = loadMask();
+        NativeImage image = new NativeImage(ICON, ICON, false);
+        for (int y = 0; y < ICON; y++) {
+            for (int x = 0; x < ICON; x++) {
+                image.setPixel(x, y, mask[y][x] ? 0xFFFFFFFF : 0);
             }
         }
+        return pl.nenko.client.gui.ChatImages.register("food_edge", image).id();
     }
 
     private static FoodProperties foodOf(ItemStack stack) {
@@ -253,7 +256,7 @@ public class SaturationModule extends Module {
         float health = mc.player.getHealth();
         float maxHealth = mc.player.getMaxHealth();
         float healed = Math.min(maxHealth - health,
-                Math.max(0f, estimateHealing(newLevel, newSaturation) - estimateHealing(level, saturation)));
+                Math.max(0f, healingGain(level, saturation, newLevel, newSaturation)));
         if (!hungerGain && !saturationGain && healed <= 0f) {
             return; // nic by sie nie zmienilo
         }
@@ -280,6 +283,25 @@ public class SaturationModule extends Module {
         if (saturationGain) {
             drawOutline(graphics, newSaturation, (alpha << 24) | 0xFFE680);
         }
+    }
+
+    private static int gainLevel = -1;
+    private static int gainNewLevel;
+    private static float gainSaturation;
+    private static float gainNewSaturation;
+    private static float gain;
+
+    /** Zysk zdrowia liczony od nowa tylko po zmianie glodu, saturacji albo jedzenia w rece. */
+    private static float healingGain(int level, float saturation, int newLevel, float newSaturation) {
+        if (level != gainLevel || newLevel != gainNewLevel || saturation != gainSaturation
+                || newSaturation != gainNewSaturation) {
+            gainLevel = level;
+            gainNewLevel = newLevel;
+            gainSaturation = saturation;
+            gainNewSaturation = newSaturation;
+            gain = estimateHealing(newLevel, newSaturation) - estimateHealing(level, saturation);
+        }
+        return gain;
     }
 
     /** Szacuje, ile zdrowia odzyska gracz z samej regeneracji przy danym glodzie i saturacji (jak vanillowy FoodData). */

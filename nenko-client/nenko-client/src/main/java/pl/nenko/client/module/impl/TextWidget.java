@@ -19,6 +19,7 @@ public class TextWidget extends HudWidget {
     private int maxWidth;
     private String cached = "";
     private long cachedAt;
+    private int cachedWidth;
 
     public TextWidget(String id, String name, boolean enabledByDefault,
                       int x, int y, Supplier<String> text) {
@@ -37,7 +38,8 @@ public class TextWidget extends HudWidget {
 
     @Override
     public int getWidth() {
-        int w = PADDING * 2 + mc.font.width(value());
+        value();
+        int w = PADDING * 2 + cachedWidth;
         if (dynamic.get()) {
             return Math.max(MIN_WIDTH, w);
         }
@@ -59,6 +61,7 @@ public class TextWidget extends HudWidget {
         if (now - cachedAt > 200) {
             cachedAt = now;
             cached = text.get();
+            cachedWidth = mc.font.width(cached);
         }
         return cached;
     }
@@ -78,6 +81,6 @@ public class TextWidget extends HudWidget {
         drawFrame(graphics, getWidth(), HEIGHT);
         String value = value();
         // sam tekst (np. "144 FPS"), wysrodkowany w okienku
-        graphics.drawString(mc.font, value, (getWidth() - mc.font.width(value)) / 2, (HEIGHT - 8) / 2, getTextColor());
+        graphics.drawString(mc.font, value, (getWidth() - cachedWidth) / 2, (HEIGHT - 8) / 2, getTextColor());
     }
 }

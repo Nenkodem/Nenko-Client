@@ -262,12 +262,19 @@ public class CrosshairModule extends Module {
                 float ps = s * 16f / w;
                 int ox = (graphics.guiWidth() - Math.round(w * ps)) / 2;
                 int oy = (graphics.guiHeight() - Math.round(h * ps)) / 2;
+                // sasiednie piksele w wierszu jako jeden pasek
                 for (int y = 0; y < h; y++) {
                     for (int x = 0; x < w; x++) {
-                        if (elytraOutline[y][x]) {
-                            graphics.fill(ox + Math.round(x * ps), oy + Math.round(y * ps),
-                                    ox + Math.round((x + 1) * ps), oy + Math.round((y + 1) * ps), color);
+                        if (!elytraOutline[y][x]) {
+                            continue;
                         }
+                        int end = x + 1;
+                        while (end < w && elytraOutline[y][end]) {
+                            end++;
+                        }
+                        graphics.fill(ox + Math.round(x * ps), oy + Math.round(y * ps),
+                                ox + Math.round(end * ps), oy + Math.round((y + 1) * ps), color);
+                        x = end - 1;
                     }
                 }
                 return;
@@ -276,9 +283,13 @@ public class CrosshairModule extends Module {
             for (int y = 0; y < ELYTRA.length; y++) {
                 for (int x = 0; x < N; x++) {
                     if (ELYTRA[y].charAt(x) == 'X') {
-                        int px = x0 + x * s;
+                        int end = x + 1;
+                        while (end < N && ELYTRA[y].charAt(end) == 'X') {
+                            end++;
+                        }
                         int py = y0 + (y + top) * s;
-                        graphics.fill(px, py, px + s, py + s, color);
+                        graphics.fill(x0 + x * s, py, x0 + end * s, py + s, color);
+                        x = end - 1;
                     }
                 }
             }
@@ -290,12 +301,17 @@ public class CrosshairModule extends Module {
                 if (c == 0) {
                     continue;
                 }
+                // sasiednie piksele tego samego koloru rysujemy jednym paskiem
+                int end = x + 1;
+                while (end < N && m.get(end, y) == c) {
+                    end++;
+                }
                 if (targeting) {
                     c = (c & 0xFF000000) | (tint & 0x00FFFFFF);
                 }
-                int px = x0 + x * s;
                 int py = y0 + y * s;
-                graphics.fill(px, py, px + s, py + s, c);
+                graphics.fill(x0 + x * s, py, x0 + end * s, py + s, c);
+                x = end - 1;
             }
         }
     }
