@@ -57,6 +57,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int DND = 13;
     private static final int DIST = 19;
     private static final int DYN = 20;
+    private static final int NOROT = 81;
     private static final int DYN_INACTIVE = 21;
     private static final int DYN_MIN = 22;
 
@@ -154,7 +155,7 @@ public class ClientSettingsScreen extends Screen {
         }
         voice.add(DND);
         s.add(new Object[] {Lang.t("Voice chat"), voice.stream().mapToInt(Integer::intValue).toArray()});
-        java.util.List<Integer> perf = new java.util.ArrayList<>(java.util.List.of(DIST, DYN));
+        java.util.List<Integer> perf = new java.util.ArrayList<>(java.util.List.of(DIST, DYN, NOROT));
         if (ClientSettings.dynamicFps) {
             perf.add(DYN_INACTIVE);
             perf.add(DYN_MIN);
@@ -222,6 +223,7 @@ public class ClientSettingsScreen extends Screen {
             case PTT_KEY -> Lang.t("Push-to-talk key");
             case DND -> Lang.t("Do not disturb (calls)");
             case DIST -> Lang.t("Distance limits");
+            case NOROT -> Lang.t("No texture rotation");
             case DYN -> Lang.t("Dynamic FPS");
             case DYN_INACTIVE -> Lang.t("FPS when window is inactive");
             default -> Lang.t("FPS when minimized");
@@ -229,7 +231,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST || id == NOROT;
     }
 
     private boolean toggleValue(int id) {
@@ -242,6 +244,7 @@ public class ClientSettingsScreen extends Screen {
             case PTT -> ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits;
+            case NOROT -> ClientSettings.noTextureRotation;
             default -> ClientSettings.dynamicFps;
         };
     }
@@ -259,6 +262,13 @@ public class ClientSettingsScreen extends Screen {
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd = !ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
+            case NOROT -> {
+                ClientSettings.noTextureRotation = !ClientSettings.noTextureRotation;
+                // przebudowa chunkow, zeby zmiana byla widoczna od razu
+                if (Minecraft.getInstance().level != null) {
+                    Minecraft.getInstance().levelRenderer.allChanged();
+                }
+            }
             default -> ClientSettings.dynamicFps = !ClientSettings.dynamicFps;
         }
         NenkoConfig.save(NenkoClient.MODULES);

@@ -34,6 +34,8 @@ public final class ClientSettings {
     /** Dynamiczne FPS: gdy okno jest nieaktywne albo zminimalizowane, gra ogranicza FPS do podanych wartosci. */
     /** Limity odleglosci: nie rysuje bardzo dalekich itemow, ramek, skrzynek, tabliczek itp. (domyslnie wylaczone). */
     public static boolean distanceLimits;
+    /** Jeden wariant tekstury na blok (bez losowego obracania np. trawy). */
+    public static boolean noTextureRotation;
     /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
     public static boolean screenshotManager;
     /** Pelny ekran jako okno bez ramki (wersje przed 26.3; nowsze maja to wbudowane). */

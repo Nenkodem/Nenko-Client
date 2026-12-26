@@ -75,6 +75,22 @@ public final class ServerPreview {
         return null;
     }
 
+    /** Pod polem adresu, a gdy przy duzym GUI nie ma miejsca do przyciskow, nad nim (nad podpisem pola). */
+    private static int previewY(Screen screen, EditBox box) {
+        int bottom = box.getY() + box.getHeight();
+        int limit = screen.height;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.getY() >= bottom) {
+                limit = Math.min(limit, widget.getY());
+            }
+        }
+        int gap = limit - bottom;
+        if (gap >= H + 4) {
+            return bottom + Math.min(22, gap - H - 2);
+        }
+        return Math.max(2, box.getY() - 20 - H);
+    }
+
     private static void render(Screen screen, GuiGraphics g) {
         EditBox box = findBox(screen);
         if (box == null || !pl.nenko.client.ClientSettings.serverPreview) {
@@ -106,7 +122,7 @@ public final class ServerPreview {
         // uklad 1:1 jak wpis na liscie serwerow: wiersz 305 px, wysrodkowany, bez ramki
         int w = 305;
         int x = (screen.width - w) / 2;
-        int y = box.getY() + box.getHeight() + 22;
+        int y = previewY(screen, box);
         Font font = mc.font;
 
         // ikona 32x32

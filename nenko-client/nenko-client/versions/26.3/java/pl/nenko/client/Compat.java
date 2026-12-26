@@ -173,6 +173,12 @@ public final class Compat {
                 Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
     }
 
+    /** HUD nad wszystkimi elementami gry. */
+    public static void registerTopHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor> r) {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+                Identifier.fromNamespaceAndPath("nenkoclient", "top"), (g, d) -> r.accept(g));
+    }
+
     /** Zaczyna nowa warstwe GUI: to, co rysowane dalej, przykrywa wczesniejsze napisy (okienka na wierzchu). */
     public static void nextStratum(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         graphics.nextStratum();

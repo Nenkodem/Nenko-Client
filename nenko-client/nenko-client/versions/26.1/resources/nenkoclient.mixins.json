@@ -43,6 +43,7 @@
     "ParticleCullMixin",
     "EntityCullMixin",
     "BlockEntityCullMixin",
+    "TextureRotationMixin",
     "BlockEntityCullLegacyMixin"
   ],
   "injectors": {
