@@ -62,6 +62,7 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * The replay controls are always clickable; in free camera hold the left mouse button to look around. The free camera hides the level bar.
 * Right-click a chest (or other container) the recorded player opened to see what was inside.
 * Playback starts again on 1.20.2 – 1.20.4, 26.3 and 26.4.
+* A recording made on another game version now shows a message instead of playing back broken.
 
 ### Online
 * Online features send far fewer background requests (friends, online players).
