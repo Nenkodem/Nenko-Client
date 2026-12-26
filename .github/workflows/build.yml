@@ -41,6 +41,7 @@ jobs:
         run: |
           cd nenko-client/nenko-client/forge
           case "${{ matrix.target }}" in 1.20.1) DIR=legacy ;; 1.20.4) DIR=legacy6 ;; *) DIR=. ;; esac
+          if [ "$DIR" = legacy6 ]; then export JAVA_HOME="$JAVA_HOME_17_X64"; fi
           build() { gradle -p $DIR build -Ptarget=${{ matrix.target }}; }
           build || { sleep 90; build; }
           mkdir -p ../../../release && cp build/libs/*.jar ../../../release/
