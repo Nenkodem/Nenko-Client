@@ -15,6 +15,13 @@ public final class HudElementRegistry {
 
     public static final List<Attached> ELEMENTS = new ArrayList<>();
 
+    /** Elementy rysowane po calym HUD (na wierzchu). */
+    public static final List<HudElement> LAST = new ArrayList<>();
+
+    public static void addLast(Identifier id, HudElement element) {
+        LAST.add(element);
+    }
+
     public static void attachElementBefore(Identifier before, Identifier id, HudElement element) {
         ELEMENTS.add(new Attached(before, element));
     }

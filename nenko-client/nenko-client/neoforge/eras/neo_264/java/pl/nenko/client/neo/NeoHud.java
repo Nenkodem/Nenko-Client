@@ -1,6 +1,7 @@
 package pl.nenko.client.neo;
 
 import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import pl.nenko.client.neo.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
@@ -13,5 +14,7 @@ final class NeoHud {
                 }
             }
         });
+        NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Post.class, e -> HudElementRegistry.LAST
+                .forEach(h -> h.render(e.getGuiGraphics())));
     }
 }
