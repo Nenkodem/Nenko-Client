@@ -17,9 +17,10 @@ public final class CiReplay {
                     if (++pre % 20 == 0) NenkoClient.LOGGER.info("{}", "CIREPLAY pre=" + pre + " post=" + calls + " level=" + (c.level != null));
                 });
                 Compat.registerHud(g -> {
-                    if (++frames % 100 == 0 && mc.player != null && frames < 1200) NenkoClient.LOGGER.info("{}", "CIREPLAY stan frames=" + frames + " playerTicks=" + mc.player.tickCount + " gameTime=" + mc.level.getGameTime() + " paused=" + mc.isPaused()
+                    if (++frames % 50 == 0 && mc.player != null && frames < 1200) NenkoClient.LOGGER.info("{}", "CIREPLAY stan frames=" + frames + " playerTicks=" + mc.player.tickCount + " gameTime=" + mc.level.getGameTime() + " paused=" + mc.isPaused()
                             + " screen=" + mc.screen + " delta=" + mc.getDeltaTracker().getGameTimeDeltaTicks() + " frozen=" + mc.level.tickRateManager().isFrozen());
-                    if (++frames % 20 == 0 && frames < 600) NenkoClient.LOGGER.info("{}", "CIREPLAY frames=" + frames + " pre=" + pre + " post=" + calls + " level=" + (mc.level != null));
+                    if (frames % 20 == 0 && frames < 600) NenkoClient.LOGGER.info("{}", "CIREPLAY frames=" + frames + " pre=" + pre + " post=" + calls + " level=" + (mc.level != null));
+                    if (mc.level != null && mc.player == null && frames % 50 == 0) NenkoClient.LOGGER.info("{}", "CIREPLAY stan bez gracza, screen=" + mc.screen);
                     if (!hud && mc.level != null) { hud = true; NenkoClient.LOGGER.info("{}", "CIREPLAY hud rysuje"); }
                 });
                 Compat.registerWorldRender((pose, consumers, cam) -> {
