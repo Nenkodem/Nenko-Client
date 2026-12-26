@@ -106,7 +106,7 @@ processResources {
     // mixiny zalezne od wersji: rysowanie w swiecie (Forge bez zdarzenia) i HUD (Forge 1.21)
     def extraMixins = []
     if (eras.any { it.startsWith('world_mixin') }) extraMixins << 'ForgeWorldMixin'
-    if (eras.contains('mb_guimixin')) extraMixins << 'ForgeHudMixin'
+    if (eras.any { it.startsWith('mb_guimixin') }) extraMixins << 'ForgeHudMixin'
     inputs.property 'extraMixins', extraMixins.join(',')
     filesMatching('nenkoclient-forge.mixins.json') {
         filter { String line -> line.replace('"LoginInitMixin"', (['LoginInitMixin'] + extraMixins).collect { '"' + it + '"' }.join(', ')) }
