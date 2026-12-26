@@ -170,6 +170,11 @@ public final class Compat {
                 Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (g, d) -> r.accept(g));
     }
 
+    /** Przebudowa widocznych chunkow (po zmianie ustawien wygladu blokow). */
+    public static void reloadChunks() {
+        net.minecraft.client.Minecraft.getInstance().levelExtractor.allChanged();
+    }
+
     /** HUD nad wszystkimi elementami gry. */
     public static void registerTopHud(java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor> r) {
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(

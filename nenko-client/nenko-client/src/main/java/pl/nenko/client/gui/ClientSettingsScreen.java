@@ -266,7 +266,7 @@ public class ClientSettingsScreen extends Screen {
                 ClientSettings.noTextureRotation = !ClientSettings.noTextureRotation;
                 // przebudowa chunkow, zeby zmiana byla widoczna od razu
                 if (Minecraft.getInstance().level != null) {
-                    Minecraft.getInstance().levelRenderer.allChanged();
+                    pl.nenko.client.Compat.reloadChunks();
                 }
             }
             default -> ClientSettings.dynamicFps = !ClientSettings.dynamicFps;
