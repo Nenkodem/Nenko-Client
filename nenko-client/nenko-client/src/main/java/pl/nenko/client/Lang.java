@@ -129,7 +129,7 @@ public final class Lang {
             Map.entry("Replay: not recording (join a server with the module on)", "Powtórka: brak nagrywania (wejdź na serwer z włączonym modułem)"),
             Map.entry("Clip saved: ", "Zapisano klip: "),
             Map.entry("Replay: cannot read this file", "Powtórka: nie można odczytać pliku"),
-            Map.entry("Replay: recorded on another game version", "Replay: nagrany na innej wersji gry"),
+            Map.entry("Replay: recorded on another game version", "Powtórka: nagrana na innej wersji gry"),
             Map.entry("Replay: failed to start", "Powtórka: nie udało się uruchomić"),
             Map.entry("Replay stopped: error", "Powtórka zatrzymana: błąd"),
             Map.entry("Replay starts recording on your next server join", "Powtórka zacznie nagrywać po następnym wejściu na serwer"),
