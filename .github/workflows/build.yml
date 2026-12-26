@@ -17,13 +17,131 @@ on:
         default: ''
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.1', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.2', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.3', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '26.4', java: '25', experimental: true, extra: '-Ploom_version=1.20.1' }
+          - { mc: '1.21.11', java: '21', experimental: false }
+          - { mc: '1.21.10', java: '21', experimental: true }
+          - { mc: '1.21.8', java: '21', experimental: true }
+          - { mc: '1.21.5', java: '21', experimental: true }
+          - { mc: '1.21.4', java: '21', experimental: true }
+          - { mc: '1.21.3', java: '21', experimental: true }
+          - { mc: '1.21.1', java: '21', experimental: true }
+          - { mc: '1.20.6', java: '21', experimental: true }
+          - { mc: '1.20.4', java: '21', experimental: true }
+          - { mc: '1.20.1', java: '21', experimental: true }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build JAR
+        run: cd nenko-client/nenko-client && gradle build -Ptarget=${{ matrix.mc }} ${{ matrix.extra }}
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v6
+        with:
+          name: Nenko-Client-${{ matrix.mc }}
+          path: 'nenko-client/nenko-client/build/libs/*.jar'
+
+  neoforge:
+    name: neoforge ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: '1.20.4', java: '17', legacy: true }
+          - { target: '1.20.6', java: '21' }
+          - { target: '1.21.1', java: '21' }
+          - { target: '1.21.3', java: '21' }
+          - { target: '1.21.4', java: '21' }
+          - { target: '1.21.5', java: '21' }
+          - { target: '1.21.8', java: '21' }
+          - { target: '1.21.10', java: '21' }
+          - { target: '1.21.11', java: '21' }
+          - { target: '26.1', java: '25' }
+          - { target: '26.2', java: '25' }
+          - { target: '26.3', java: '25' }
+          - { target: '26.4', java: '25' }
+    steps:
+      - uses: actions/checkout@v6
+      # ostatnia Java na liscie uruchamia Gradle, pozostale sa dostepne jako toolchain
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      # NeoGradle (1.20.2, 1.20.3) dziala na Gradle 8
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.legacy
+        with: { gradle-version: '8.14' }
+      - name: Build
+        run: |
+          cd nenko-client/nenko-client/neoforge
+          P=$(sed -n 's/^neo_prefix=//p' versions/${{ matrix.target }}.properties)
+          V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml \
+              | grep -oE "<version>${P//./\\.}(\.[0-9]+)+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          echo "NEO=$V"
+          echo "NEO=$V" >> "$GITHUB_ENV"
+          build() { gradle ${{ matrix.legacy && '-p legacy' || '' }} build -Ptarget=${{ matrix.target }} -Pneo_version=$V; }
+          # repozytoria Maven czasem odpowiadaja 429 (za duzo zapytan): jedna powtorka
+          build || { sleep 90; build; }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Audit
+        continue-on-error: true
+        run: |
+          # NeoGradle (1.20.4) trzyma jar Minecrafta gdzie indziej niz ModDevGradle
+          DIR=nenko-client/nenko-client/neoforge/build/moddev/artifacts
+          if [ "${{ matrix.legacy }}" = true ]; then DIR=nenko-client/nenko-client/neoforge/legacy/.gradle/repositories; fi
+          MAIN=$(find "$DIR" -name '*.jar' | grep -v 'sources\|resources' \
+              | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/Minecraft.class' && echo "$j"; done | head -1)
+          echo "$MAIN"
+          java .github/tools/Audit.java nenko-client/nenko-client/neoforge/build/classes/java/main "$MAIN"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            21
+      - name: Smoke test
+        run: |
+          export SERVER_JAVA="$(printenv JAVA_HOME_${{ matrix.java }}_X64)/bin/java"
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers tesseract-ocr > /dev/null
+          bash .github/tools/neo-smoke.sh "$NEO" "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: 'smoke-${{ matrix.target }}', path: smoke }
+      - uses: actions/upload-artifact@v6
+        with: { name: 'Nenko-Client-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
+
   forge:
     name: forge ${{ matrix.target }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target: ['1.20.1']
+        target: ['1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
     steps:
       - uses: actions/checkout@v6
       - name: Read Java version
@@ -52,9 +170,6 @@ jobs:
           # jar do testu: bez funkcji online, zeby CI nie odpytywalo prawdziwego backendu
           sed -i 's/onlineFeatures = true/onlineFeatures = false/' ../src/main/java/pl/nenko/client/ClientSettings.java
           grep -q 'onlineFeatures = false' ../src/main/java/pl/nenko/client/ClientSettings.java
-          cp ../../../.github/tools/CiReplay.java ../src/main/java/pl/nenko/client/
-          sed -i 's/pl.nenko.client.ReplayPlayer.tick(client);/pl.nenko.client.ReplayPlayer.tick(client); pl.nenko.client.CiReplay.tick(client);/' ../src/main/java/pl/nenko/client/NenkoClient.java
-          grep -q CiReplay ../src/main/java/pl/nenko/client/NenkoClient.java
           build
       - name: Smoke test
         run: |
