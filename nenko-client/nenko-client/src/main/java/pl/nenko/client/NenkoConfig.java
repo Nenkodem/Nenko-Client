@@ -54,6 +54,7 @@ public final class NenkoConfig {
         ClientSettings.micDevice = props.getProperty("client.mic", "");
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
+        ClientSettings.noTextureRotation = Boolean.parseBoolean(props.getProperty("client.norotation", "false"));
         ClientSettings.distanceLimits = Boolean.parseBoolean(props.getProperty("client.distlimits", "false"));
         ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shots", "true"));
         ClientSettings.borderless = Boolean.parseBoolean(props.getProperty("client.borderless", "true"));
@@ -166,6 +167,7 @@ public final class NenkoConfig {
         props.setProperty("client.mic", ClientSettings.micDevice);
         props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
+        props.setProperty("client.norotation", String.valueOf(ClientSettings.noTextureRotation));
         props.setProperty("client.distlimits", String.valueOf(ClientSettings.distanceLimits));
         props.setProperty("client.shots", String.valueOf(ClientSettings.screenshotManager));
         props.setProperty("client.borderless", String.valueOf(ClientSettings.borderless));

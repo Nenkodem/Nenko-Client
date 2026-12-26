@@ -114,12 +114,13 @@ public class NenkoClient implements ClientModInitializer {
                         pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                         pl.nenko.client.ReplayPlayer.renderStatus(graphics);
                         // powiadomienia i okienko rozmowy na wierzchu menu (a nie zamazane pod tlem ekranu)
-                        Compat.nextStratum(graphics);
+                        Compat.overlayBegin(graphics);
                         Toasts.render(graphics);
                         pl.nenko.client.gui.CallUi.render(graphics);
                         if (!(s instanceof pl.nenko.client.gui.ShotEditorScreen)) {
                             pl.nenko.client.ScreenshotManager.render(graphics, fx, fy);
                         }
+                        Compat.overlayEnd(graphics);
                         });
                     });
             pl.nenko.client.gui.ScaleGuard.onInit(client, screen);
@@ -213,14 +214,20 @@ public class NenkoClient implements ClientModInitializer {
                     }
                     pl.nenko.client.module.impl.CrosshairModule.render(graphics);
                     MODULES.renderHud(graphics);
-                    if (mc.screen == null) {
-                        Toasts.render(graphics);
-                        pl.nenko.client.ScreenshotManager.render(graphics, -1, -1);
-                    }
                     pl.nenko.client.ReplayPlayer.renderHud(graphics);
-                    if (mc.screen == null) {
-                        pl.nenko.client.gui.CallUi.render(graphics);
+                }));
+
+        // powiadomienia i rozmowa nad wszystkim (czat, napisy, podpisy dzwiekow, lista graczy)
+        Compat.registerTopHud(graphics -> pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.player == null || mc.options.hideGui || mc.screen != null) {
+                        return;
                     }
+                    Compat.overlayBegin(graphics);
+                    Toasts.render(graphics);
+                    pl.nenko.client.ScreenshotManager.render(graphics, -1, -1);
+                    pl.nenko.client.gui.CallUi.render(graphics);
+                    Compat.overlayEnd(graphics);
                 }));
 
         LOGGER.info("Nenko Client zaladowany!");

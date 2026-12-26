@@ -15,7 +15,8 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 * **Screenshot gallery** – a new button in the Nenko menu bar opens every screenshot from your screenshots folder as a thumbnail grid; click one to open it in the editor.
 
 ### Multiplayer
-* **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars.
+* **Server preview in Direct Connection** (Settings → General) – type a server address and the server appears below it exactly like in the server list: icon, description, players and ping bars. With a large GUI scale it moves above the address box so it never covers the buttons.
+* Nenko notifications and messages are drawn above chat, subtitles and other game text.
 * **Server-controlled modules** – a server can switch off a few advantage-giving modules (Zoom, Fullbright, Freelook, Saturation, TNT timer, Container Tooltip) by adding e.g. `[nenko:freelook,saturation]` to its MOTD. Disabled modules are dimmed in the menu, a notification lists them when you join, and everything returns to normal when you leave. Stats and cosmetic modules (FPS, CPS, Combo, Chat, Nametag, Keystrokes, Replay, Waypoints…) can never be disabled.
 * **Reconnect** module – a Reconnect button on the disconnect screen and optional auto reconnect.
 * Drag a server in the server list with the left mouse button to reorder it, no arrows needed.
@@ -31,6 +32,9 @@ The version numbers were reset: this release is **1.0.0** and replaces all earli
 
 ### Borderless Fullscreen
 * Fullscreen (F11 or the Fullscreen option) becomes a borderless window like in the newest versions of the game. It is a client setting (Settings → General) and is not shown in versions that already have it built in.
+
+### Performance
+* **No texture rotation** (Settings → Performance, off by default) – blocks with random texture variants, such as grass blocks, always use the same one.
 
 ## Changed
 
