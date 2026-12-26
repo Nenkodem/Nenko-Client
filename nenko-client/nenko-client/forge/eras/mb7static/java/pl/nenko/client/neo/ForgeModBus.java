@@ -17,6 +17,7 @@ final class ForgeModBus {
         AddGuiOverlayLayersEvent.BUS.addListener(e -> {
             e.getLayeredDraw().add(Identifier.fromNamespaceAndPath("nenkoclient", "hud"), (graphics, delta) -> {
                 HudElementRegistry.ELEMENTS.forEach(a -> a.element().render(graphics, delta));
+                HudElementRegistry.LAST.forEach(h -> h.render(graphics, delta));
             });
         });
     }

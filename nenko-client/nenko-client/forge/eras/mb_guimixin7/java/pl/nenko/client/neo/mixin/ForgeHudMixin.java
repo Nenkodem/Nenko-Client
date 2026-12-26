@@ -14,5 +14,6 @@ public class ForgeHudMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void nenko$renderHud(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
         HudElementRegistry.ELEMENTS.forEach(a -> a.element().render(graphics, delta));
+        HudElementRegistry.LAST.forEach(h -> h.render(graphics, delta));
     }
 }
