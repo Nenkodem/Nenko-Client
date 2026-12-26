@@ -228,6 +228,7 @@ public final class ReplayPlayer {
                         pz[i] = in.readLong();
                     }
                 }
+                int protocol = version >= 3 ? in.readInt() : 0;
                 List<Frame> list = new ArrayList<>();
                 boolean pos = false;
                 try (DataInputStream gz = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in, 1 << 16)))) {
@@ -247,6 +248,18 @@ public final class ReplayPlayer {
                     }
                 } catch (java.io.EOFException ignored) {
                     // koniec pliku
+                }
+                // pakiety z innej wersji gry to smieci; starsze klipy poznajemy po fazie konfiguracji (jest od 1.20.2 = protokol 764)
+                int current = net.minecraft.SharedConstants.getProtocolVersion();
+                boolean otherVersion = protocol != 0 ? protocol != current
+                        : list.stream().anyMatch(f -> f.phase() == 'C') != (current >= 764);
+                if (otherVersion) {
+                    mc.execute(() -> {
+                        loading = false;
+                        Toasts.push(Lang.t("Replay: recorded on another game version"));
+                        mc.setScreen(new TitleScreen());
+                    });
+                    return;
                 }
                 final long[] pauseData = pz;
                 final boolean hasPos = pos;
