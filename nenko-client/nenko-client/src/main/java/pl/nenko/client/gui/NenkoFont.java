@@ -106,6 +106,31 @@ public final class NenkoFont {
         g.drawString(font, text, x, y, color, shadow);
     }
 
+    /**
+     * Rysuje pole tekstowe (bez ramki) czcionka Nenko; pisanie dalej obsluguje EditBox.
+     * Z czcionka Minecrafta rysuje sie zwykle pole.
+     */
+    public static void drawInput(GuiGraphics g, Font font, net.minecraft.client.gui.components.EditBox box,
+                                 String hint, int x, int y, int width) {
+        String value = box.getValue();
+        if (value.isEmpty() && !box.isFocused()) {
+            draw(g, font, hint, x, y, 0xFF8A8A92);
+            return;
+        }
+        int cursor = Math.max(0, Math.min(box.getCursorPosition(), value.length()));
+        // za dlugi tekst przewija sie tak, by kursor byl widoczny
+        int start = 0;
+        while (start < cursor && width(font, value.substring(start, cursor)) > width - 2) {
+            start++;
+        }
+        String shown = plainSubstrByWidth(font, value.substring(start), width);
+        draw(g, font, shown, x, y, 0xFFE0E0E0);
+        if (box.isFocused() && System.currentTimeMillis() / 500 % 2 == 0) {
+            int cx = x + width(font, value.substring(start, cursor));
+            g.fill(cx, y - 1, cx + 1, y + 9, 0xFFE0E0E0);
+        }
+    }
+
     /** Skraca tekst tak, by miescil sie w maxWidth (mierzone czcionka Nenko). */
     public static String plainSubstrByWidth(Font font, String text, int maxWidth) {
         int end = text.length();

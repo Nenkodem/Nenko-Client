@@ -56,7 +56,7 @@ public final class NenkoConfig {
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
         ClientSettings.noTextureRotation = Boolean.parseBoolean(props.getProperty("client.norotation", "false"));
         ClientSettings.distanceLimits = Boolean.parseBoolean(props.getProperty("client.distlimits", "false"));
-        ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shots", "true"));
+        ClientSettings.screenshotManager = Boolean.parseBoolean(props.getProperty("client.shotmanager", "true"));
         ClientSettings.borderless = Boolean.parseBoolean(props.getProperty("client.borderless", "true"));
         ClientSettings.serverPreview = Boolean.parseBoolean(props.getProperty("client.srvprev", "true"));
         ClientSettings.nenkoMenu = Boolean.parseBoolean(props.getProperty("client.nmenu", "true"));
@@ -169,7 +169,7 @@ public final class NenkoConfig {
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
         props.setProperty("client.norotation", String.valueOf(ClientSettings.noTextureRotation));
         props.setProperty("client.distlimits", String.valueOf(ClientSettings.distanceLimits));
-        props.setProperty("client.shots", String.valueOf(ClientSettings.screenshotManager));
+        props.setProperty("client.shotmanager", String.valueOf(ClientSettings.screenshotManager));
         props.setProperty("client.borderless", String.valueOf(ClientSettings.borderless));
         props.setProperty("client.srvprev", String.valueOf(ClientSettings.serverPreview));
         props.setProperty("client.nmenu", String.valueOf(ClientSettings.nenkoMenu));

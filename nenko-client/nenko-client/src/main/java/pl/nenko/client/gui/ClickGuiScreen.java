@@ -129,7 +129,7 @@ public class ClickGuiScreen extends Screen {
         search.setMaxLength(24);
         search.setValue(query);
         search.setResponder(value -> query = value);
-        this.addRenderableWidget(search);
+        this.addWidget(search);
         this.setInitialFocus(search);
     }
 
@@ -298,7 +298,11 @@ public class ClickGuiScreen extends Screen {
         if (search.isFocused()) {
             Ui.draw9(graphics, Ui.BTN_O, sbx, sby, sbw, 18);
         }
-        search.render(graphics, mouseX, mouseY, delta);
+        if (pl.nenko.client.ClientSettings.minecraftFont) {
+            search.render(graphics, mouseX, mouseY, delta);
+        } else {
+            NenkoFont.drawInput(graphics, this.font, search, Lang.t("Search..."), sbx + 9, sby + 5, sbw - 18);
+        }
     }
 
     private void drawTopBar(GuiGraphics graphics, int mouseX, int mouseY) {

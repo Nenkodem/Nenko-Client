@@ -82,7 +82,10 @@ public final class NenkoNet {
     private static volatile Set<String> online = Set.of();
     /** Gracze z zalozona pelerynka wg backendu (null = backend jeszcze tego nie zwrocil). */
     private static volatile Set<String> capes;
-    private static boolean capeSynced;
+    private static volatile boolean capeSynced;
+    private static volatile long capeRetryAt;
+    /** Zmiana peleryny zrobiona bez polaczenia: trzeba ja wyslac, a nie nadpisac tym z konta. */
+    private static volatile boolean capePending;
     private static volatile boolean busy;
     private static long lastPresence;
     /** Id ostatniej widzianej globalnej wiadomosci od wlasciciela (0 = jeszcze nie ustalone). */
@@ -108,11 +111,38 @@ public final class NenkoNet {
     public static void sendCape(boolean on) {
         if (!isConnected()) {
             capeSynced = false;
+            capePending = true;
             return;
         }
+        capePending = false;
         JsonObject body = new JsonObject();
         body.addProperty("cape", on);
         run(() -> post("/cosmetics/set", body, true));
+    }
+
+    /** Peleryna jest zapisana na koncie: kazdy profil gry bierze stan z backendu. */
+    private static void fetchCape(Minecraft mc, String self) {
+        JsonObject body = new JsonObject();
+        JsonArray array = new JsonArray();
+        array.add(self);
+        body.add("uuids", array);
+        JsonObject result = post("/lookup", body, true);
+        if (result == null || !result.has("capes")) {
+            capeSynced = false; // sprobujemy ponownie za minute
+            capeRetryAt = System.currentTimeMillis() + 60_000;
+            return;
+        }
+        boolean on = false;
+        for (JsonElement e : result.getAsJsonArray("capes")) {
+            on |= self.equals(e.getAsString());
+        }
+        final boolean worn = on;
+        mc.execute(() -> {
+            if (!capePending && ClientSettings.capeOn != worn) {
+                ClientSettings.capeOn = worn;
+                NenkoConfig.save(NenkoClient.MODULES);
+            }
+        });
     }
 
     /** Logo + spacja do dopisania przed nickiem. */
@@ -155,9 +185,14 @@ public final class NenkoNet {
             run(() -> authenticate(mc, profileId, name, keys));
             return;
         }
-        if (!capeSynced && CapeManager.ownsSelf()) {
+        if (!capeSynced && now >= capeRetryAt && CapeManager.ownsSelf()) {
             capeSynced = true;
-            sendCape(ClientSettings.capeOn);
+            if (capePending) {
+                sendCape(ClientSettings.capeOn);
+            } else {
+                final String self = mc.getUser().getProfileId().toString().replace("-", "");
+                run(() -> fetchCape(mc, self));
+            }
             return;
         }
         if (now - lastPresence >= PRESENCE_EVERY_MS) {

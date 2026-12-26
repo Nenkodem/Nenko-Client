@@ -243,7 +243,7 @@ public class WaypointScreen extends Screen {
         this.addRenderableWidget(zBox);
         this.addRenderableWidget(nearBox);
         this.addRenderableWidget(sizeBox);
-        this.addRenderableWidget(searchBox);
+        this.addWidget(searchBox);
         rebuildResults("");
         refreshBoxes();
     }
@@ -1213,7 +1213,13 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, popX(), popY(), POP_W, POP_H);
         Ui.draw9(graphics, Ui.PANEL_O, popX(), popY(), POP_W, POP_H);
         NenkoFont.draw(graphics, this.font, Lang.t("Choose icon"), popX() + 14, popY() + 10, Theme.TEXT);
-        searchBox.render(graphics, mouseX, mouseY, 0f);
+        if (pl.nenko.client.ClientSettings.minecraftFont) {
+            searchBox.render(graphics, mouseX, mouseY, 0f);
+        } else {
+            Ui.draw9(graphics, Ui.BTN, searchBox.getX(), searchBox.getY(), searchBox.getWidth(), 18);
+            NenkoFont.drawInput(graphics, this.font, searchBox, Lang.t("Search items..."), searchBox.getX() + 6,
+                    searchBox.getY() + 5, searchBox.getWidth() - 12);
+        }
 
         IconEntry hovered = null;
         int totalRows = (results.size() + COLS - 1) / COLS;

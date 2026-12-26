@@ -37,7 +37,7 @@ public final class ClientSettings {
     /** Jeden wariant tekstury na blok (bez losowego obracania np. trawy). */
     public static boolean noTextureRotation;
     /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
-    public static boolean screenshotManager;
+    public static boolean screenshotManager = true;
     /** Pelny ekran jako okno bez ramki (wersje przed 26.3; nowsze maja to wbudowane). */
     public static boolean borderless = true;
     /** Podglad serwera (ikona, MOTD, ping) pod polem adresu w Direct Connection. */
