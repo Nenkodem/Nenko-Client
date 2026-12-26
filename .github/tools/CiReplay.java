@@ -6,21 +6,25 @@ import java.nio.file.Path;
 
 /** Tylko w CI: nagrywa, zapisuje i odtwarza replay. */
 public final class CiReplay {
-    private static int inWorld, outWorld, calls;
+    private static int inWorld, outWorld, calls, pre, frames;
     private static boolean saved, started, hooked, hud, world;
 
     public static void tick(Minecraft mc) {
         try {
             if (!hooked) {
                 hooked = true;
+                net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(c -> {
+                    if (++pre % 20 == 0) NenkoClient.LOGGER.info("{}", "CIREPLAY pre=" + pre + " post=" + calls + " level=" + (c.level != null));
+                });
                 Compat.registerHud(g -> {
+                    if (++frames % 20 == 0 && frames < 600) NenkoClient.LOGGER.info("{}", "CIREPLAY frames=" + frames + " pre=" + pre + " post=" + calls + " level=" + (mc.level != null));
                     if (!hud && mc.level != null) { hud = true; NenkoClient.LOGGER.info("{}", "CIREPLAY hud rysuje"); }
                 });
                 Compat.registerWorldRender((pose, consumers, cam) -> {
                     if (!world) { world = true; NenkoClient.LOGGER.info("{}", "CIREPLAY swiat rysuje"); }
                 });
             }
-            if (++calls % 100 == 0 || (mc.level != null && calls % 5 == 0 && inWorld < 20)) {
+            if (++calls % 20 == 0 || calls < 10) {
                 NenkoClient.LOGGER.info("{}", "CIREPLAY calls=" + calls + " inWorld=" + inWorld + " level=" + (mc.level != null)
                         + " screen=" + (mc.screen == null ? null : mc.screen.getClass().getSimpleName()));
             }
