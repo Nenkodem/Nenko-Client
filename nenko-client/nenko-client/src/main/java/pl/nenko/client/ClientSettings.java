@@ -36,6 +36,10 @@ public final class ClientSettings {
     public static boolean distanceLimits;
     /** Jeden wariant tekstury na blok (bez losowego obracania np. trawy). */
     public static boolean noTextureRotation;
+    /** Zamiast ekranu ladowania zasobow w swiecie: maly pasek w rogu. */
+    public static boolean backgroundLoading;
+    /** Id paczek zasobow ustawionych nad paczka serwera (po jednym w linii). */
+    public static String packsAboveServer = "";
     /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
     public static boolean screenshotManager = true;
     /** Pelny ekran jako okno bez ramki (wersje przed 26.3; nowsze maja to wbudowane). */

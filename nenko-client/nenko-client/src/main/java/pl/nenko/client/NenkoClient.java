@@ -192,6 +192,7 @@ public class NenkoClient implements ClientModInitializer {
             pl.nenko.client.module.impl.ReplayModule.tickPending(client);
             pl.nenko.client.ReplayRecorder.tick(client);
             pl.nenko.client.ReplayPlayer.tick(client);
+            pl.nenko.client.BackgroundReload.tick(client);
             if (client.player != null) {
                 MODULES.tick();
             }
@@ -225,7 +226,9 @@ public class NenkoClient implements ClientModInitializer {
         });
 
         // powiadomienia i rozmowa nad wszystkim (czat, napisy, podpisy dzwiekow, lista graczy)
-        Compat.registerTopHud(graphics -> pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
+        Compat.registerTopHud(graphics -> {
+            pl.nenko.client.BackgroundReload.render(graphics);
+            pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                     Minecraft mc = Minecraft.getInstance();
                     if (mc.player == null || mc.options.hideGui || mc.screen != null) {
                         return;
@@ -235,7 +238,8 @@ public class NenkoClient implements ClientModInitializer {
                     pl.nenko.client.ScreenshotManager.render(graphics, -1, -1);
                     pl.nenko.client.gui.CallUi.render(graphics);
                     Compat.overlayEnd(graphics);
-                }));
+                });
+        });
 
         LOGGER.info("Nenko Client zaladowany!");
     }

@@ -39,6 +39,7 @@ public final class ServerDrag {
             pressed = null;
             dragged = false;
             prevDown = false;
+            RowAnim.release();
             return;
         }
         double mx = CursorLock.x(mc) * mc.getWindow().getGuiScaledWidth() / (double) mc.getWindow().getScreenWidth();
@@ -51,6 +52,7 @@ public final class ServerDrag {
                     && mx > list.getRowLeft() + 36) {
                 pressed = entry.getServerData();
                 startY = my;
+                RowAnim.press(pressed, my);
             }
         }
         prevDown = true;
@@ -61,6 +63,7 @@ public final class ServerDrag {
             return;
         }
         dragged = true;
+        RowAnim.drag();
         if (!(entryAt(list, mx, my) instanceof ServerSelectionList.OnlineServerEntry under)) {
             return;
         }

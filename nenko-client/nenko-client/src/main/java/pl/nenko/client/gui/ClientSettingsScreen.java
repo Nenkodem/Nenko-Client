@@ -58,6 +58,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int DIST = 19;
     private static final int DYN = 20;
     private static final int NOROT = 81;
+    private static final int BGLOAD = 82;
     private static final int DYN_INACTIVE = 21;
     private static final int DYN_MIN = 22;
 
@@ -148,7 +149,7 @@ public class ClientSettingsScreen extends Screen {
 
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
-        s.add(new Object[] {Lang.t("General"), Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BORDERLESS}});
+        s.add(new Object[] {Lang.t("General"), Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS}});
         java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
@@ -224,6 +225,7 @@ public class ClientSettingsScreen extends Screen {
             case DND -> Lang.t("Do not disturb (calls)");
             case DIST -> Lang.t("Distance limits");
             case NOROT -> Lang.t("No texture rotation");
+            case BGLOAD -> Lang.t("Background resource loading");
             case DYN -> Lang.t("Dynamic FPS");
             case DYN_INACTIVE -> Lang.t("FPS when window is inactive");
             default -> Lang.t("FPS when minimized");
@@ -231,7 +233,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST || id == NOROT;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
     }
 
     private boolean toggleValue(int id) {
@@ -245,6 +247,7 @@ public class ClientSettingsScreen extends Screen {
             case DND -> ClientSettings.dnd;
             case DIST -> ClientSettings.distanceLimits;
             case NOROT -> ClientSettings.noTextureRotation;
+            case BGLOAD -> ClientSettings.backgroundLoading;
             default -> ClientSettings.dynamicFps;
         };
     }
@@ -258,6 +261,7 @@ public class ClientSettingsScreen extends Screen {
                 Borderless.settingChanged();
             }
             case SRV -> ClientSettings.serverPreview = !ClientSettings.serverPreview;
+            case BGLOAD -> ClientSettings.backgroundLoading = !ClientSettings.backgroundLoading;
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
             case DND -> ClientSettings.dnd = !ClientSettings.dnd;

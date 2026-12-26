@@ -62,6 +62,8 @@ public final class Lang {
             Map.entry("Hold Shift to preview", "Przytrzymaj Shift, aby zobaczyć zawartość"),
             Map.entry("Lock key", "Klawisz blokady"),
             Map.entry("Toggle mode", "Tryb przełączania"),
+            Map.entry("Background resource loading", "Ładowanie paczek w tle"),
+            Map.entry("Loading resources", "Wczytywanie zasobów"),
             Map.entry("No texture rotation", "Bez obracania tekstur"),
             Map.entry("Distance limits", "Limity odległości"),
             Map.entry("Screenshot manager", "Menedżer zrzutów"),
