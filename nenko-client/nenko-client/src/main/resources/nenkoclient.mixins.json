@@ -13,6 +13,8 @@
     "MouseHandlerMixin",
     "EntityTurnMixin",
     "LivingEntityRendererMixin",
+    "EmoteModelMixin",
+    "EmoteRotationMixin",
     "EntityRendererMixin",
     "GuiEffectsMixin",
     "ChatAccessor",

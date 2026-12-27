@@ -157,6 +157,7 @@ public class NenkoClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             pl.nenko.client.gui.ScaleGuard.tick(client);
+            Emotes.tick(client);
             while (WAYPOINT_KEY.consumeClick()) {
                 if (pl.nenko.client.module.impl.WaypointModule.active() && client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.WaypointScreen(false));
