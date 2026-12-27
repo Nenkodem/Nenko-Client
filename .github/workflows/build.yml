@@ -211,3 +211,29 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: 'Nenko-Client-forge-${{ matrix.target }}', path: 'release/*.jar' }
+
+  # jedna paczka ze wszystkimi JAR-ami; po "Re-run failed jobs" strona pokazuje tylko ponowione joby, a ten rusza znowu
+  all-jars:
+    name: all jars
+    needs: [build, neoforge, forge]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: Nenko-Client-*
+          path: parts
+      - name: Sort by loader
+        run: |
+          mkdir -p all/fabric all/forge all/neoforge
+          for d in parts/*; do
+            case "$d" in
+              *-neoforge-*) l=neoforge ;;
+              *-forge-*) l=forge ;;
+              *) l=fabric ;;
+            esac
+            find "$d" -name '*.jar' -exec cp {} "all/$l/" \;
+          done
+          find all -name '*.jar' | sort
+      - uses: actions/upload-artifact@v6
+        with: { name: ALL-Nenko-Client, path: all }
