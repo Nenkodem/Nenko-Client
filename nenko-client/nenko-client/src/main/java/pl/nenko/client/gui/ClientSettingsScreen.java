@@ -225,7 +225,7 @@ public class ClientSettingsScreen extends Screen {
             case DND -> Lang.t("Do not disturb (calls)");
             case DIST -> Lang.t("Distance limits");
             case NOROT -> Lang.t("No texture rotation");
-            case BGLOAD -> Lang.t("Background resource loading");
+            case BGLOAD -> Lang.t("No loading screen");
             case DYN -> Lang.t("Dynamic FPS");
             case DYN_INACTIVE -> Lang.t("FPS when window is inactive");
             default -> Lang.t("FPS when minimized");

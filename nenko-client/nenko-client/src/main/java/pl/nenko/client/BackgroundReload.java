@@ -11,22 +11,26 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * Przeladowanie zasobow w tle: gdy gracz jest juz w swiecie, zamiast ekranu ladowania jest maly pasek
- * w prawym dolnym rogu i mozna normalnie chodzic. Ustawienie domyslnie wylaczone.
+ * Bez ekranu ladowania zasobow: w swiecie, w menu i przy wchodzeniu na serwer zamiast niego jest maly pasek
+ * w prawym dolnym rogu. Przy starcie gry nie ma jeszcze czego pokazac, wiec zamiast ekranu Mojanga jest
+ * czarne tlo z tym samym paskiem. Ustawienie domyslnie wylaczone.
  */
 public final class BackgroundReload {
     private static ReloadInstance reload;
     private static Consumer<Optional<Throwable>> onFinish;
     private static CompletableFuture<Void> queued;
+    /** true po zakonczeniu ladowania przy starcie gry (pierwsze setOverlay(null)). */
+    private static boolean started;
 
     private BackgroundReload() {
     }
 
     /** true = przejmujemy ladowanie i ekran ladowania sie nie pojawia. */
     public static boolean take(Object overlay) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!ClientSettings.backgroundLoading || !(overlay instanceof LoadingOverlay) || reload != null
-                || mc.level == null || mc.player == null) {
+        if (overlay == null) {
+            started = true;
+        }
+        if (!ClientSettings.backgroundLoading || !started || !(overlay instanceof LoadingOverlay) || reload != null) {
             return false;
         }
         LoadingOverlayAccessor access = (LoadingOverlayAccessor) overlay;
@@ -74,6 +78,22 @@ public final class BackgroundReload {
                 }
             });
         }
+    }
+
+    /** Przy starcie gry: zamalowuje ekran ladowania i zostawia sam pasek (czcionki jeszcze nie ma). */
+    public static void coverStartup(GuiGraphics graphics, ReloadInstance loading) {
+        if (started || !ClientSettings.backgroundLoading) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        int right = mc.getWindow().getGuiScaledWidth() - 8;
+        int bottom = mc.getWindow().getGuiScaledHeight() - 8;
+        float progress = Math.max(0f, Math.min(1f, loading.getActualProgress()));
+        Compat.overlayBegin(graphics);
+        graphics.fill(0, 0, right + 8, bottom + 8, 0xFF000000);
+        graphics.fill(right - 100, bottom - 3, right, bottom, 0xFF404040);
+        graphics.fill(right - 100, bottom - 3, right - 100 + (int) (100 * progress), bottom, 0xFF55DD55);
+        Compat.overlayEnd(graphics);
     }
 
     public static void render(GuiGraphics graphics) {

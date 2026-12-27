@@ -122,6 +122,10 @@ public class NenkoClient implements ClientModInitializer {
                         }
                         Compat.overlayEnd(graphics);
                         });
+                        // pasek ladowania takze na ekranach (w menu i przy wchodzeniu na serwer)
+                        Compat.overlayBegin(graphics);
+                        pl.nenko.client.BackgroundReload.render(graphics);
+                        Compat.overlayEnd(graphics);
                     });
             pl.nenko.client.gui.ScaleGuard.onInit(client, screen);
             pl.nenko.client.module.impl.ReconnectModule.onScreen(screen);
