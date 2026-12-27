@@ -331,7 +331,7 @@ public class ClickGuiScreen extends Screen {
 
         // profile, edytor HUD, ustawienia klienta
         pl.nenko.client.NenkoNet.FriendsData fd = pl.nenko.client.NenkoNet.friends();
-        int pending = fd.incoming().size();
+        int pending = pl.nenko.client.ClientSettings.hideFriendRequests ? 0 : fd.incoming().size();
         for (pl.nenko.client.NenkoNet.Friend f : fd.friends()) {
             pending += f.unread();
         }

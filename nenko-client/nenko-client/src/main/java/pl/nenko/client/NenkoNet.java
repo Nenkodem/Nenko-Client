@@ -278,7 +278,7 @@ public final class NenkoNet {
                 }
             }
             for (Friend f : data.incoming()) {
-                if (!prevIncoming.contains(f.uuid())) {
+                if (!prevIncoming.contains(f.uuid()) && !ClientSettings.hideFriendRequests) {
                     Toasts.push(f.uuid(), f.name(), Lang.tr("friends.toast.request", "sent you a friend request"));
                 }
             }

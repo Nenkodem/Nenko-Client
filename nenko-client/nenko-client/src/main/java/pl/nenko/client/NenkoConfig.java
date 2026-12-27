@@ -53,6 +53,7 @@ public final class NenkoConfig {
         ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
         ClientSettings.micDevice = props.getProperty("client.mic", "");
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
+        ClientSettings.hideFriendRequests = Boolean.parseBoolean(props.getProperty("client.hiderequests", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
         ClientSettings.backgroundLoading = Boolean.parseBoolean(props.getProperty("client.bgloading", "false"));
         ClientSettings.packsAboveServer = props.getProperty("client.packsabove", "");
@@ -168,6 +169,7 @@ public final class NenkoConfig {
         props.setProperty("client.menuanim", String.valueOf(ClientSettings.menuAnimations));
         props.setProperty("client.mic", ClientSettings.micDevice);
         props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
+        props.setProperty("client.hiderequests", String.valueOf(ClientSettings.hideFriendRequests));
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));
         props.setProperty("client.bgloading", String.valueOf(ClientSettings.backgroundLoading));
         props.setProperty("client.packsabove", ClientSettings.packsAboveServer);

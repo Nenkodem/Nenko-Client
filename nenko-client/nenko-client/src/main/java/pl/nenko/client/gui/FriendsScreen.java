@@ -388,6 +388,7 @@ public class FriendsScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
         drawTabs(graphics, mouseX, mouseY);
         drawCallBanner(graphics, mouseX, mouseY);
+        drawDnd(graphics, mouseX, mouseY);
 
         if (!NenkoNet.isConnected()) {
             nickBox.setX(-2000);
@@ -499,8 +500,42 @@ public class FriendsScreen extends Screen {
         return false;
     }
 
+    // --- "nie przeszkadzac": przelacznik w prawym gornym rogu ---
+
+    private boolean dndLabelFits() {
+        return dndFullW() <= px() + pw() - PAD - (tabX(1) + TAB_W + 6);
+    }
+
+    private int dndFullW() {
+        return NenkoFont.width(this.font, Lang.t("Do not disturb")) + 46;
+    }
+
+    private int dndW() {
+        return dndLabelFits() ? dndFullW() : 34;
+    }
+
+    private int dndX() {
+        return px() + pw() - PAD - dndW();
+    }
+
+    private void drawDnd(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (callBannerVisible()) {
+            return; // w tym miejscu jest wtedy przychodzace polaczenie
+        }
+        int x = dndX();
+        int y = tabY();
+        if (Ui.inRect(mouseX, mouseY, x, y, dndW(), 22)) {
+            Ui.draw9(graphics, Ui.TAB, x, y, dndW(), 22);
+        }
+        boolean on = pl.nenko.client.ClientSettings.dnd;
+        if (dndLabelFits()) {
+            NenkoFont.draw(graphics, this.font, Lang.t("Do not disturb"), x + 6, y + 7, on ? Theme.ACCENT : Theme.TEXT);
+        }
+        Ui.toggle(graphics, x + dndW() - 32, y + 5, 30, 12, on);
+    }
+
     private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
-        int incoming = NenkoNet.friends().incoming().size();
+        int incoming = pl.nenko.client.ClientSettings.hideFriendRequests ? 0 : NenkoNet.friends().incoming().size();
         String[] names = {Lang.tr("friends.tab.friends", "Friends"),
                 Lang.tr("friends.tab.add", "Add friend") + (incoming > 0 ? " (" + incoming + ")" : "")};
         for (int i = 0; i < 2; i++) {
@@ -756,6 +791,11 @@ public class FriendsScreen extends Screen {
                     }
                 }
                 pickerOpen = false;
+                return true;
+            }
+            if (!callBannerVisible() && Ui.inRect(mx, my, dndX(), tabY(), dndW(), 22)) {
+                pl.nenko.client.ClientSettings.dnd = !pl.nenko.client.ClientSettings.dnd;
+                pl.nenko.client.NenkoConfig.save(pl.nenko.client.NenkoClient.MODULES);
                 return true;
             }
             for (int i = 0; i < 2; i++) {

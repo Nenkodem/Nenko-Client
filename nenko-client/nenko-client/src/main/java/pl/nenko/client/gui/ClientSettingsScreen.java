@@ -19,7 +19,7 @@ import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.Theme;
 
 /**
- * Ogolne ustawienia klienta (zebatka w menu): jedna strona podzielona na kategorie (General, Voice chat,
+ * Ogolne ustawienia klienta (zebatka w menu): jedna strona podzielona na kategorie (General, Friends,
  * Performance), ulozone w dwoch kolumnach. Klawisz zmieniasz klikajac w niego i naciskajac nowy
  * (albo przycisk myszy); Esc anuluje. Wiersz z klawiszem pokazuje sie tylko, gdy jego funkcja jest wlaczona.
  */
@@ -54,7 +54,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int MIC = 10;
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
-    private static final int DND = 13;
+    private static final int HIDE_REQUESTS = 14;
     private static final int DIST = 19;
     private static final int DYN = 20;
     private static final int NOROT = 81;
@@ -154,8 +154,8 @@ public class ClientSettingsScreen extends Screen {
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
         }
-        voice.add(DND);
-        s.add(new Object[] {Lang.t("Voice chat"), voice.stream().mapToInt(Integer::intValue).toArray()});
+        voice.add(HIDE_REQUESTS);
+        s.add(new Object[] {Lang.t("Friends"), voice.stream().mapToInt(Integer::intValue).toArray()});
         java.util.List<Integer> perf = new java.util.ArrayList<>(java.util.List.of(DIST, DYN, NOROT));
         if (ClientSettings.dynamicFps) {
             perf.add(DYN_INACTIVE);
@@ -222,7 +222,7 @@ public class ClientSettingsScreen extends Screen {
             case MIC -> Lang.t("Call microphone");
             case PTT -> Lang.t("Push to talk");
             case PTT_KEY -> Lang.t("Push-to-talk key");
-            case DND -> Lang.t("Do not disturb (calls)");
+            case HIDE_REQUESTS -> Lang.t("Hide friend requests");
             case DIST -> Lang.t("Distance limits");
             case NOROT -> Lang.t("No texture rotation");
             case BGLOAD -> Lang.t("No loading screen");
@@ -233,7 +233,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == DND || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
     }
 
     private boolean toggleValue(int id) {
@@ -244,7 +244,7 @@ public class ClientSettingsScreen extends Screen {
             case SRV -> ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk;
-            case DND -> ClientSettings.dnd;
+            case HIDE_REQUESTS -> ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits;
             case NOROT -> ClientSettings.noTextureRotation;
             case BGLOAD -> ClientSettings.backgroundLoading;
@@ -264,7 +264,7 @@ public class ClientSettingsScreen extends Screen {
             case BGLOAD -> ClientSettings.backgroundLoading = !ClientSettings.backgroundLoading;
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
-            case DND -> ClientSettings.dnd = !ClientSettings.dnd;
+            case HIDE_REQUESTS -> ClientSettings.hideFriendRequests = !ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
             case NOROT -> {
                 ClientSettings.noTextureRotation = !ClientSettings.noTextureRotation;

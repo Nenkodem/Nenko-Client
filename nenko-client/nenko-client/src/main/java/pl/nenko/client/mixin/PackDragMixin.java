@@ -9,14 +9,17 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.PackDrag;
 
-/** Ekran paczek zasobow: przeciaganie wlaczonych paczek myszka. */
+/** Ekran paczek zasobow: przeciaganie paczek myszka. */
 @Mixin(PackSelectionScreen.class)
 public abstract class PackDragMixin {
     @Shadow
     private TransferableSelectionList selectedPackList;
 
+    @Shadow
+    private TransferableSelectionList availablePackList;
+
     @Inject(method = "tick", at = @At("TAIL"))
     private void nenko$drag(CallbackInfo ci) {
-        PackDrag.tick(selectedPackList);
+        PackDrag.tick((PackSelectionScreen) (Object) this, availablePackList, selectedPackList);
     }
 }

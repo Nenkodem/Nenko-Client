@@ -38,6 +38,8 @@ public final class ClientSettings {
     public static boolean noTextureRotation;
     /** Zamiast ekranu ladowania zasobow w swiecie: maly pasek w rogu. */
     public static boolean backgroundLoading;
+    /** Bez powiadomien i licznika zaproszen do znajomych (same zaproszenia zostaja w zakladce Add friend). */
+    public static boolean hideFriendRequests;
     /** Id paczek zasobow ustawionych nad paczka serwera (po jednym w linii). */
     public static String packsAboveServer = "";
     /** Zamiast wpisu na czacie po zrzucie ekranu: miniatura w rogu z edytorem i wysylaniem znajomym. */
