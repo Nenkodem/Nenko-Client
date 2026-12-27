@@ -197,11 +197,24 @@ public class ModuleSettingsScreen extends Screen {
 
     /** Stala wysokosc okna; gdy ustawien jest wiecej, lista sie przewija. */
     private int panelH() {
-        return Math.max(140, Math.min(this.height - 12, 44 + contentH() + 36 + 6));
+        return Math.max(140, Math.min(this.height - 12, 44 + warningH() + contentH() + 36 + 6));
+    }
+
+    /** Ostrzezenie nad ustawieniami (tylko Replay), zawiniete do szerokosci okna. */
+    private List<net.minecraft.util.FormattedCharSequence> warning() {
+        if (!(module instanceof pl.nenko.client.module.impl.ReplayModule)) {
+            return List.of();
+        }
+        return NenkoFont.split(this.font, Lang.t("Warning: while enabled, Replay can cost FPS even when you are not recording. If you rarely use it, turn it off for smoother gameplay."), panelW() - 36);
+    }
+
+    private int warningH() {
+        int lines = warning().size();
+        return lines == 0 ? 0 : lines * 10 + 12;
     }
 
     private int viewTop() {
-        return panelY() + 38;
+        return panelY() + 38 + warningH();
     }
 
     private int viewBottom() {
@@ -253,6 +266,14 @@ public class ModuleSettingsScreen extends Screen {
         // naglowek: ikona + nazwa
         Icons.draw(graphics, module.getId(), px + 12, py + 9, 20, Theme.ACCENT);
         Ui.text(graphics, module.getName(), px + 38, py + 12, 1.7f, Theme.TEXT);
+
+        List<net.minecraft.util.FormattedCharSequence> warning = warning();
+        if (!warning.isEmpty()) {
+            graphics.fill(px + 10, py + 36, px + pw - 10, py + 36 + warning.size() * 10 + 8, 0x33FFB020);
+            for (int i = 0; i < warning.size(); i++) {
+                NenkoFont.draw(graphics, this.font, warning.get(i), px + 18, py + 40 + i * 10, 0xFFFFC14D);
+            }
+        }
 
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         graphics.enableScissor(px, viewTop(), px + pw, viewBottom());

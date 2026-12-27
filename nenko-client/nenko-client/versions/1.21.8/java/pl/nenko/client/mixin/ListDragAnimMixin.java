@@ -29,7 +29,13 @@ public abstract class ListDragAnimMixin {
         RowAnim.end(graphics);
     }
 
-    @Inject(method = {"renderList", "renderListItems"}, at = @At("TAIL"))
+    // 1.20.1 - 1.20.2: renderList, nowsze: renderListItems (dziala to, ktore istnieje)
+    @Inject(method = "renderList", at = @At("TAIL"), require = 0)
+    private void nenko$rowFlushOld(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        RowAnim.flush(graphics);
+    }
+
+    @Inject(method = "renderListItems", at = @At("TAIL"), require = 0)
     private void nenko$rowFlush(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         RowAnim.flush(graphics);
     }

@@ -63,6 +63,7 @@ public final class Lang {
             Map.entry("Lock key", "Klawisz blokady"),
             Map.entry("Toggle mode", "Tryb przełączania"),
             Map.entry("Background resource loading", "Ładowanie paczek w tle"),
+            Map.entry("Warning: while enabled, Replay can cost FPS even when you are not recording. If you rarely use it, turn it off for smoother gameplay.", "Uwaga: włączony Replay może zabierać FPS, nawet gdy nie nagrywasz. Jeśli rzadko go używasz, dla płynniejszej gry lepiej go wyłączyć."),
             Map.entry("Loading resources", "Wczytywanie zasobów"),
             Map.entry("No texture rotation", "Bez obracania tekstur"),
             Map.entry("Distance limits", "Limity odległości"),

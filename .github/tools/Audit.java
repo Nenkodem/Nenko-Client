@@ -94,6 +94,18 @@ public class Audit {
 
     static final Set<String> INJ = Set.of("Inject", "Redirect", "ModifyVariable", "ModifyConstant", "ModifyArg", "ModifyArgs", "WrapOperation", "WrapWithCondition", "ModifyExpressionValue", "ModifyReturnValue", "WrapMethod");
 
+    // @Coerce Object: Mixin pozwala przyjac argument celu jako jego nadklase
+    static boolean coercedMatch(MethodModel m, List<ClassDesc> handler, List<ClassDesc> target) {
+        if (handler.size() != target.size()) return false;
+        var pa = m.findAttribute(Attributes.runtimeInvisibleParameterAnnotations()).map(a -> a.parameterAnnotations()).orElse(List.of());
+        for (int i = 0; i < handler.size(); i++) {
+            if (handler.get(i).equals(target.get(i))) continue;
+            boolean coerce = i < pa.size() && pa.get(i).stream().anyMatch(a -> a.className().stringValue().endsWith("/Coerce;"));
+            if (!coerce || target.get(i).isPrimitive() || !handler.get(i).descriptorString().equals("Ljava/lang/Object;")) return false;
+        }
+        return true;
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[0]);
         List<Path> files;
@@ -211,7 +223,7 @@ public class Audit {
                                         if (!hp.isEmpty()) hp.remove(hp.size() - 1);
                                         var tp = MethodTypeDesc.ofDescriptor(td).parameterList();
                                         // Mixin pozwala pominac wszystkie argumenty celu i przyjac samo CallbackInfo
-                                        if (hp.isEmpty() || hp.equals(tp)) descOk = true;
+                                        if (hp.isEmpty() || hp.equals(tp) || coercedMatch(m, hp, tp)) descOk = true;
                                     }
                                 }
                             }
