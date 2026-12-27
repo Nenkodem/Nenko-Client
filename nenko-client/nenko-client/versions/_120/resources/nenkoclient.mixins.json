@@ -46,7 +46,6 @@
     "ServerPackOrderMixin",
     "PackModelMixin",
     "LoadingOverlayAccessor",
-    "LoadingScreenMixin",
     "BackgroundOverlayMixin",
     "BackgroundReloadMixin",
 

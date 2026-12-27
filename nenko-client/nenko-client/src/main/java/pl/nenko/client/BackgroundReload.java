@@ -12,8 +12,7 @@ import java.util.function.Consumer;
 
 /**
  * Bez ekranu ladowania zasobow: w swiecie, w menu i przy wchodzeniu na serwer zamiast niego jest maly pasek
- * w prawym dolnym rogu. Przy starcie gry nie ma jeszcze czego pokazac, wiec zamiast ekranu Mojanga jest
- * czarne tlo z tym samym paskiem. Ustawienie domyslnie wylaczone.
+ * w prawym dolnym rogu. Przy starcie gry zostaje zwykly ekran. Ustawienie domyslnie wylaczone.
  */
 public final class BackgroundReload {
     private static ReloadInstance reload;
@@ -78,22 +77,6 @@ public final class BackgroundReload {
                 }
             });
         }
-    }
-
-    /** Przy starcie gry: zamalowuje ekran ladowania i zostawia sam pasek (czcionki jeszcze nie ma). */
-    public static void coverStartup(GuiGraphics graphics, ReloadInstance loading) {
-        if (started || !ClientSettings.backgroundLoading) {
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        int right = mc.getWindow().getGuiScaledWidth() - 8;
-        int bottom = mc.getWindow().getGuiScaledHeight() - 8;
-        float progress = Math.max(0f, Math.min(1f, loading.getActualProgress()));
-        Compat.overlayBegin(graphics);
-        graphics.fill(0, 0, right + 8, bottom + 8, 0xFF000000);
-        graphics.fill(right - 100, bottom - 3, right, bottom, 0xFF404040);
-        graphics.fill(right - 100, bottom - 3, right - 100 + (int) (100 * progress), bottom, 0xFF55DD55);
-        Compat.overlayEnd(graphics);
     }
 
     public static void render(GuiGraphics graphics) {
