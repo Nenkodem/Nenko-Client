@@ -58,7 +58,7 @@ public class SaveReplayScreen extends Screen {
         Ui.text(graphics, Lang.tr("replay.title", "Recording finished"), x() + 16, y() + 14, 1.3f, Theme.TEXT);
         long sec = Math.max(0, (pending.end() - pending.start()) / 1000);
         NenkoFont.draw(graphics, this.font, String.format("%d:%02d", sec / 60, sec % 60), x() + 16, y() + 30, Theme.MUTED);
-        nameBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, nameBox, "");
         boolean armed = discardArmed != 0 && System.currentTimeMillis() - discardArmed < 3000;
         int by = y() + H - 32;
         int bw = (W - 32 - 8) / 2;

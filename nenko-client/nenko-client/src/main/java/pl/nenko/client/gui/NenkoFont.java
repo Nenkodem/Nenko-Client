@@ -112,9 +112,35 @@ public final class NenkoFont {
      */
     public static void drawInput(GuiGraphics g, Font font, net.minecraft.client.gui.components.EditBox box,
                                  String hint, int x, int y, int width) {
+        drawInput(g, font, box, hint, x, y, width, 0xFFE0E0E0);
+    }
+
+    /** Cale pole w stylu Nenko: ramka w miejscu pola i tekst Nenko; pisanie i klikanie obsluguje EditBox. */
+    public static void field(GuiGraphics g, Font font, net.minecraft.client.gui.components.EditBox box, String hint) {
+        field(g, font, box, hint, 0xFFE0E0E0);
+    }
+
+    public static void field(GuiGraphics g, Font font, net.minecraft.client.gui.components.EditBox box, String hint,
+                             int textColor) {
+        int x = box.getX();
+        int y = box.getY();
+        int w = box.getWidth();
+        int h = box.getHeight();
+        Ui.draw9(g, Ui.BTN, x, y, w, h);
+        if (box.isFocused()) {
+            Ui.draw9(g, Ui.BTN_O, x, y, w, h);
+        }
+        if (!box.getHighlighted().isEmpty()) {
+            g.fill(x + 3, y + 3, x + 5 + Math.min(w - 8, width(font, box.getHighlighted())), y + h - 3, 0x663DDC84);
+        }
+        drawInput(g, font, box, hint, x + 4, y + (h - 8) / 2, w - 8, textColor);
+    }
+
+    private static void drawInput(GuiGraphics g, Font font, net.minecraft.client.gui.components.EditBox box,
+                                  String hint, int x, int y, int width, int textColor) {
         String value = box.getValue();
         if (value.isEmpty() && !box.isFocused()) {
-            draw(g, font, hint, x, y, 0xFF8A8A92);
+            draw(g, font, plainSubstrByWidth(font, hint, width), x, y, 0xFF8A8A92);
             return;
         }
         int cursor = Math.max(0, Math.min(box.getCursorPosition(), value.length()));
@@ -124,7 +150,7 @@ public final class NenkoFont {
             start++;
         }
         String shown = plainSubstrByWidth(font, value.substring(start), width);
-        draw(g, font, shown, x, y, 0xFFE0E0E0);
+        draw(g, font, shown, x, y, textColor);
         if (box.isFocused() && System.currentTimeMillis() / 500 % 2 == 0) {
             int cx = x + width(font, value.substring(start, cursor));
             g.fill(cx, y - 1, cx + 1, y + 9, 0xFFE0E0E0);

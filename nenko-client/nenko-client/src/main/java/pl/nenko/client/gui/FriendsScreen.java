@@ -569,7 +569,7 @@ public class FriendsScreen extends Screen {
         pollChat();
         drawChatHeader(graphics, f, mouseX, mouseY);
         drawMessages(graphics);
-        chatBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, chatBox, Lang.tr("friends.chathint", "Write a message..."));
         int sx = rightX() + rightW() - sendW();
         PixelIcons.button(graphics, sx, contentBottom() - 20, sendW(), 18, "send",
                 Ui.inRect(mouseX, mouseY, sx, contentBottom() - 20, sendW(), 18), true);
@@ -680,7 +680,7 @@ public class FriendsScreen extends Screen {
     private void drawAddTab(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         int x = leftX();
         int top = contentTop();
-        nickBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, nickBox, Lang.tr("friends.addhint", "Nickname..."));
         int bx = x + LEFT_W - 60;
         Ui.button(graphics, bx, top, 60, BOX_H, Lang.tr("friends.add", "Add"),
                 Ui.inRect(mouseX, mouseY, bx, top, 60, BOX_H));

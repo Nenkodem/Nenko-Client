@@ -135,8 +135,17 @@ jobs:
       - uses: actions/upload-artifact@v6
         with: { name: 'Nenko-Client-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar' }
 
+  # pobiera Gradle do cache raz, zeby rownolegle joby Forge nie probowaly zapisac go jednoczesnie (ostrzezenia)
+  forge-gradle:
+    name: forge gradle cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.7.1' }
+
   forge:
     name: forge ${{ matrix.target }}
+    needs: forge-gradle
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

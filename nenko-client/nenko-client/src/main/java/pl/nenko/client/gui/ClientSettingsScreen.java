@@ -327,7 +327,7 @@ public class ClientSettingsScreen extends Screen {
                 EditBox box = c.id() == DYN_INACTIVE ? inactiveBox : minimizedBox;
                 box.setX(c.x() + c.w() - 6 - BOX_W);
                 box.setY(cy);
-                box.render(graphics, mouseX, mouseY, delta);
+                NenkoFont.field(graphics, this.font, box, "");
                 if (c.id() == DYN_INACTIVE) {
                     boxInactive = true;
                 } else {

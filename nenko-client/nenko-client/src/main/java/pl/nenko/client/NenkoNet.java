@@ -268,9 +268,13 @@ public final class NenkoNet {
             for (Friend f : data.friends()) {
                 int before = prevUnread.getOrDefault(f.uuid(), 0);
                 if (f.unread() > before && !f.uuid().equals(chatOpen)) {
-                    String preview = f.lastImage() ? Lang.tr("friends.toast.image", "sent an image")
-                            : (f.last() == null || f.last().isEmpty() ? Lang.tr("friends.toast.message", "sent you a message") : f.last());
-                    Toasts.push(f.uuid(), f.name(), preview);
+                    if (f.lastImage()) {
+                        Toasts.push(f.uuid(), f.name(), Lang.tr("friends.toast.image", "sent an image"));
+                    } else if (f.last() == null || f.last().isEmpty()) {
+                        Toasts.push(f.uuid(), f.name(), Lang.tr("friends.toast.message", "sent you a message"));
+                    } else {
+                        Toasts.pushMessage(f.uuid(), f.name(), f.last());
+                    }
                 }
             }
             for (Friend f : data.incoming()) {

@@ -29,6 +29,7 @@ public class ProfilesScreen extends Screen {
 
     private Profiles.Profile sel = Profiles.active();
     private EditBox nameBox;
+    private int nameColor = 0xFFFFFFFF;
     private boolean syncing;
     private int profileScroll;
     private int moduleScroll;
@@ -143,7 +144,7 @@ public class ProfilesScreen extends Screen {
         nameBox.setResponder(value -> {
             if (!syncing && sel != null) {
                 Profiles.rename(sel, value);
-                nameBox.setTextColor(Profiles.canRename(sel, value) ? 0xFFFFFFFF : 0xFFFF5555);
+                nameColor = Profiles.canRename(sel, value) ? 0xFFFFFFFF : 0xFFFF5555;
             }
         });
         this.addRenderableWidget(nameBox);
@@ -156,7 +157,7 @@ public class ProfilesScreen extends Screen {
         }
         syncing = true;
         nameBox.setValue(sel == null ? "" : sel.name);
-        nameBox.setTextColor(0xFFFFFFFF);
+        nameColor = 0xFFFFFFFF;
         syncing = false;
     }
 
@@ -208,7 +209,7 @@ public class ProfilesScreen extends Screen {
                     py + 74, Theme.MUTED);
             drawModules(graphics, mouseX, mouseY);
         }
-        nameBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, nameBox, "", nameColor);
     }
 
     private void drawList(GuiGraphics graphics, int mouseX, int mouseY) {

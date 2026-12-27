@@ -20,6 +20,7 @@ public final class Toasts {
         final String name;
         String title;
         boolean global;
+        boolean message;
         List<String> lines;
         long shownAt;
 
@@ -54,7 +55,18 @@ public final class Toasts {
         }
     }
 
-    /** Powiadomienie od gracza: glowa, potem "Nick: wiadomosc" (za dlugie konczy sie na "..."). */
+    /** Wiadomosc od gracza: glowa, potem "Nick: wiadomosc". */
+    public static void pushMessage(String uuid, String name, String text) {
+        synchronized (LIST) {
+            if (LIST.size() < 5) {
+                Toast t = new Toast(text, uuid, name);
+                t.message = true;
+                LIST.add(t);
+            }
+        }
+    }
+
+    /** Powiadomienie o graczu: glowa, potem "Nick is online" itp. (za dlugie konczy sie na "..."). */
     public static void push(String uuid, String name, String text) {
         synchronized (LIST) {
             if (LIST.size() < 5) {
@@ -159,7 +171,7 @@ public final class Toasts {
                 boolean head = t.uuid != null;
                 boolean titled = t.title != null;
                 int h = titled ? H + 12 : H;
-                String full = head ? t.name + ": " + t.text : t.text;
+                String full = head ? t.name + (t.message ? ": " : " ") + t.text : t.text;
                 int maxText = Math.min(titled ? 260 : 230, graphics.guiWidth() / 2);
                 String shown = pl.nenko.client.gui.Ui.ellipsize(mc.font, full, maxText);
                 Component line = Component.literal(shown);

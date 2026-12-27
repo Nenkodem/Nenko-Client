@@ -228,8 +228,9 @@ public final class CallUi {
         }
         long handle = Compat.windowHandle(mc.getWindow());
         boolean down = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        int gw = mc.getWindow().getGuiScaledWidth();
-        int gh = mc.getWindow().getGuiScaledHeight();
+        // okienko rysuje sie w stalej wielkosci (FixedScale), wiec klikniecie liczymy w tych samych jednostkach
+        int gw = (int) Math.ceil(mc.getWindow().getWidth() / FixedScale.TARGET);
+        int gh = (int) Math.ceil(mc.getWindow().getHeight() / FixedScale.TARGET);
         double mx = mc.mouseHandler.xpos() * gw / (double) mc.getWindow().getScreenWidth();
         double my = mc.mouseHandler.ypos() * gh / (double) mc.getWindow().getScreenHeight();
         Mode m = mode(mc);

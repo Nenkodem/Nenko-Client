@@ -71,7 +71,7 @@ public abstract class ChatScreenMixin extends Screen {
             nenko$jumpPos = -1;
             nenko$unhighlight();
         });
-        this.addRenderableWidget(nenko$search);
+        this.addWidget(nenko$search); // tylko obsluga; rysujemy sami czcionka Nenko
     }
 
     /** Zamkniecie czatu czysci wyszukiwanie i podswietlenie. */
@@ -206,7 +206,12 @@ public abstract class ChatScreenMixin extends Screen {
     /** Licznik w polu wyszukiwania: ile wiadomosci znaleziono (albo ktora z nich jest teraz pokazana). */
     @Inject(method = "render", at = @At("TAIL"), require = 0)
     private void nenko$renderSearch(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (nenko$search == null || ChatModule.query.isBlank()) {
+        if (nenko$search == null) {
+            return;
+        }
+        pl.nenko.client.gui.NenkoFont.drawInput(graphics, this.font, nenko$search, Lang.t("Search chat..."),
+                nenko$search.getX(), nenko$search.getY(), nenko$search.getWidth());
+        if (ChatModule.query.isBlank()) {
             return;
         }
         String needle = ChatModule.query.trim().toLowerCase(Locale.ROOT);

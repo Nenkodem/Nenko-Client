@@ -192,7 +192,6 @@ public class NenkoClient implements ClientModInitializer {
             }
             NenkoNet.tick(client);
             pl.nenko.client.CallManager.tick(client);
-            pl.nenko.client.gui.CallUi.tick(client);
             pl.nenko.client.module.impl.ReplayModule.tickPending(client);
             pl.nenko.client.ReplayRecorder.tick(client);
             pl.nenko.client.ReplayPlayer.tick(client);

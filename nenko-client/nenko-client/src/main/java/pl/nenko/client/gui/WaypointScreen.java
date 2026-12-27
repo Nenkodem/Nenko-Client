@@ -484,12 +484,12 @@ public class WaypointScreen extends Screen {
                 Ui.inRect(mouseX, mouseY, backX, bottomY(), 80, 20));
 
         // pola tekstowe (widoczne tylko podczas edycji; pole wyszukiwania rysuje okno wyboru ikony)
-        nameBox.render(graphics, mouseX, mouseY, delta);
-        xBox.render(graphics, mouseX, mouseY, delta);
-        yBox.render(graphics, mouseX, mouseY, delta);
-        zBox.render(graphics, mouseX, mouseY, delta);
-        nearBox.render(graphics, mouseX, mouseY, delta);
-        sizeBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, nameBox, "");
+        NenkoFont.field(graphics, this.font, xBox, "");
+        NenkoFont.field(graphics, this.font, yBox, "");
+        NenkoFont.field(graphics, this.font, zBox, "");
+        NenkoFont.field(graphics, this.font, nearBox, "");
+        NenkoFont.field(graphics, this.font, sizeBox, "");
         if (pickingIcon) {
             drawIconPicker(graphics, mouseX, mouseY);
         }
@@ -714,7 +714,7 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL_O, x, y, toolW(), toolH());
 
         // wiersz 1: nazwa
-        nameBox.render(graphics, mouseX, mouseY, delta);
+        NenkoFont.field(graphics, this.font, nameBox, "");
 
         // wiersz 2: rozmiary
         drawStepper(graphics, x + 12, y + 36, "Icon size", target.size, mouseX, mouseY);
@@ -1213,13 +1213,7 @@ public class WaypointScreen extends Screen {
         Ui.draw9(graphics, Ui.PANEL, popX(), popY(), POP_W, POP_H);
         Ui.draw9(graphics, Ui.PANEL_O, popX(), popY(), POP_W, POP_H);
         NenkoFont.draw(graphics, this.font, Lang.t("Choose icon"), popX() + 14, popY() + 10, Theme.TEXT);
-        if (pl.nenko.client.ClientSettings.minecraftFont) {
-            searchBox.render(graphics, mouseX, mouseY, 0f);
-        } else {
-            Ui.draw9(graphics, Ui.BTN, searchBox.getX(), searchBox.getY(), searchBox.getWidth(), 18);
-            NenkoFont.drawInput(graphics, this.font, searchBox, Lang.t("Search items..."), searchBox.getX() + 6,
-                    searchBox.getY() + 5, searchBox.getWidth() - 12);
-        }
+        NenkoFont.field(graphics, this.font, searchBox, Lang.t("Search items..."));
 
         IconEntry hovered = null;
         int totalRows = (results.size() + COLS - 1) / COLS;

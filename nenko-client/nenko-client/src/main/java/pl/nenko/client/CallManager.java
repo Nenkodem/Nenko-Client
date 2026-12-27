@@ -144,6 +144,8 @@ public final class CallManager {
 
     /** Co klatke: czy trzymasz klawisz push-to-talk (GLFW wolno pytac tylko z glownego watku). */
     public static void pollInput() {
+        // myszka okienka rozmowy co klatke (co tick gubiloby krotkie klikniecia)
+        pl.nenko.client.gui.CallUi.tick(Minecraft.getInstance());
         if (!ClientSettings.pushToTalk || state != State.ACTIVE) {
             pttHeld = false;
             return;
