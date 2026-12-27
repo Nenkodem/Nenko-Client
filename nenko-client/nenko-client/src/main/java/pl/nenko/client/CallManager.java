@@ -69,6 +69,8 @@ public final class CallManager {
     private static float lastPitch;
     private static final long IDLE_FREEZE_MS = 60_000;
     private static volatile int budgetLevel;
+    /** Po dziennym limicie: rozmowa tylko na tym samym serwerze, bez przesylania glosu i wideo. */
+    private static volatile boolean pictureOnly;
     private static long lastInviteAt;
     private static long lastSync;
     private static int lastSelfieSent = -1;
@@ -255,6 +257,13 @@ public final class CallManager {
         return state == State.ACTIVE && video && !peerCameraOff();
     }
 
+    /** Czy rozmowca jest na tym samym serwerze i jego obraz mozemy narysowac u siebie. */
+    private static boolean localPossible(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        return LocalView.enabled() && name != null && mc.getConnection() != null
+                && mc.getConnection().getPlayerInfo(name) != null;
+    }
+
     public static boolean canCall() {
         return ClientSettings.onlineFeatures && socket != null && state == State.IDLE;
     }
@@ -384,7 +393,7 @@ public final class CallManager {
     private static void syncViewState(long now) {
         int selfie = selfie() ? 1 : 0;
         int local = LocalView.hasFrame() ? 1 : 0;
-        boolean periodic = now - lastSync > 2000;
+        boolean periodic = now - lastSync > (pictureOnly ? 10_000 : 2000);
         if (selfie != lastSelfieSent || periodic) {
             lastSelfieSent = selfie;
             sendMedia(3, new byte[] {(byte) selfie}, 1);
@@ -540,6 +549,7 @@ public final class CallManager {
                 peerUuid = m.get("from").getAsString();
                 peerName = m.get("name").getAsString();
                 video = m.has("video") && m.get("video").getAsBoolean();
+                pictureOnly = m.has("pictureOnly") && m.get("pictureOnly").getAsBoolean();
                 silent = ClientSettings.dnd;
                 setState(State.INCOMING);
                 lastRing = 0;
@@ -549,6 +559,7 @@ public final class CallManager {
             }
             case "accepted" -> {
                 if (state == State.OUTGOING) {
+                    pictureOnly = m.has("pictureOnly") && m.get("pictureOnly").getAsBoolean();
                     startActive();
                 }
             }
@@ -568,7 +579,8 @@ public final class CallManager {
             }
             case "budget" -> {
                 int level = m.has("level") ? m.get("level").getAsInt() : 0;
-                if (level >= 1 && budgetLevel < 1) {
+                // komunikat tylko w trwajacej rozmowie, ktora potrzebuje przesylanego wideo
+                if (level >= 1 && budgetLevel < 1 && state == State.ACTIVE && video && !localPossible(peerName)) {
                     Toasts.push(Lang.t("Video is limited right now (server load). Voice still works."));
                 }
                 budgetLevel = level;
@@ -612,6 +624,7 @@ public final class CallManager {
         o.addProperty("t", "invite");
         o.addProperty("to", uuid);
         o.addProperty("video", withVideo);
+        o.addProperty("local", withVideo && localPossible(name));
         sendText(o.toString());
     }
 
@@ -667,6 +680,11 @@ public final class CallManager {
             savedCamera = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
+        if (pictureOnly) {
+            Toasts.push(Lang.t("Daily limit: picture only, without voice."));
+        } else if (video && budgetLevel >= 1 && !localPossible(peerName)) {
+            Toasts.push(Lang.t("Video is limited right now (server load). Voice still works."));
+        }
         startAudio();
     }
 
@@ -681,6 +699,7 @@ public final class CallManager {
         peerLocal = false;
         LocalView.shutdown();
         silent = false;
+        pictureOnly = false;
         setState(State.IDLE);
     }
 
@@ -796,7 +815,7 @@ public final class CallManager {
 
     /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
     public static void captureHook() {
-        if (state != State.ACTIVE || !video || capturing || peerLocal || budgetLevel >= 1 || cameraOff
+        if (state != State.ACTIVE || !video || capturing || peerLocal || pictureOnly || budgetLevel >= 1 || cameraOff
                 || System.currentTimeMillis() - lastActive > IDLE_FREEZE_MS) {
             return;
         }
@@ -914,7 +933,7 @@ public final class CallManager {
                 }
                 read += n;
             }
-            if (read < FRAME_BYTES || muted || state != State.ACTIVE || SvcLink.micOff()) {
+            if (read < FRAME_BYTES || muted || pictureOnly || state != State.ACTIVE || SvcLink.micOff()) {
                 continue;
             }
             long sum = 0;

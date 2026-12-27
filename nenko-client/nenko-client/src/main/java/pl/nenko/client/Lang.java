@@ -32,6 +32,7 @@ public final class Lang {
             Map.entry("is calling you", "dzwoni do ciebie"),
             Map.entry("Busy", "Zajęty"),
             Map.entry("Friend is offline (needs Nenko Client)", "Znajomy jest offline (wymaga Nenko Client)"),
+            Map.entry("Daily limit: picture only, without voice.", "Dzienny limit: sam obraz, bez głosu."),
             Map.entry("Video is limited right now (server load). Voice still works.", "Wideo jest teraz ograniczone (obciążenie serwera). Głos nadal działa."),
             Map.entry("Calls are paused for today (server limit reached). Try again later.", "Rozmowy są dziś wstrzymane (limit serwera). Spróbuj później."),
             Map.entry("Wait a moment before calling again", "Poczekaj chwilę przed ponownym dzwonieniem"),

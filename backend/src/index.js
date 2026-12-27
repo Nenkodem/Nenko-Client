@@ -199,6 +199,8 @@ export class CallHub {
     if (typeof msg !== 'string') {
       // przy 80% budzetu wideo wylaczone (dzwiek i male wiadomosci stanu dalej ida)
       if (this.level >= 1 && msg.byteLength > 0 && new Uint8Array(msg)[0] === 2) return;
+      // rozmowa "tylko obraz": dzwiek (1) i wideo (2) nie sa przekazywane
+      if (me.pictureOnly && msg.byteLength > 0 && new Uint8Array(msg)[0] <= 2) return;
       if (me.peer && msg.byteLength <= 65536) {
         const o = this.find(me.peer);
         if (o) { try { o.send(msg); } catch (e) { /* ignore */ } }
@@ -209,7 +211,9 @@ export class CallHub {
     try { m = JSON.parse(msg); } catch (e) { return; }
     if (m.t === 'invite') {
       const to = String(m.to || '').toLowerCase();
-      if (this.level >= 2) return this.send(ws, { t: 'limit' });
+      // po przekroczeniu limitu zostaje FaceTime na tym samym serwerze: obraz rysuje sie u gracza, glosu nie przesylamy
+      const pictureOnly = this.level >= 2;
+      if (pictureOnly && !(m.video && m.local)) return this.send(ws, { t: 'limit' });
       const nowT = Date.now();
       const last = this.lastInvite.get(me.uuid) || 0;
       if (nowT - last < 10000) return this.send(ws, { t: 'cooldown', wait: 10000 - (nowT - last) });
@@ -220,15 +224,15 @@ export class CallHub {
       if (!target || !(await this.areFriends(me.uuid, to))) return this.send(ws, { t: 'unavailable', to });
       const ta = target.deserializeAttachment() || {};
       if (ta.peer || ta.pending) return this.send(ws, { t: 'busy', to });
-      this.setAtt(ws, { pending: to });
-      this.setAtt(target, { pending: me.uuid });
-      this.send(target, { t: 'invite', from: me.uuid, name: me.name, video: !!m.video });
+      this.setAtt(ws, { pending: to, pictureOnly });
+      this.setAtt(target, { pending: me.uuid, pictureOnly });
+      this.send(target, { t: 'invite', from: me.uuid, name: me.name, video: !!m.video, pictureOnly });
     } else if (m.t === 'accept') {
       const caller = me.pending ? this.find(me.pending) : null;
       if (!caller) return this.send(ws, { t: 'ended' });
       this.setAtt(ws, { peer: me.pending, pending: null });
       this.setAtt(caller, { peer: me.uuid, pending: null });
-      this.send(caller, { t: 'accepted', from: me.uuid, name: me.name });
+      this.send(caller, { t: 'accepted', from: me.uuid, name: me.name, pictureOnly: !!me.pictureOnly });
     } else if (m.t === 'decline') {
       const caller = me.pending ? this.find(me.pending) : null;
       this.setAtt(ws, { pending: null });
