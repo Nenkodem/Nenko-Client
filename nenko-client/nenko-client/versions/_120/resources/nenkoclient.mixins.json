@@ -7,6 +7,8 @@
   "client": [
     "CameraMixin",
     "MinecraftTargetMixin",
+    "GlobalsMixin",
+    "LocalViewInvokerMixin",
     "GameRendererMixin",
     "MouseHandlerMixin",
     "EntityTurnMixin",

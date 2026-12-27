@@ -186,8 +186,9 @@ public final class Compat {
         graphics.nextStratum();
     }
 
-    /** Zrzut glownego bufora klatki (do FaceTime): w 26.2+ niedostepny, rozmowa uzywa zwyklego obrazu. */
+    /** Zrzut glownego bufora klatki (do FaceTime); out dostaje obraz, ktory musi sam zamknac. */
     public static void capture(java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> out) {
+        net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), out);
     }
 
     /** Rysowanie nad zawartoscia ekranu (od 1.21.6 kolejnosc wynika z kolejnosci rysowania). */

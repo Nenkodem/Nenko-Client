@@ -1,30 +1,20 @@
 package pl.nenko.client;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.HitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import pl.nenko.client.mixin.MinecraftTargetMixin;
 
 /**
  * FaceTime w trybie "ten sam serwer" (eksperyment): zamiast wysylac obraz przez internet, rysujemy swiat
- * drugi raz z kamery rozmowcy (jego gracz jest u nas zaladowany) do osobnej tekstury ~15 razy na sekunde.
- * Tylko 1.21.11. Gdy cos pojdzie nie tak, tryb sam sie wylacza i wraca zwykle wideo.
+ * drugi raz z kamery rozmowcy (jego gracz jest u nas zaladowany) do osobnej tekstury.
+ * Czesc zalezna od wersji gry jest w LocalViewBackend (nakladki versions/). Gdy cos pojdzie nie tak, tryb sam sie wylacza i wraca zwykle wideo.
  */
 public final class LocalView {
     private static final Logger LOG = LoggerFactory.getLogger("NenkoLocalView");
-    private static final Identifier ID = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "call/local");
     private static final long MIN_EVERY_MS = 8;
     private static final long MAX_EVERY_MS = 50;
     private static long everyMs = 16;
@@ -35,23 +25,8 @@ public final class LocalView {
     private static boolean rendering;
     private static long lastRender;
     private static volatile long lastFrame;
-    private static TextureTarget target;
 
     private LocalView() {
-    }
-
-    /** Tekstura nakladka na kolorowy bufor naszego celu renderowania (bez wlasnego zwalniania). */
-    private static final class TargetTexture extends AbstractTexture {
-        TargetTexture(RenderTarget t) {
-            this.texture = t.getColorTexture();
-            this.textureView = t.getColorTextureView();
-            this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR);
-        }
-
-        @Override
-        public void close() {
-            // cel renderowania zamykamy sami
-        }
     }
 
     public static boolean supported() {
@@ -85,18 +60,13 @@ public final class LocalView {
     }
 
     public static void draw(GuiGraphics g, int x, int y, int w, int h) {
-        g.blit(ID, x, y, x + w, y + h, 0f, 1f, 1f, 0f);
+        LocalViewBackend.draw(g, x, y, w, h);
     }
 
     public static void shutdown() {
         lastFrame = 0;
         failed = false;
-        if (target != null) {
-            Minecraft mc = Minecraft.getInstance();
-            mc.getTextureManager().release(ID);
-            target.destroyBuffers();
-            target = null;
-        }
+        LocalViewBackend.release(Minecraft.getInstance());
     }
 
     private static AbstractClientPlayer find(Minecraft mc, String name) {
@@ -104,23 +74,11 @@ public final class LocalView {
             return null;
         }
         for (AbstractClientPlayer p : mc.level.players()) {
-            if (p != mc.player && name.equalsIgnoreCase(p.getGameProfile().name())) {
+            if (p != mc.player && name.equalsIgnoreCase(p.getName().getString())) {
                 return p;
             }
         }
         return null;
-    }
-
-    private static void ensureTarget(Minecraft mc, int w, int h) {
-        if (target != null && target.width == w && target.height == h) {
-            return;
-        }
-        TextureTarget old = target;
-        target = new TextureTarget("nenko_local_view", w, h, true);
-        mc.getTextureManager().register(ID, new TargetTexture(target));
-        if (old != null) {
-            old.destroyBuffers();
-        }
     }
 
     /** Wolane na koncu klatki (po narysowaniu naszego widoku i GUI). */
@@ -142,33 +100,24 @@ public final class LocalView {
         int w = Math.max(64, mc.getWindow().getWidth() / 2);
         int h = Math.max(64, mc.getWindow().getHeight() / 2);
 
-        RenderTarget prevTarget = mc.getMainRenderTarget();
         Entity prevCam = mc.getCameraEntity();
         CameraType prevType = mc.options.getCameraType();
-        HitResult prevHit = mc.hitResult;
-        Entity prevPick = mc.crosshairPickEntity;
-        DeltaTracker dt = mc.getDeltaTracker();
         long t0 = System.nanoTime();
         rendering = true;
         try {
-            ensureTarget(mc, w, h);
-            ((MinecraftTargetMixin) (Object) mc).nenko$setMainTarget(target);
+            LocalViewBackend.ensure(mc, w, h);
             mc.options.setCameraType(CallManager.remoteSelfie() ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
             mc.setCameraEntity(p);
-            mc.gameRenderer.updateCamera(dt);
-            mc.gameRenderer.renderLevel(dt);
+            LocalViewBackend.render(mc);
             lastFrame = System.currentTimeMillis();
         } catch (Throwable t) {
             failed = true;
             LOG.error("Local FaceTime view failed, falling back to normal video", t);
         } finally {
             try {
-                ((MinecraftTargetMixin) (Object) mc).nenko$setMainTarget(prevTarget);
                 mc.options.setCameraType(prevType);
                 mc.setCameraEntity(prevCam);
-                mc.hitResult = prevHit;
-                mc.crosshairPickEntity = prevPick;
-                mc.gameRenderer.updateCamera(dt);
+                LocalViewBackend.restore(mc);
             } catch (Throwable t) {
                 LOG.error("Could not restore camera after local view", t);
             }
