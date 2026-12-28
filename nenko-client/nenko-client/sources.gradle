@@ -93,6 +93,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                     l = l.replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.renderer.pipeline.RenderPipelines')
                     l = l.replace('net.minecraft.client.renderer.texture.DynamicTexture', 'pl.nenko.client.compat.DynamicTexture')
                     l = l.replaceAll(/(\S*getTextureManager\(\))\.register\((\w+), /, 'pl.nenko.client.compat.DynamicTexture.register($1, $2, ')
+                    l = l.replaceAll(/public void extractBackground\(GuiGraphicsExtractor (\w+), int \w+, int \w+, float \w+\)/, 'public void extractBackground(GuiGraphicsExtractor $1)')
                     l = l.replaceAll(/void extractRenderState\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\) \{/, 'void extractRenderState(GuiGraphicsExtractor $1) { int $2 = $1.mouseX(); int $3 = $1.mouseY(); float $4 = $1.partialTicks();')
                     l = l.replaceAll(/(?<!PlayerFaceExtractor)(?<=[\w)])\.extractRenderState\((\w+), [^;]*\);/, '.extractRenderState($1);')
                     l = l.replaceAll(/\((\w+), graphics, mouseX, mouseY, (\w+)\) -> \{/, '($1, graphics) -> { final int mouseX = graphics.mouseX(); final int mouseY = graphics.mouseY(); final float $2 = graphics.partialTicks();')
