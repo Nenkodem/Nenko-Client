@@ -38,7 +38,8 @@ public final class EmotePreview {
     }
 
     /** Postac stoi stopami w punkcie (cx, feet); scale = piksele na blok. */
-    public static void draw(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
+    public static void draw(GuiGraphics graphics, Emotes.Emote emote, float time, float spin,
+                            float cx, float feet, float scale) {
         Emotes.Limbs limbs = new Emotes.Limbs();
         Emotes.limbs(emote, time, limbs);
         Emotes.Body b = Emotes.body(emote, time);
@@ -46,12 +47,22 @@ public final class EmotePreview {
         Emotes.Body body = new Emotes.Body(b.x(), b.y() * 0.35f, b.z(), b.pivot(), b.yaw(), b.roll(), b.pitch());
         // lekko z boku, zeby bylo widac glebie; pompki prawie z profilu
         float view = emote == Emotes.Emote.PUSHUPS ? 60f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
-        render(graphics, limbs, body, view, false, cx, feet, scale);
+        render(graphics, limbs, body, view + spin, false, cx, feet, scale);
+    }
+
+    public static void draw(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
+        draw(graphics, emote, time, 0f, cx, feet, scale);
     }
 
     /** Skin od tylu z peleryna. */
     public static void drawCape(GuiGraphics graphics, float cx, float feet, float scale) {
-        render(graphics, new Emotes.Limbs(), new Emotes.Body(0f, 0f, 0f, 0f, 0f, 0f, 0f), 200f, true, cx, feet, scale);
+        drawCape(graphics, 0f, cx, feet, scale);
+    }
+
+    /** Jak wyzej, dodatkowo obrocone o spin stopni. */
+    public static void drawCape(GuiGraphics graphics, float spin, float cx, float feet, float scale) {
+        render(graphics, new Emotes.Limbs(), new Emotes.Body(0f, 0f, 0f, 0f, 0f, 0f, 0f), 200f + spin, true,
+                cx, feet, scale);
     }
 
     private static void render(GuiGraphics graphics, Emotes.Limbs limbs, Emotes.Body body, float view, boolean cape,
@@ -88,13 +99,27 @@ public final class EmotePreview {
         part(faces, world, limbs.leftLeg, 1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 16, 48, 0, 48, 0.25f, cx, feet, scale);
         // od najdalszej do najblizszej
         faces.sort(Comparator.comparingDouble((Face f) -> -f.depth()));
-        blit(graphics, skin, faces, 1, 64, 64);
-        if (cape) {
-            // zewnetrzna strona peleryny, lekko odchylona od plecow
-            List<Face> back = new ArrayList<>(1);
-            Matrix4f m = new Matrix4f(world).translate(0f, 0f, 2.6f).rotateX(rad(7f));
-            face(back, m, 5f, 0f, 0f, -5f, 0f, 0f, 5f, 16f, 0f, 1, 1, 10, 16, cx, feet, scale);
-            blit(graphics, CAPE, back, 16, 1024, 512);
+        if (!cape) {
+            blit(graphics, skin, faces, 1, 64, 64);
+            return;
+        }
+        // peleryna: cienka plyta za plecami, lekko odchylona. Cala postac jest po jednej jej stronie,
+        // wiec rysujemy ja w calosci po postaci (widok od tylu) albo przed nia (od przodu).
+        Matrix4f m = new Matrix4f(world).translate(0f, 0f, 2.3f).rotateX(rad(7f));
+        List<Face> outer = new ArrayList<>(1);
+        face(outer, m, 5f, 0f, 1f, -5f, 0f, 1f, 5f, 16f, 1f, 1, 1, 10, 16, cx, feet, scale);
+        List<Face> rest = new ArrayList<>(3);
+        face(rest, m, -5f, 0f, 0f, 5f, 0f, 0f, -5f, 16f, 0f, 12, 1, 10, 16, cx, feet, scale);
+        face(rest, m, -5f, 0f, 1f, -5f, 0f, 0f, -5f, 16f, 1f, 0, 1, 1, 16, cx, feet, scale);
+        face(rest, m, 5f, 0f, 0f, 5f, 0f, 1f, 5f, 16f, 0f, 11, 1, 1, 16, cx, feet, scale);
+        boolean fromBehind = !outer.isEmpty();
+        if (fromBehind) {
+            blit(graphics, skin, faces, 1, 64, 64);
+        }
+        blit(graphics, CAPE, rest, 16, 1024, 512);
+        blit(graphics, CAPE, outer, 16, 1024, 512);
+        if (!fromBehind) {
+            blit(graphics, skin, faces, 1, 64, 64);
         }
     }
 

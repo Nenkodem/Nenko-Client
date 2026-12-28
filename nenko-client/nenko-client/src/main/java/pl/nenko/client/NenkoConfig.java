@@ -65,8 +65,10 @@ public final class NenkoConfig {
         ClientSettings.nenkoMenu = Boolean.parseBoolean(props.getProperty("client.nmenu", "true"));
         ClientSettings.nenkoPause = Boolean.parseBoolean(props.getProperty("client.npause", "true"));
         ClientSettings.capeOn = Boolean.parseBoolean(props.getProperty("client.cape", "false"));
-        ClientSettings.emotesOff.clear();
-        ClientSettings.emotesOff.addAll(java.util.Arrays.asList(props.getProperty("client.emotesoff", "").split(",")));
+        String[] slots = props.getProperty("client.emoteslots", "").split(",", -1);
+        if (slots.length == ClientSettings.emoteSlots.length) {
+            System.arraycopy(slots, 0, ClientSettings.emoteSlots, 0, slots.length);
+        }
         ClientSettings.minecraftFont = Boolean.parseBoolean(props.getProperty("client.mcfont", "false"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
@@ -183,7 +185,7 @@ public final class NenkoConfig {
         props.setProperty("client.nmenu", String.valueOf(ClientSettings.nenkoMenu));
         props.setProperty("client.npause", String.valueOf(ClientSettings.nenkoPause));
         props.setProperty("client.cape", String.valueOf(ClientSettings.capeOn));
-        props.setProperty("client.emotesoff", String.join(",", ClientSettings.emotesOff));
+        props.setProperty("client.emoteslots", String.join(",", ClientSettings.emoteSlots));
         props.setProperty("client.mcfont", String.valueOf(ClientSettings.minecraftFont));
         for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
             props.setProperty("bind." + e.getKey(), e.getValue().saveString());

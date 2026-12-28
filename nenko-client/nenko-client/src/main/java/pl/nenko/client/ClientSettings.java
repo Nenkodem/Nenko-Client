@@ -54,8 +54,9 @@ public final class ClientSettings {
     public static boolean nenkoPause = true;
     /** Czy zalozona jest peleryna Nenko (kosmetyki). */
     public static boolean capeOn;
-    /** Emotki zdjete z kola (nazwy z Emotes.Emote). */
-    public static final java.util.Set<String> emotesOff = new java.util.HashSet<>();
+    /** Miejsca na kole emotek (nazwa z Emotes.Emote albo "" = puste), od gory zgodnie z zegarem. */
+    public static final String[] emoteSlots = {"WAVE", "DANCE", "BREAKDANCE", "BACKFLIP", "PUSHUPS", "HELICOPTER",
+            "FLOSS", "ZOMBIE"};
     /** Czy uzywac czcionki Minecrafta zamiast wlasnej czcionki interfejsu Nenko. */
     public static boolean minecraftFont;
     public static boolean dynamicFps;

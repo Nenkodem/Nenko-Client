@@ -34,15 +34,32 @@ public final class Emotes {
         }
     }
 
-    /** Emotki zalozone w ekwipunku, czyli te w kole. */
-    public static java.util.List<Emote> equipped() {
-        java.util.List<Emote> out = new java.util.ArrayList<>();
+    /** Emotka w danym miejscu kola albo null. */
+    public static Emote inSlot(int slot) {
         for (Emote e : Emote.values()) {
-            if (!ClientSettings.emotesOff.contains(e.name()) && out.size() < 8) {
-                out.add(e);
+            if (e.name().equals(ClientSettings.emoteSlots[slot])) {
+                return e;
             }
         }
-        return out;
+        return null;
+    }
+
+    public static boolean equipped(Emote emote) {
+        return java.util.Arrays.asList(ClientSettings.emoteSlots).contains(emote.name());
+    }
+
+    public static void unequip(Emote emote) {
+        for (int i = 0; i < ClientSettings.emoteSlots.length; i++) {
+            if (ClientSettings.emoteSlots[i].equals(emote.name())) {
+                ClientSettings.emoteSlots[i] = "";
+            }
+        }
+    }
+
+    /** Wklada emotke w wybrane miejsce (to, co tam bylo, wypada z kola). */
+    public static void equip(Emote emote, int slot) {
+        unequip(emote);
+        ClientSettings.emoteSlots[slot] = emote.name();
     }
 
     private static Emote current;
