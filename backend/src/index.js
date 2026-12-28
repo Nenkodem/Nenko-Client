@@ -96,6 +96,7 @@ export class CallHub {
     this.unsaved = 0;
     this.level = 0;
     this.lastInvite = new Map();
+    this.lastEmote = new Map();
     // budzet dzienny rozmow zapisany, zeby przezyl hibernacje obiektu
     state.blockConcurrencyWhile(async () => {
       const b = await state.storage.get('budget');
@@ -209,7 +210,22 @@ export class CallHub {
     }
     let m;
     try { m = JSON.parse(msg); } catch (e) { return; }
-    if (m.t === 'invite') {
+    if (m.t === 'emote') {
+      // emotki wysylaja tylko wlasciciele kosmetykow; hub przekazuje je podanym graczom (ci z tego samego serwera gry)
+      if (!CAPE_OWNERS.has(me.uuid)) return;
+      const e = ['WAVE', 'DANCE', 'BREAKDANCE'].includes(m.e) ? m.e : '';
+      if (e) {
+        const nowE = Date.now();
+        if (nowE - (this.lastEmote.get(me.uuid) || 0) < 1000) return;
+        this.lastEmote.set(me.uuid, nowE);
+      }
+      const targets = new Set(Array.isArray(m.to) ? m.to.slice(0, 200).map((u) => String(u).toLowerCase()) : []);
+      targets.delete(me.uuid);
+      for (const u of targets) {
+        const o = /^[0-9a-f]{32}$/.test(u) ? this.find(u) : null;
+        if (o) this.send(o, { t: 'emote', from: me.uuid, e });
+      }
+    } else if (m.t === 'invite') {
       const to = String(m.to || '').toLowerCase();
       // po przekroczeniu limitu zostaje FaceTime na tym samym serwerze: obraz rysuje sie u gracza, glosu nie przesylamy
       const pictureOnly = this.level >= 2;

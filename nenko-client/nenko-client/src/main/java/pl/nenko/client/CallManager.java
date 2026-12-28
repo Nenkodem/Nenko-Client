@@ -409,6 +409,11 @@ public final class CallManager {
         }
     }
 
+    /** Emotka idzie tym samym polaczeniem co rozmowy. */
+    static void sendEmote(JsonObject message) {
+        sendText(message.toString());
+    }
+
     private static void closeSocket() {
         WebSocket ws = socket;
         socket = null;
@@ -579,6 +584,7 @@ public final class CallManager {
                 Toasts.push(Lang.t("Friend is offline (needs Nenko Client)"));
                 cleanup();
             }
+            case "emote" -> Emotes.remote(m.get("from").getAsString(), m.get("e").getAsString());
             case "budget" -> {
                 int level = m.has("level") ? m.get("level").getAsInt() : 0;
                 // komunikat tylko w trwajacej rozmowie, ktora potrzebuje przesylanego wideo

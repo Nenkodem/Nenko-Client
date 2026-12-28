@@ -1,14 +1,22 @@
 package pl.nenko.client;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Testowe emotki (machanie, taniec, breakdance) - tylko dla wlascicieli kosmetykow. Animacja jest lokalna:
- * widzisz ja u siebie (kamera z przodu), inni gracze jej jeszcze nie widza. Ruch, kucniecie albo cios przerywaja.
+ * Testowe emotki (machanie, taniec, breakdance) - uzywac moga tylko wlasciciele kosmetykow. Widza je wszyscy gracze
+ * z Nenko Client na tym samym serwerze (przez backend). Ruch, kucniecie albo cios przerywaja.
  */
 public final class Emotes {
     public enum Emote {
@@ -30,6 +38,15 @@ public final class Emotes {
     private static double z;
     private static CameraType cameraBefore;
 
+    private record Playing(Emote emote, long startedAt) {
+        float time() {
+            return (System.nanoTime() - startedAt) / 1.0e9f;
+        }
+    }
+
+    /** Emotki innych graczy: UUID bez myslnikow -> co i od kiedy. */
+    private static final Map<String, Playing> OTHERS = new HashMap<>();
+
     private Emotes() {
     }
 
@@ -47,6 +64,40 @@ public final class Emotes {
         y = mc.player.getY();
         z = mc.player.getZ();
         mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        send(mc, emote.name());
+    }
+
+    /** Wysyla start albo stop (pusty napis) do graczy z tego samego serwera. */
+    private static void send(Minecraft mc, String emote) {
+        if (mc.getConnection() == null) {
+            return;
+        }
+        JsonArray to = new JsonArray();
+        for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
+            if (to.size() >= 200) {
+                break;
+            }
+            to.add(Compat.playerUuid(info));
+        }
+        JsonObject message = new JsonObject();
+        message.addProperty("t", "emote");
+        message.addProperty("e", emote);
+        message.add("to", to);
+        CallManager.sendEmote(message);
+    }
+
+    /** Emotka od innego gracza. */
+    static void remote(String uuid, String emote) {
+        OTHERS.remove(uuid);
+        for (Emote e : Emote.values()) {
+            if (e.name().equals(emote) && CapeManager.owns(fromPlain(uuid))) {
+                OTHERS.put(uuid, new Playing(e, System.nanoTime()));
+            }
+        }
+    }
+
+    private static java.util.UUID fromPlain(String uuid) {
+        return java.util.UUID.fromString(uuid.replaceFirst("(\\w{8})(\\w{4})(\\w{4})(\\w{4})(\\w{12})", "$1-$2-$3-$4-$5"));
     }
 
     private static float time() {
@@ -54,12 +105,16 @@ public final class Emotes {
     }
 
     public static void tick(Minecraft mc) {
+        if (mc.level == null) {
+            OTHERS.clear();
+        }
         if (current == null) {
             return;
         }
         if (mc.player == null || !mc.player.isAlive() || mc.options.keyAttack.isDown() || mc.player.isShiftKeyDown()
                 || time() > current.seconds || moved(mc)) {
             current = null;
+            send(mc, "");
             if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT && cameraBefore != null) {
                 mc.options.setCameraType(cameraBefore);
             }
@@ -73,19 +128,36 @@ public final class Emotes {
         return dx * dx + dy * dy + dz * dz > 0.04;
     }
 
-    /** Czy gracz o tym id encji wykonuje teraz emotke (na razie tylko Ty). */
-    private static boolean plays(int entityId) {
+    /** Emotka gracza o tym id encji (Twoja albo innego gracza) lub null. */
+    private static Playing playing(int entityId) {
+        if (current == null && OTHERS.isEmpty()) {
+            return null;
+        }
         Minecraft mc = Minecraft.getInstance();
-        return current != null && mc.player != null && mc.player.getId() == entityId;
+        if (mc.player != null && mc.player.getId() == entityId) {
+            return current == null ? null : new Playing(current, startedAt);
+        }
+        Entity entity = mc.level == null ? null : mc.level.getEntity(entityId);
+        if (!(entity instanceof Player)) {
+            return null;
+        }
+        String key = entity.getUUID().toString().replace("-", "");
+        Playing other = OTHERS.get(key);
+        if (other != null && other.time() > other.emote().seconds) {
+            OTHERS.remove(key);
+            return null;
+        }
+        return other;
     }
 
     /** Ustawia rece, nogi i glowe; wolane po animacji vanilli. */
     public static void pose(HumanoidModel<?> model, int entityId) {
-        if (!plays(entityId)) {
+        Playing p = playing(entityId);
+        if (p == null) {
             return;
         }
-        float t = time();
-        switch (current) {
+        float t = p.time();
+        switch (p.emote()) {
             case WAVE -> {
                 model.rightArm.xRot = 0f;
                 model.rightArm.yRot = 0f;
@@ -123,13 +195,14 @@ public final class Emotes {
 
     /** Ruch calej postaci: podskoki w tancu, krecenie na glowie w breakdance. */
     public static void transform(PoseStack pose, int entityId) {
-        if (!plays(entityId)) {
+        Playing p = playing(entityId);
+        if (p == null) {
             return;
         }
-        float t = time();
-        if (current == Emote.DANCE) {
+        float t = p.time();
+        if (p.emote() == Emote.DANCE) {
             pose.translate(0f, 0.08f * Math.abs(sin(t * 6f)), 0f);
-        } else if (current == Emote.BREAKDANCE) {
+        } else if (p.emote() == Emote.BREAKDANCE) {
             pose.translate(0f, 0.94f, 0f);
             pose.mulPose(Axis.YP.rotationDegrees((t * 400f) % 360f));
             pose.mulPose(Axis.ZP.rotationDegrees(180f));
