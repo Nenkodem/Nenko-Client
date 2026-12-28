@@ -55,6 +55,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int PTT = 11;
     private static final int PTT_KEY = 12;
     private static final int HIDE_REQUESTS = 14;
+    private static final int EMOTE_KEY_ROW = 15;
     private static final int DIST = 19;
     private static final int DYN = 20;
     private static final int NOROT = 81;
@@ -149,7 +150,14 @@ public class ClientSettingsScreen extends Screen {
 
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
-        s.add(new Object[] {Lang.t("General"), Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS}});
+        // klawisz kola emotek tylko dla tych, ktorzy moga ich uzywac
+        int[] general = Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS};
+        if (pl.nenko.client.CapeManager.ownsSelf()) {
+            java.util.List<Integer> ids = new java.util.ArrayList<>(java.util.Arrays.stream(general).boxed().toList());
+            ids.add(ids.indexOf(FRIENDS_KEY_ROW) + 1, EMOTE_KEY_ROW);
+            general = ids.stream().mapToInt(Integer::intValue).toArray();
+        }
+        s.add(new Object[] {Lang.t("General"), general});
         java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
@@ -214,6 +222,7 @@ public class ClientSettingsScreen extends Screen {
             case LANG -> Lang.t("Language");
             case MENU_KEY -> Lang.t("Menu key");
             case FRIENDS_KEY_ROW -> Lang.t("Friends key");
+            case EMOTE_KEY_ROW -> Lang.t("Emote wheel key");
             case ANIM -> Lang.t("Menu animation");
             case SHOT -> Lang.t("Screenshot manager");
             case BORDERLESS -> Lang.t("Borderless fullscreen");
@@ -278,12 +287,16 @@ public class ClientSettingsScreen extends Screen {
         NenkoConfig.save(NenkoClient.MODULES);
     }
 
+    private static int keyIndex(int id) {
+        return id == MENU_KEY ? 1 : id == FRIENDS_KEY_ROW ? 2 : id == EMOTE_KEY_ROW ? 4 : 3;
+    }
+
     private String keyLabel(int id) {
-        int index = id == MENU_KEY ? 1 : id == FRIENDS_KEY_ROW ? 2 : 3;
+        int index = keyIndex(id);
         if (listening == index) {
             return Lang.tr("ui.presskey");
         }
-        var key = id == MENU_KEY ? NenkoClient.OPEN_GUI_KEY : id == FRIENDS_KEY_ROW ? NenkoClient.FRIENDS_KEY : NenkoClient.CALL_PTT_KEY;
+        var key = id == EMOTE_KEY_ROW ? NenkoClient.EMOTE_KEY : id == MENU_KEY ? NenkoClient.OPEN_GUI_KEY : id == FRIENDS_KEY_ROW ? NenkoClient.FRIENDS_KEY : NenkoClient.CALL_PTT_KEY;
         return key.getTranslatedKeyMessage().getString();
     }
 
@@ -334,7 +347,7 @@ public class ClientSettingsScreen extends Screen {
                     boxMin = true;
                 }
             } else {
-                int index = c.id() == MENU_KEY ? 1 : c.id() == FRIENDS_KEY_ROW ? 2 : 3;
+                int index = keyIndex(c.id());
                 Ui.button(graphics, cx, cy, cw, BTN_H, keyLabel(c.id()), listening == index || overCtrl);
             }
         }
@@ -406,7 +419,7 @@ public class ClientSettingsScreen extends Screen {
     // ---------- obsluga ----------
 
     private void bind(InputConstants.Key key) {
-        KeyMapping mapping = listening == 2 ? NenkoClient.FRIENDS_KEY
+        KeyMapping mapping = listening == 4 ? NenkoClient.EMOTE_KEY : listening == 2 ? NenkoClient.FRIENDS_KEY
                 : listening == 3 ? NenkoClient.CALL_PTT_KEY : NenkoClient.OPEN_GUI_KEY;
         mapping.setKey(key);
         KeyMapping.resetMapping();
@@ -486,8 +499,8 @@ public class ClientSettingsScreen extends Screen {
                 micOpen = true;
                 return true;
             }
-            if ((c.id() == MENU_KEY || c.id() == FRIENDS_KEY_ROW || c.id() == PTT_KEY) && event.button() == 0 && onCtrl) {
-                listening = c.id() == MENU_KEY ? 1 : c.id() == FRIENDS_KEY_ROW ? 2 : 3;
+            if ((c.id() == MENU_KEY || c.id() == FRIENDS_KEY_ROW || c.id() == PTT_KEY || c.id() == EMOTE_KEY_ROW) && event.button() == 0 && onCtrl) {
+                listening = keyIndex(c.id());
                 return true;
             }
         }

@@ -113,6 +113,7 @@ public final class Lang {
             Map.entry("FPS when minimized", "FPS gdy okno zminimalizowane"),
             Map.entry("Enable", "Włącz"),
             Map.entry("Emotes", "Emotki"),
+            Map.entry("Emote wheel key", "Klawisz koła emotek"),
             Map.entry("Wave", "Machanie"),
             Map.entry("Dance", "Taniec"),
             Map.entry("Breakdance", "Breakdance"),

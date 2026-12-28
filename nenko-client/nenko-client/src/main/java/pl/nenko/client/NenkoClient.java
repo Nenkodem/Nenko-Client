@@ -34,6 +34,7 @@ public class NenkoClient implements ClientModInitializer {
     public static KeyMapping CALL_END_KEY;
     public static KeyMapping CALL_PTT_KEY;
     public static KeyMapping FRIENDS_KEY;
+    public static KeyMapping EMOTE_KEY;
     public static KeyMapping CONTAINER_LOCK_KEY;
 
     /** Klawisze funkcji: nie ma ich w Controls Minecrafta, zapisuja sie w configu Nenko. */
@@ -71,6 +72,7 @@ public class NenkoClient implements ClientModInitializer {
         CALL_END_KEY = own("key.nenkoclient.call_end", GLFW.GLFW_KEY_B);
         CALL_PTT_KEY = own("key.nenkoclient.call_ptt", GLFW.GLFW_KEY_CAPS_LOCK);
         FRIENDS_KEY = own("key.nenkoclient.friends", GLFW.GLFW_KEY_J);
+        EMOTE_KEY = own("key.nenkoclient.emotes", GLFW.GLFW_KEY_H);
         NenkoConfig.loadKeys();
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
@@ -175,6 +177,11 @@ public class NenkoClient implements ClientModInitializer {
             while (FRIENDS_KEY.consumeClick()) {
                 if (client.screen == null && client.player != null) {
                     client.setScreen(new pl.nenko.client.gui.FriendsScreen());
+                }
+            }
+            while (EMOTE_KEY.consumeClick()) {
+                if (client.screen == null && client.player != null && CapeManager.ownsSelf()) {
+                    client.setScreen(new pl.nenko.client.gui.EmoteWheelScreen());
                 }
             }
             while (CALL_ANSWER_KEY.consumeClick()) {

@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import pl.nenko.client.CapeManager;
 import pl.nenko.client.ClientSettings;
-import pl.nenko.client.Emotes;
 import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
@@ -26,7 +25,6 @@ public class CosmeticsScreen extends Screen {
     private static final int LIST_W = 120;
     private static final int CARD_W = 120;
     private static final int CARD_H = 140;
-    private static final int EMOTES_H = 22 + 3 * 24;
 
     private final Screen parent;
 
@@ -75,15 +73,6 @@ public class CosmeticsScreen extends Screen {
 
     private int btnX() {
         return prevX() + (prevW() - btnW()) / 2;
-    }
-
-    /** Karta peleryny kurczy sie, gdy pod nia nie mieszcza sie przyciski emotek. */
-    private int cardH() {
-        return Math.max(60, Math.min(CARD_H, ph() - 48 - PAD - EMOTES_H));
-    }
-
-    private int emoteY(int i) {
-        return listY() + cardH() + 22 + i * 24;
     }
 
     private int btnY() {
@@ -146,18 +135,10 @@ public class CosmeticsScreen extends Screen {
         // lista (na razie jedna rzecz): sama miniatura peleryny, bez nazwy
         int lx = listX();
         int ly = listY();
-        Ui.nenkoButton(graphics, lx, ly, CARD_W, cardH(), "", false, true);
-        int thumbH = cardH() - 12;
+        Ui.nenkoButton(graphics, lx, ly, CARD_W, CARD_H, "", false, true);
+        int thumbH = CARD_H - 12;
         graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, lx + (CARD_W - thumbH * 10 / 16) / 2, ly + 6, 16f, 16f,
                 thumbH * 10 / 16, thumbH, 160, 256, 1024, 512);
-
-        // emotki (w swiecie: zamykaja okno i pokazuja Cie z przodu)
-        boolean inWorld = Minecraft.getInstance().player != null;
-        NenkoFont.draw(graphics, this.font, Lang.t("Emotes"), lx + 2, emoteY(0) - 12, Theme.MUTED);
-        for (int i = 0; i < Emotes.Emote.values().length; i++) {
-            Ui.nenkoButton(graphics, lx, emoteY(i), CARD_W, 20, Lang.t(Emotes.Emote.values()[i].label),
-                    inWorld && Ui.inRect(mouseX, mouseY, lx, emoteY(i), CARD_W, 20), false);
-        }
 
         // podglad skina (obracany myszka) po prawej
         int areaTop = py() + 48;
@@ -187,13 +168,6 @@ public class CosmeticsScreen extends Screen {
         this.height = FixedScale.vh();
         try {
             if (event.button() == 0 && CapeManager.ownsSelf()) {
-                for (int i = 0; i < Emotes.Emote.values().length; i++) {
-                    if (Minecraft.getInstance().player != null && Ui.inRect(mx, my, listX(), emoteY(i), CARD_W, 20)) {
-                        Emotes.play(Emotes.Emote.values()[i]);
-                        Minecraft.getInstance().setScreen(null);
-                        return true;
-                    }
-                }
                 if (Ui.inRect(mx, my, btnX(), btnY(), btnW(), 30)) {
                     ClientSettings.capeOn = !ClientSettings.capeOn;
                     NenkoConfig.save(NenkoClient.MODULES);
