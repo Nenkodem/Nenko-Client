@@ -40,8 +40,16 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             filter { String l -> l.replace('pk.containerId()', 'pk.getContainerId()').replace('pk.items()', 'pk.getItems()') }
             filter { String l -> l.replaceAll(/new DynamicTexture\(\(\) -> [^,]+, /, 'new DynamicTexture(') }
         }
+        if (legacyInput) {
+            // przed 1.21.9 skin ma od razu texture()
+            filter { String l -> l.replace('getSkin().body().texturePath()', legacy1201 ? 'getSkinTextureLocation()' : 'getSkin().texture()') }
+            if (legacy1201) filter { String l -> l.replace('getSkin().model().toString()', 'getModelName()') }
+        }
         if (legacyGui) {
             filter { String l ->
+                // obrot i pochylenie 2D: na PoseStack jako macierz 4x4
+                l = l.replace('pose().mul(new org.joml.Matrix3x2f(f.m00(), f.m01(), f.m10(), f.m11(), f.tx(), f.ty()));',
+                        'pose().' + (legacy1204 ? 'mulPoseMatrix' : 'mulPose') + '(new org.joml.Matrix4f(f.m00(), f.m01(), 0f, 0f, f.m10(), f.m11(), 0f, 0f, 0f, 0f, 1f, 0f, f.tx(), f.ty(), 0f, 1f));')
                 l = l.replace('import net.minecraft.client.renderer.RenderPipelines;', 'import net.minecraft.client.renderer.RenderType;')
                 l = l.replace('RenderPipelines.GUI_TEXTURED', 'RenderType::guiTextured')
                 l = l.replace('.pushMatrix()', '.pushPose()').replace('.popMatrix()', '.popPose()')

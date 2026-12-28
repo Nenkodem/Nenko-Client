@@ -17,10 +17,13 @@ import pl.nenko.client.Theme;
 /** Kolo emotek: trzymasz klawisz, wskazujesz myszka i puszczasz (albo klikasz). Srodek i Esc anuluja. */
 public class EmoteWheelScreen extends Screen {
     private static final int SLOTS = 8;
-    private static final int W = 76;
-    private static final int H = 24;
+    private static final int W = 54;
+    private static final int H = 58;
+    /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
+    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
 
     private int hovered = -1;
+    private long hoveredAt;
 
     public EmoteWheelScreen() {
         super(Component.literal("Emotes"));
@@ -31,7 +34,7 @@ public class EmoteWheelScreen extends Screen {
     }
 
     private int slotY(int i) {
-        return this.height / 2 - (int) Math.round(Math.cos(i * Math.PI / 4) * 90) - H / 2;
+        return this.height / 2 - (int) Math.round(Math.cos(i * Math.PI / 4) * Math.min(90, this.height / 2 - H / 2 - 2)) - H / 2;
     }
 
     /** Slot wskazywany kierunkiem od srodka (0 = gora, dalej zgodnie z zegarem); -1 = nic. */
@@ -65,11 +68,24 @@ public class EmoteWheelScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        hovered = slotAt(mouseX, mouseY);
+        int now = slotAt(mouseX, mouseY);
+        if (now != hovered) {
+            hovered = now;
+            hoveredAt = System.nanoTime();
+        }
         for (int i = 0; i < SLOTS; i++) {
-            boolean filled = i < Emotes.Emote.values().length;
-            Ui.nenkoButton(graphics, slotX(i), slotY(i), W, H,
-                    filled ? Lang.t(Emotes.Emote.values()[i].label) : "", i == hovered, false);
+            int x = slotX(i);
+            int y = slotY(i);
+            Ui.nenkoButton(graphics, x, y, W, H, "", i == hovered, false);
+            if (i < Emotes.Emote.values().length) {
+                Emotes.Emote emote = Emotes.Emote.values()[i];
+                float time = i == hovered
+                        ? ((System.nanoTime() - hoveredAt) / 1.0e9f) % emote.seconds
+                        : FRAMES[i];
+                graphics.enableScissor(x + 1, y + 1, x + W - 1, y + H - 1);
+                EmotePreview.draw(graphics, emote, time, x + W / 2f, y + H - 6, 17f);
+                graphics.disableScissor();
+            }
         }
         String title = Lang.t("Emotes");
         NenkoFont.draw(graphics, this.font, title, (this.width - NenkoFont.width(this.font, title)) / 2,

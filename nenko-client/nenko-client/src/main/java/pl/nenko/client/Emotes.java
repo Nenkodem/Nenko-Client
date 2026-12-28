@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +26,7 @@ public final class Emotes {
         ZOMBIE("Zombie", 10f);
 
         public final String label;
-        private final float seconds;
+        public final float seconds;
 
         Emote(String label, float seconds) {
             this.label = label;
@@ -169,94 +170,130 @@ public final class Emotes {
         return other;
     }
 
+    /** Obroty jednej czesci ciala (radiany). */
+    public static final class Part {
+        public float x;
+        public float y;
+        public float z;
+    }
+
+    /** Obroty glowy, rak i nog; to samo uzywa gra i podglad w kole emotek. */
+    public static final class Limbs {
+        public final Part head = new Part();
+        public final Part rightArm = new Part();
+        public final Part leftArm = new Part();
+        public final Part rightLeg = new Part();
+        public final Part leftLeg = new Part();
+    }
+
+    /** Ruch calej postaci: przesuniecie w blokach i obrot (stopnie) wokol punktu na wysokosci pivot. */
+    public record Body(float x, float y, float z, float pivot, float yaw, float roll, float pitch) {
+    }
+
     /** Ustawia rece, nogi i glowe; wolane po animacji vanilli. */
     public static void pose(HumanoidModel<?> model, int entityId) {
         Playing p = playing(entityId);
         if (p == null) {
             return;
         }
-        float t = p.time();
-        switch (p.emote()) {
+        ModelPart[] parts = {model.head, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
+        Limbs m = new Limbs();
+        Part[] values = {m.head, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};
+        for (int i = 0; i < parts.length; i++) {
+            values[i].x = parts[i].xRot;
+            values[i].y = parts[i].yRot;
+            values[i].z = parts[i].zRot;
+        }
+        limbs(p.emote(), p.time(), m);
+        for (int i = 0; i < parts.length; i++) {
+            parts[i].xRot = values[i].x;
+            parts[i].yRot = values[i].y;
+            parts[i].zRot = values[i].z;
+        }
+    }
+
+    public static void limbs(Emote emote, float t, Limbs m) {
+        switch (emote) {
             case WAVE -> {
-                model.rightArm.xRot = 0f;
-                model.rightArm.yRot = 0f;
-                model.rightArm.zRot = 2.5f + 0.4f * sin(t * 9f);
+                m.rightArm.x = 0f;
+                m.rightArm.y = 0f;
+                m.rightArm.z = 2.5f + 0.4f * sin(t * 9f);
             }
             case DANCE -> {
                 float s = sin(t * 6f);
-                model.rightArm.xRot = -0.3f * s;
-                model.leftArm.xRot = 0.3f * s;
-                model.rightArm.yRot = 0f;
-                model.leftArm.yRot = 0f;
-                model.rightArm.zRot = 1.6f + 1.1f * s;
-                model.leftArm.zRot = -1.6f + 1.1f * s;
-                model.rightLeg.xRot = -0.6f * Math.max(0f, s);
-                model.leftLeg.xRot = -0.6f * Math.max(0f, -s);
-                model.rightLeg.zRot = 0.2f * Math.max(0f, s);
-                model.leftLeg.zRot = -0.2f * Math.max(0f, -s);
-                model.head.yRot += 0.35f * s;
+                m.rightArm.x = -0.3f * s;
+                m.leftArm.x = 0.3f * s;
+                m.rightArm.y = 0f;
+                m.leftArm.y = 0f;
+                m.rightArm.z = 1.6f + 1.1f * s;
+                m.leftArm.z = -1.6f + 1.1f * s;
+                m.rightLeg.x = -0.6f * Math.max(0f, s);
+                m.leftLeg.x = -0.6f * Math.max(0f, -s);
+                m.rightLeg.z = 0.2f * Math.max(0f, s);
+                m.leftLeg.z = -0.2f * Math.max(0f, -s);
+                m.head.y += 0.35f * s;
             }
             case BREAKDANCE -> {
                 // cala postac jest odwrocona (patrz transform): rece "w gore" opieraja sie o ziemie
-                model.rightArm.xRot = 0f;
-                model.leftArm.xRot = 0f;
-                model.rightArm.yRot = 0f;
-                model.leftArm.yRot = 0f;
-                model.rightArm.zRot = 2.8f;
-                model.leftArm.zRot = -2.8f;
-                model.rightLeg.xRot = 0.6f * sin(t * 5f);
-                model.leftLeg.xRot = -0.6f * sin(t * 5f);
-                model.rightLeg.zRot = 0.8f + 0.35f * sin(t * 4f);
-                model.leftLeg.zRot = -0.8f - 0.35f * sin(t * 4f);
+                m.rightArm.x = 0f;
+                m.leftArm.x = 0f;
+                m.rightArm.y = 0f;
+                m.leftArm.y = 0f;
+                m.rightArm.z = 2.8f;
+                m.leftArm.z = -2.8f;
+                m.rightLeg.x = 0.6f * sin(t * 5f);
+                m.leftLeg.x = -0.6f * sin(t * 5f);
+                m.rightLeg.z = 0.8f + 0.35f * sin(t * 4f);
+                m.leftLeg.z = -0.8f - 0.35f * sin(t * 4f);
             }
             case BACKFLIP -> {
                 float jump = sin((float) Math.PI * flip(t));
-                arms(model, -2.8f * jump, 0f, -2.8f * jump, 0f);
-                legs(model, -1.3f * jump, -1.3f * jump, 0f);
+                arms(m, -2.8f * jump, 0f, -2.8f * jump, 0f);
+                legs(m, -1.3f * jump, -1.3f * jump, 0f);
             }
             case PUSHUPS -> {
-                arms(model, -1.57f, 0f, -1.57f, 0f);
-                legs(model, 0f, 0f, 0f);
-                model.head.xRot = -0.5f;
-                model.head.yRot = 0f;
+                arms(m, -1.57f, 0f, -1.57f, 0f);
+                legs(m, 0f, 0f, 0f);
+                m.head.x = -0.5f;
+                m.head.y = 0f;
             }
             case HELICOPTER -> {
-                arms(model, 0f, 1.57f, 0f, -1.57f);
-                legs(model, 0f, 0f, 0.1f);
+                arms(m, 0f, 1.57f, 0f, -1.57f);
+                legs(m, 0f, 0f, 0.1f);
             }
             case FLOSS -> {
                 float side = sin(t * 9f);
                 float front = 0.6f * sin(t * 4.5f);
-                arms(model, front, 0.8f * side, front, 0.8f * side);
-                model.rightLeg.xRot = 0f;
-                model.leftLeg.xRot = 0f;
-                model.rightLeg.zRot = -0.15f * side;
-                model.leftLeg.zRot = -0.15f * side;
+                arms(m, front, 0.8f * side, front, 0.8f * side);
+                m.rightLeg.x = 0f;
+                m.leftLeg.x = 0f;
+                m.rightLeg.z = -0.15f * side;
+                m.leftLeg.z = -0.15f * side;
             }
             case ZOMBIE -> {
-                arms(model, -1.57f + 0.1f * sin(t * 3f), 0f, -1.57f - 0.1f * sin(t * 3f), 0f);
-                legs(model, 0.4f * sin(t * 3f), -0.4f * sin(t * 3f), 0f);
-                model.head.xRot = 0.3f;
-                model.head.yRot = 0.5f * sin(t * 1.5f);
+                arms(m, -1.57f + 0.1f * sin(t * 3f), 0f, -1.57f - 0.1f * sin(t * 3f), 0f);
+                legs(m, 0.4f * sin(t * 3f), -0.4f * sin(t * 3f), 0f);
+                m.head.x = 0.3f;
+                m.head.y = 0.5f * sin(t * 1.5f);
             }
         }
     }
 
-    private static void arms(HumanoidModel<?> model, float rightX, float rightZ, float leftX, float leftZ) {
-        model.rightArm.xRot = rightX;
-        model.rightArm.yRot = 0f;
-        model.rightArm.zRot = rightZ;
-        model.leftArm.xRot = leftX;
-        model.leftArm.yRot = 0f;
-        model.leftArm.zRot = leftZ;
+    private static void arms(Limbs m, float rightX, float rightZ, float leftX, float leftZ) {
+        m.rightArm.x = rightX;
+        m.rightArm.y = 0f;
+        m.rightArm.z = rightZ;
+        m.leftArm.x = leftX;
+        m.leftArm.y = 0f;
+        m.leftArm.z = leftZ;
     }
 
     /** Nogi; rozstaw dodatni = na zewnatrz. */
-    private static void legs(HumanoidModel<?> model, float rightX, float leftX, float spread) {
-        model.rightLeg.xRot = rightX;
-        model.leftLeg.xRot = leftX;
-        model.rightLeg.zRot = spread;
-        model.leftLeg.zRot = -spread;
+    private static void legs(Limbs m, float rightX, float leftX, float spread) {
+        m.rightLeg.x = rightX;
+        m.leftLeg.x = leftX;
+        m.rightLeg.z = spread;
+        m.leftLeg.z = -spread;
     }
 
     /** Postep salta 0..1 (co 1,5 s jeden skok, miedzy nimi chwila przerwy). */
@@ -264,38 +301,31 @@ public final class Emotes {
         return Math.min(1f, (t % 1.5f) / 1.1f);
     }
 
-    /** Ruch calej postaci: podskoki w tancu, krecenie na glowie w breakdance. */
+    public static Body body(Emote emote, float t) {
+        return switch (emote) {
+            case DANCE -> new Body(0f, 0.08f * Math.abs(sin(t * 6f)), 0f, 0f, 0f, 0f, 0f);
+            case BREAKDANCE -> new Body(0f, 0f, 0f, 0.94f, (t * 400f) % 360f, 180f, 0f);
+            case BACKFLIP -> new Body(0f, 1.1f * sin((float) Math.PI * flip(t)), 0f, 0.94f, 0f, 0f, (360f * flip(t)) % 360f);
+            // lezy twarza do ziemi na srodku swojego miejsca, klatka idzie w gore i w dol
+            case PUSHUPS -> new Body(0f, 0.12f, 0.9f, 0f, 0f, 0f, 10f + 18f * (0.5f + 0.5f * sin(t * 4f)) - 90f);
+            case HELICOPTER -> new Body(0f, 0.6f * Math.min(1f, t) + 0.05f * sin(t * 8f), 0f, 0f, (t * 720f) % 360f, 0f, 0f);
+            case FLOSS -> new Body(-0.1f * sin(t * 9f), 0f, 0f, 0f, 0f, 0f, 0f);
+            case ZOMBIE -> new Body(0f, 0f, 0f, 0f, 0f, 6f * sin(t * 3f), 0f);
+            default -> new Body(0f, 0f, 0f, 0f, 0f, 0f, 0f);
+        };
+    }
+
     public static void transform(PoseStack pose, int entityId) {
         Playing p = playing(entityId);
         if (p == null) {
             return;
         }
-        float t = p.time();
-        if (p.emote() == Emote.DANCE) {
-            pose.translate(0f, 0.08f * Math.abs(sin(t * 6f)), 0f);
-        } else if (p.emote() == Emote.BREAKDANCE) {
-            pose.translate(0f, 0.94f, 0f);
-            pose.mulPose(Axis.YP.rotationDegrees((t * 400f) % 360f));
-            pose.mulPose(Axis.ZP.rotationDegrees(180f));
-            pose.translate(0f, -0.94f, 0f);
-        } else if (p.emote() == Emote.BACKFLIP) {
-            float f = flip(t);
-            pose.translate(0f, 0.94f + 1.1f * sin((float) Math.PI * f), 0f);
-            pose.mulPose(Axis.XP.rotationDegrees((360f * f) % 360f));
-            pose.translate(0f, -0.94f, 0f);
-        } else if (p.emote() == Emote.PUSHUPS) {
-            // lezy twarza do ziemi na srodku swojego miejsca, klatka idzie w gore i w dol
-            float up = 10f + 18f * (0.5f + 0.5f * sin(t * 4f));
-            pose.translate(0f, 0.12f, 0.9f);
-            pose.mulPose(Axis.XP.rotationDegrees(up - 90f));
-        } else if (p.emote() == Emote.HELICOPTER) {
-            pose.translate(0f, 0.6f * Math.min(1f, t) + 0.05f * sin(t * 8f), 0f);
-            pose.mulPose(Axis.YP.rotationDegrees((t * 720f) % 360f));
-        } else if (p.emote() == Emote.FLOSS) {
-            pose.translate(-0.1f * sin(t * 9f), 0f, 0f);
-        } else if (p.emote() == Emote.ZOMBIE) {
-            pose.mulPose(Axis.ZP.rotationDegrees(6f * sin(t * 3f)));
-        }
+        Body b = body(p.emote(), p.time());
+        pose.translate(b.x(), b.y() + b.pivot(), b.z());
+        pose.mulPose(Axis.YP.rotationDegrees(b.yaw()));
+        pose.mulPose(Axis.ZP.rotationDegrees(b.roll()));
+        pose.mulPose(Axis.XP.rotationDegrees(b.pitch()));
+        pose.translate(0f, -b.pivot(), 0f);
     }
 
     private static float sin(float a) {
