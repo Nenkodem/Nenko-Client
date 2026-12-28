@@ -213,7 +213,7 @@ export class CallHub {
     if (m.t === 'emote') {
       // emotki wysylaja tylko wlasciciele kosmetykow; hub przekazuje je podanym graczom (ci z tego samego serwera gry)
       if (!CAPE_OWNERS.has(me.uuid)) return;
-      const e = ['WAVE', 'DANCE', 'BREAKDANCE'].includes(m.e) ? m.e : '';
+      const e = typeof m.e === 'string' && /^[A-Z_]{1,24}$/.test(m.e) ? m.e : ''; // nieznane nazwy klient ignoruje
       if (e) {
         const nowE = Date.now();
         if (nowE - (this.lastEmote.get(me.uuid) || 0) < 1000) return;

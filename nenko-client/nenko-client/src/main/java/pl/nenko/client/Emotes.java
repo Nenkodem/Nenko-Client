@@ -15,12 +15,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Testowe emotki (machanie, taniec, breakdance) - uzywac moga tylko wlasciciele kosmetykow. Widza je wszyscy gracze
+ * Testowe emotki (kolo ma 8 miejsc) - uzywac moga tylko wlasciciele kosmetykow. Widza je wszyscy gracze
  * z Nenko Client na tym samym serwerze (przez backend). Ruch, kucniecie albo cios przerywaja.
  */
 public final class Emotes {
     public enum Emote {
-        WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f);
+        WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f),
+        BACKFLIP("Backflip", 4.5f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
+        ZOMBIE("Zombie", 10f);
 
         public final String label;
         private final float seconds;
@@ -207,7 +209,59 @@ public final class Emotes {
                 model.rightLeg.zRot = 0.8f + 0.35f * sin(t * 4f);
                 model.leftLeg.zRot = -0.8f - 0.35f * sin(t * 4f);
             }
+            case BACKFLIP -> {
+                float jump = sin((float) Math.PI * flip(t));
+                arms(model, -2.8f * jump, 0f, -2.8f * jump, 0f);
+                legs(model, -1.3f * jump, -1.3f * jump, 0f);
+            }
+            case PUSHUPS -> {
+                arms(model, -1.57f, 0f, -1.57f, 0f);
+                legs(model, 0f, 0f, 0f);
+                model.head.xRot = -0.5f;
+                model.head.yRot = 0f;
+            }
+            case HELICOPTER -> {
+                arms(model, 0f, 1.57f, 0f, -1.57f);
+                legs(model, 0f, 0f, 0.1f);
+            }
+            case FLOSS -> {
+                float side = sin(t * 9f);
+                float front = 0.6f * sin(t * 4.5f);
+                arms(model, front, 0.8f * side, front, 0.8f * side);
+                model.rightLeg.xRot = 0f;
+                model.leftLeg.xRot = 0f;
+                model.rightLeg.zRot = -0.15f * side;
+                model.leftLeg.zRot = -0.15f * side;
+            }
+            case ZOMBIE -> {
+                arms(model, -1.57f + 0.1f * sin(t * 3f), 0f, -1.57f - 0.1f * sin(t * 3f), 0f);
+                legs(model, 0.4f * sin(t * 3f), -0.4f * sin(t * 3f), 0f);
+                model.head.xRot = 0.3f;
+                model.head.yRot = 0.5f * sin(t * 1.5f);
+            }
         }
+    }
+
+    private static void arms(HumanoidModel<?> model, float rightX, float rightZ, float leftX, float leftZ) {
+        model.rightArm.xRot = rightX;
+        model.rightArm.yRot = 0f;
+        model.rightArm.zRot = rightZ;
+        model.leftArm.xRot = leftX;
+        model.leftArm.yRot = 0f;
+        model.leftArm.zRot = leftZ;
+    }
+
+    /** Nogi; rozstaw dodatni = na zewnatrz. */
+    private static void legs(HumanoidModel<?> model, float rightX, float leftX, float spread) {
+        model.rightLeg.xRot = rightX;
+        model.leftLeg.xRot = leftX;
+        model.rightLeg.zRot = spread;
+        model.leftLeg.zRot = -spread;
+    }
+
+    /** Postep salta 0..1 (co 1,5 s jeden skok, miedzy nimi chwila przerwy). */
+    private static float flip(float t) {
+        return Math.min(1f, (t % 1.5f) / 1.1f);
     }
 
     /** Ruch calej postaci: podskoki w tancu, krecenie na glowie w breakdance. */
@@ -224,6 +278,23 @@ public final class Emotes {
             pose.mulPose(Axis.YP.rotationDegrees((t * 400f) % 360f));
             pose.mulPose(Axis.ZP.rotationDegrees(180f));
             pose.translate(0f, -0.94f, 0f);
+        } else if (p.emote() == Emote.BACKFLIP) {
+            float f = flip(t);
+            pose.translate(0f, 0.94f + 1.1f * sin((float) Math.PI * f), 0f);
+            pose.mulPose(Axis.XP.rotationDegrees((360f * f) % 360f));
+            pose.translate(0f, -0.94f, 0f);
+        } else if (p.emote() == Emote.PUSHUPS) {
+            // lezy twarza do ziemi na srodku swojego miejsca, klatka idzie w gore i w dol
+            float up = 10f + 18f * (0.5f + 0.5f * sin(t * 4f));
+            pose.translate(0f, 0.12f, 0.9f);
+            pose.mulPose(Axis.XP.rotationDegrees(up - 90f));
+        } else if (p.emote() == Emote.HELICOPTER) {
+            pose.translate(0f, 0.6f * Math.min(1f, t) + 0.05f * sin(t * 8f), 0f);
+            pose.mulPose(Axis.YP.rotationDegrees((t * 720f) % 360f));
+        } else if (p.emote() == Emote.FLOSS) {
+            pose.translate(-0.1f * sin(t * 9f), 0f, 0f);
+        } else if (p.emote() == Emote.ZOMBIE) {
+            pose.mulPose(Axis.ZP.rotationDegrees(6f * sin(t * 3f)));
         }
     }
 
