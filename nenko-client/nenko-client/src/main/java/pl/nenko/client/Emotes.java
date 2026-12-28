@@ -37,6 +37,10 @@ public final class Emotes {
     private static double y;
     private static double z;
     private static CameraType cameraBefore;
+    /** Odstep miedzy emotkami (troche ponad sekunde, bo backend odrzuca czestsze niz co sekunde). */
+    private static final long COOLDOWN_NANOS = 1_100_000_000L;
+    /** Komu poszedl start trwajacej emotki (null = nikomu); tylko im wysylamy stop. */
+    private static JsonArray sentTo;
 
     private record Playing(Emote emote, long startedAt) {
         float time() {
@@ -52,7 +56,8 @@ public final class Emotes {
 
     public static void play(Emote emote) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !CapeManager.ownsSelf()) {
+        if (mc.player == null || !CapeManager.ownsSelf()
+                || (startedAt != 0 && System.nanoTime() - startedAt < COOLDOWN_NANOS)) {
             return;
         }
         if (current == null) {
@@ -64,21 +69,30 @@ public final class Emotes {
         y = mc.player.getY();
         z = mc.player.getZ();
         mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        send(mc, emote.name());
+        sentTo = viewers(mc);
+        if (sentTo != null) {
+            send(emote.name(), sentTo);
+        }
     }
 
-    /** Wysyla start albo stop (pusty napis) do graczy z tego samego serwera. */
-    private static void send(Minecraft mc, String emote) {
+    /** Inni gracze z Nenko Client na tym serwerze; null, gdy nie ma komu pokazac (wtedy nic nie wysylamy). */
+    private static JsonArray viewers(Minecraft mc) {
         if (mc.getConnection() == null) {
-            return;
+            return null;
         }
+        String self = mc.player.getUUID().toString().replace("-", "");
         JsonArray to = new JsonArray();
         for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
-            if (to.size() >= 200) {
-                break;
+            String id = Compat.playerUuid(info).replace("-", "");
+            if (to.size() < 200 && !id.equals(self) && NenkoNet.isNenko(fromPlain(id))) {
+                to.add(id);
             }
-            to.add(Compat.playerUuid(info));
         }
+        return to.isEmpty() ? null : to;
+    }
+
+    /** Wysyla start albo stop (pusty napis) przez backend. */
+    private static void send(String emote, JsonArray to) {
         JsonObject message = new JsonObject();
         message.addProperty("t", "emote");
         message.addProperty("e", emote);
@@ -114,7 +128,10 @@ public final class Emotes {
         if (mc.player == null || !mc.player.isAlive() || mc.options.keyAttack.isDown() || mc.player.isShiftKeyDown()
                 || time() > current.seconds || moved(mc)) {
             current = null;
-            send(mc, "");
+            if (sentTo != null) {
+                send("", sentTo);
+                sentTo = null;
+            }
             if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT && cameraBefore != null) {
                 mc.options.setCameraType(cameraBefore);
             }
