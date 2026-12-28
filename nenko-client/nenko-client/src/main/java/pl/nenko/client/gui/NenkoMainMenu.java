@@ -37,7 +37,7 @@ public class NenkoMainMenu extends NenkoMenuBase {
 
     @Override
     protected int blockH() {
-        return (modMenu(this) != null ? 3 : 2) * STEP + 14 + BTN_H;
+        return (modMenu(this) != null ? 4 : 3) * STEP + 14 + BTN_H;
     }
 
     @Override
@@ -60,6 +60,9 @@ public class NenkoMainMenu extends NenkoMenuBase {
         items.add(button(cx - BTN_W / 2, y, BTN_W, Component.translatable("menu.multiplayer").getString(), null,
                 () -> mc.setScreen(mc.options.skipMultiplayerWarning
                         ? new JoinMultiplayerScreen(self) : new SafetyScreen(self))));
+        y += STEP;
+        items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Shop"), null,
+                () -> mc.setScreen(CosmeticsScreen.shop(self))));
         y += STEP;
         if (modMenu(self) != null) {
             items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Mods"), null, () -> mc.setScreen(modMenu(self))));

@@ -16,7 +16,8 @@ import pl.nenko.client.Theme;
 
 /**
  * Kosmetyki: po lewej posiadane rzeczy (peleryna i emotki), kazda pokazana na skinie gracza,
- * po prawej duzy podglad wybranej i przycisk Zaloz / Zdejmij.
+ * po prawej duzy podglad wybranej i przycisk Zaloz / Zdejmij. Jako sklep pokazuje wszystkie rzeczy
+ * kazdemu, na razie bez sprzedazy.
  */
 public class CosmeticsScreen extends Screen {
     private static final int PAD = 16;
@@ -47,10 +48,24 @@ public class CosmeticsScreen extends Screen {
     private final long openedAt = System.nanoTime();
 
     private final Screen parent;
+    private final boolean shop;
 
     public CosmeticsScreen(Screen parent) {
-        super(Component.literal("Cosmetics"));
+        this(parent, false);
+    }
+
+    private CosmeticsScreen(Screen parent, boolean shop) {
+        super(Component.literal(shop ? "Shop" : "Cosmetics"));
         this.parent = parent;
+        this.shop = shop;
+    }
+
+    public static CosmeticsScreen shop(Screen parent) {
+        return new CosmeticsScreen(parent, true);
+    }
+
+    private String heading() {
+        return Lang.t(shop ? "Shop" : "Cosmetics");
     }
 
     private int pw() {
@@ -124,7 +139,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return px() + PAD + Math.round(NenkoFont.width(this.font, Lang.t("Cosmetics")) * 1.6f) + 16 + i * 32;
+        return px() + PAD + Math.round(NenkoFont.width(this.font, heading()) * 1.6f) + 16 + i * 32;
     }
 
     private int tabY() {
@@ -190,8 +205,8 @@ public class CosmeticsScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
-        Ui.text(graphics, Lang.t("Cosmetics"), px() + PAD, py() + 14, 1.6f, Theme.TEXT);
-        if (!CapeManager.ownsSelf()) {
+        Ui.text(graphics, heading(), px() + PAD, py() + 14, 1.6f, Theme.TEXT);
+        if (!shop && !CapeManager.ownsSelf()) {
             NenkoFont.draw(graphics, this.font, Lang.t("You don't have any cosmetics yet."), px() + PAD, py() + 54,
                     Theme.MUTED);
             return;
@@ -234,7 +249,7 @@ public class CosmeticsScreen extends Screen {
                 EmotePreview.draw(graphics, emote, i == hovered ? loop(hoveredAt, emote) : EmotePreview.still(emote),
                         cx, feet, scale);
             }
-            if (equipped(i)) {
+            if (!shop && equipped(i)) {
                 graphics.fill(x + cw - 11, y + 6, x + cw - 6, y + 11, 0xFF39E58A);
             }
         }
@@ -252,9 +267,9 @@ public class CosmeticsScreen extends Screen {
             EmotePreview.draw(graphics, emote, loop(openedAt, emote), spin, cx, feet, scale);
         }
 
-        Ui.nenkoButton(graphics, prevX(), btnY(), prevW(), 30,
-                equipped(selected) ? Lang.t("Unequip") : Lang.t("Equip"),
-                !picking && Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
+        String action = shop ? "Not for sale yet" : equipped(selected) ? "Unequip" : "Equip";
+        Ui.nenkoButton(graphics, prevX(), btnY(), prevW(), 30, Lang.t(action),
+                !shop && !picking && Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
 
         if (picking) {
             graphics.fill(px(), py(), px() + pw(), py() + ph(), 0xE0000000);
@@ -282,7 +297,7 @@ public class CosmeticsScreen extends Screen {
         this.width = FixedScale.vw();
         this.height = FixedScale.vh();
         try {
-            if (event.button() == 0 && CapeManager.ownsSelf()) {
+            if (event.button() == 0 && (shop || CapeManager.ownsSelf())) {
                 if (picking) {
                     int slot = picker().tileAt(mx, my);
                     if (slot >= 0) {
@@ -312,7 +327,7 @@ public class CosmeticsScreen extends Screen {
                     selected = card;
                     return true;
                 }
-                if (Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
+                if (!shop && Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
                     toggle(selected);
                     return true;
                 }

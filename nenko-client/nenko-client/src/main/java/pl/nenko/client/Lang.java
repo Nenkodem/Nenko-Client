@@ -186,6 +186,8 @@ public final class Lang {
             Map.entry("Not equipped", "Niezałożona"),
             Map.entry("Unequip", "Zdejmij"),
             Map.entry("Equip", "Załóż"),
+            Map.entry("Shop", "Sklep"),
+            Map.entry("Not for sale yet", "Jeszcze nie na sprzedaż"),
             Map.entry("Auto reconnect", "Automatyczne łączenie"),
             Map.entry("Reconnecting in", "Ponowne łączenie za"),
             Map.entry("Auto reconnect stopped", "Automatyczne łączenie zatrzymane"),
