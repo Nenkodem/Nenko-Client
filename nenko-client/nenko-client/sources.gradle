@@ -56,7 +56,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
                 l = l.replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor')
                 l = l.replace('.drawString(', '.text(').replace('.drawCenteredString(', '.centeredText(')
                 l = l.replace('.renderItemDecorations(', '.itemDecorations(').replace('.renderFakeItem(', '.fakeItem(').replace('.renderItem(', '.item(')
-                l = l.replaceAll(/public void renderBackground\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'public void extractBackground(GuiGraphicsExtractor $1)')
+                l = l.replaceAll(/public void renderBackground\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'public void extractBackground(GuiGraphicsExtractor $1, int $2, int $3, float $4)')
                 l = l.replaceAll(/void render\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\)/, 'void extractRenderState(GuiGraphicsExtractor $1, int $2, int $3, float $4)')
                 l = l.replace('super.render(', 'super.extractRenderState(')
                 l = l.replace('method = "renderCrosshair"', 'method = "extractCrosshair"').replace('method = "renderEffects"', 'method = "extractEffects"')
