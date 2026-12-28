@@ -10,18 +10,17 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import pl.nenko.client.Compat;
 import pl.nenko.client.Emotes;
-import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
-import pl.nenko.client.Theme;
+
+import java.util.List;
 
 /** Kolo emotek: trzymasz klawisz, wskazujesz myszka i puszczasz (albo klikasz). Srodek i Esc anuluja. */
 public class EmoteWheelScreen extends Screen {
     private static final int SLOTS = 8;
-    private static final int W = 54;
-    private static final int H = 58;
-    /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
-    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
+    private static final int SIZE = 136;
+    private static final int RADIUS = 196;
 
+    private final List<Emotes.Emote> emotes = Emotes.equipped();
     private int hovered = -1;
     private long hoveredAt;
 
@@ -29,23 +28,33 @@ public class EmoteWheelScreen extends Screen {
         super(Component.literal("Emotes"));
     }
 
+    /** Kolo wypelnia ekran niezaleznie od GUI Scale (projekt na 540 jednostek). */
+    private float unit() {
+        return Math.min(this.width, this.height) / 540f;
+    }
+
+    private int size() {
+        return Math.round(SIZE * unit());
+    }
+
     private int slotX(int i) {
-        return this.width / 2 + (int) Math.round(Math.sin(i * Math.PI / 4) * 112) - W / 2;
+        return this.width / 2 + Math.round((float) Math.sin(i * Math.PI / 4) * RADIUS * unit()) - size() / 2;
     }
 
     private int slotY(int i) {
-        return this.height / 2 - (int) Math.round(Math.cos(i * Math.PI / 4) * Math.min(90, this.height / 2 - H / 2 - 2)) - H / 2;
+        return this.height / 2 - Math.round((float) Math.cos(i * Math.PI / 4) * RADIUS * unit()) - size() / 2;
     }
 
     /** Slot wskazywany kierunkiem od srodka (0 = gora, dalej zgodnie z zegarem); -1 = nic. */
     private int slotAt(double mouseX, double mouseY) {
         double dx = mouseX - this.width / 2.0;
         double dy = mouseY - this.height / 2.0;
-        if (dx * dx + dy * dy < 30 * 30) {
+        double dead = 60 * unit();
+        if (dx * dx + dy * dy < dead * dead) {
             return -1;
         }
         int i = Math.floorMod((int) Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)), SLOTS);
-        return i < Emotes.Emote.values().length ? i : -1;
+        return i < emotes.size() ? i : -1;
     }
 
     private static boolean keyHeld() {
@@ -62,7 +71,7 @@ public class EmoteWheelScreen extends Screen {
     private void choose(int slot) {
         Minecraft.getInstance().setScreen(null);
         if (slot >= 0) {
-            Emotes.play(Emotes.Emote.values()[slot]);
+            Emotes.play(emotes.get(slot));
         }
     }
 
@@ -73,23 +82,19 @@ public class EmoteWheelScreen extends Screen {
             hovered = now;
             hoveredAt = System.nanoTime();
         }
+        int size = size();
         for (int i = 0; i < SLOTS; i++) {
             int x = slotX(i);
             int y = slotY(i);
-            Ui.nenkoButton(graphics, x, y, W, H, "", i == hovered, false);
-            if (i < Emotes.Emote.values().length) {
-                Emotes.Emote emote = Emotes.Emote.values()[i];
+            Ui.nenkoButton(graphics, x, y, size, size, "", i == hovered, false);
+            if (i < emotes.size()) {
+                Emotes.Emote emote = emotes.get(i);
                 float time = i == hovered
                         ? ((System.nanoTime() - hoveredAt) / 1.0e9f) % emote.seconds
-                        : FRAMES[i];
-                graphics.enableScissor(x + 1, y + 1, x + W - 1, y + H - 1);
-                EmotePreview.draw(graphics, emote, time, x + W / 2f, y + H - 6, 17f);
-                graphics.disableScissor();
+                        : EmotePreview.still(emote);
+                EmotePreview.draw(graphics, emote, time, x + size / 2f, y + size * 0.94f, EmotePreview.fit(size, size));
             }
         }
-        String title = Lang.t("Emotes");
-        NenkoFont.draw(graphics, this.font, title, (this.width - NenkoFont.width(this.font, title)) / 2,
-                this.height / 2 - 4, Theme.MUTED);
         if (!keyHeld()) {
             choose(hovered);
         }

@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import pl.nenko.client.CapeManager;
 import pl.nenko.client.ClientSettings;
+import pl.nenko.client.Emotes;
 import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
@@ -16,15 +17,19 @@ import pl.nenko.client.NenkoNet;
 import pl.nenko.client.Theme;
 
 /**
- * Kosmetyki: po lewej lista posiadanych rzeczy (same miniatury), po prawej duzy podglad wybranej peleryny,
- * a pod nim przycisk Zaloz / Zdejmij.
+ * Kosmetyki: po lewej posiadane rzeczy (peleryna i emotki), kazda pokazana na skinie gracza,
+ * po prawej duzy podglad wybranej i przycisk Zaloz / Zdejmij.
  */
 public class CosmeticsScreen extends Screen {
-    private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     private static final int PAD = 16;
-    private static final int LIST_W = 120;
-    private static final int CARD_W = 120;
-    private static final int CARD_H = 140;
+    private static final int COLS = 5;
+    private static final int GAP = 8;
+
+    /** Wybrana rzecz: 0 = peleryna, dalej emotki w kolejnosci z Emotes.Emote. */
+    private int selected;
+    private int hovered = -1;
+    private long hoveredAt;
+    private final long openedAt = System.nanoTime();
 
     private final Screen parent;
 
@@ -34,11 +39,11 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int pw() {
-        return Math.min(this.width - 60, 760);
+        return Math.min(this.width - 40, 880);
     }
 
     private int ph() {
-        return Math.min(this.height - 60, 440);
+        return Math.min(this.height - 40, 480);
     }
 
     private int px() {
@@ -49,34 +54,55 @@ public class CosmeticsScreen extends Screen {
         return (this.height - ph()) / 2;
     }
 
-    private int listX() {
-        return px() + PAD;
+    private int prevW() {
+        return Math.min(260, pw() * 34 / 100);
     }
-
-    private int listY() {
-        return py() + 48;
-    }
-
-    private static final int PREV_W = 210;
 
     private int prevX() {
-        return px() + pw() - PAD - PREV_W;
-    }
-
-    private int prevW() {
-        return PREV_W;
-    }
-
-    private int btnW() {
-        return prevW();
-    }
-
-    private int btnX() {
-        return prevX() + (prevW() - btnW()) / 2;
+        return px() + pw() - PAD - prevW();
     }
 
     private int btnY() {
         return py() + ph() - PAD - 34;
+    }
+
+    private static int items() {
+        return 1 + Emotes.Emote.values().length;
+    }
+
+    private int cardW() {
+        return (prevX() - PAD - (px() + PAD) - (COLS - 1) * GAP) / COLS;
+    }
+
+    private int cardH() {
+        int rows = (items() + COLS - 1) / COLS;
+        return Math.min((ph() - 48 - PAD - (rows - 1) * GAP) / rows, cardW() * 3 / 2);
+    }
+
+    private int cardX(int i) {
+        return px() + PAD + (i % COLS) * (cardW() + GAP);
+    }
+
+    private int cardY(int i) {
+        return py() + 48 + (i / COLS) * (cardH() + GAP);
+    }
+
+    private int cardAt(double mx, double my) {
+        for (int i = 0; i < items(); i++) {
+            if (Ui.inRect(mx, my, cardX(i), cardY(i), cardW(), cardH())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean equipped(int item) {
+        return item == 0 ? ClientSettings.capeOn
+                : !ClientSettings.emotesOff.contains(Emotes.Emote.values()[item - 1].name());
+    }
+
+    private static float loop(long since, Emotes.Emote emote) {
+        return ((System.nanoTime() - since) / 1.0e9f) % emote.seconds;
     }
 
     @Override
@@ -132,29 +158,53 @@ public class CosmeticsScreen extends Screen {
                     Theme.MUTED);
             return;
         }
-        // lista (na razie jedna rzecz): sama miniatura peleryny, bez nazwy
-        int lx = listX();
-        int ly = listY();
-        Ui.nenkoButton(graphics, lx, ly, CARD_W, CARD_H, "", false, true);
-        int thumbH = CARD_H - 12;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, lx + (CARD_W - thumbH * 10 / 16) / 2, ly + 6, 16f, 16f,
-                thumbH * 10 / 16, thumbH, 160, 256, 1024, 512);
-
-        // podglad skina (obracany myszka) po prawej
-        int areaTop = py() + 48;
-        int areaH = btnY() - 10 - areaTop;
-        if (SkinPreview.available()) {
-            SkinPreview.draw(graphics, prevX(), areaTop, prevW(), areaH);
-        } else {
-            int capeH = Math.max(40, Math.min(areaH, 240));
-            int capeW = capeH * 10 / 16;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CAPE, prevX() + (prevW() - capeW) / 2,
-                    areaTop + (areaH - capeH) / 2, 16f, 16f, capeW, capeH, 160, 256, 1024, 512);
+        int now = cardAt(mouseX, mouseY);
+        if (now != hovered) {
+            hovered = now;
+            hoveredAt = System.nanoTime();
+        }
+        int cw = cardW();
+        int ch = cardH();
+        for (int i = 0; i < items(); i++) {
+            int x = cardX(i);
+            int y = cardY(i);
+            Ui.nenkoButton(graphics, x, y, cw, ch, "", i == hovered, i == selected);
+            float scale = EmotePreview.fit(cw, ch);
+            float cx = x + cw / 2f;
+            // postac wysrodkowana w pionie w karcie
+            float feet = y + ch / 2f + scale;
+            if (i == 0) {
+                EmotePreview.drawCape(graphics, cx, feet, scale);
+            } else {
+                Emotes.Emote emote = Emotes.Emote.values()[i - 1];
+                EmotePreview.draw(graphics, emote, i == hovered ? loop(hoveredAt, emote) : EmotePreview.still(emote),
+                        cx, feet, scale);
+            }
+            if (equipped(i)) {
+                graphics.fill(x + cw - 11, y + 6, x + cw - 6, y + 11, 0xFF39E58A);
+            }
         }
 
-        Ui.nenkoButton(graphics, btnX(), btnY(), btnW(), 30,
-                ClientSettings.capeOn ? Lang.t("Unequip") : Lang.t("Equip"),
-                Ui.inRect(mouseX, mouseY, btnX(), btnY(), btnW(), 30), false);
+        // duzy podglad wybranej rzeczy po prawej
+        int areaTop = py() + 48;
+        int areaH = btnY() - 10 - areaTop;
+        if (selected == 0) {
+            if (SkinPreview.available()) {
+                SkinPreview.draw(graphics, prevX(), areaTop, prevW(), areaH);
+            } else {
+                float scale = EmotePreview.fit(prevW(), areaH);
+                EmotePreview.drawCape(graphics, prevX() + prevW() / 2f, areaTop + areaH / 2f + scale, scale);
+            }
+        } else {
+            Emotes.Emote emote = Emotes.Emote.values()[selected - 1];
+            float scale = EmotePreview.fit(prevW(), areaH);
+            EmotePreview.draw(graphics, emote, loop(openedAt, emote), prevX() + prevW() / 2f,
+                    areaTop + areaH / 2f + scale, scale);
+        }
+
+        Ui.nenkoButton(graphics, prevX(), btnY(), prevW(), 30,
+                equipped(selected) ? Lang.t("Unequip") : Lang.t("Equip"),
+                Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
     }
 
     @Override
@@ -168,13 +218,16 @@ public class CosmeticsScreen extends Screen {
         this.height = FixedScale.vh();
         try {
             if (event.button() == 0 && CapeManager.ownsSelf()) {
-                if (Ui.inRect(mx, my, btnX(), btnY(), btnW(), 30)) {
-                    ClientSettings.capeOn = !ClientSettings.capeOn;
-                    NenkoConfig.save(NenkoClient.MODULES);
-                    NenkoNet.sendCape(ClientSettings.capeOn);
+                int card = cardAt(mx, my);
+                if (card >= 0) {
+                    selected = card;
                     return true;
                 }
-                if (Ui.inRect(mx, my, prevX(), py() + 48, prevW(), btnY() - 10 - (py() + 48))) {
+                if (Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
+                    toggle(selected);
+                    return true;
+                }
+                if (selected == 0 && Ui.inRect(mx, my, prevX(), py() + 48, prevW(), btnY() - 10 - (py() + 48))) {
                     dragging = true;
                     lastMx = (int) mx;
                     return true;
@@ -185,6 +238,21 @@ public class CosmeticsScreen extends Screen {
             this.height = rh;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private static void toggle(int item) {
+        if (item == 0) {
+            ClientSettings.capeOn = !ClientSettings.capeOn;
+        } else {
+            String name = Emotes.Emote.values()[item - 1].name();
+            if (!ClientSettings.emotesOff.remove(name)) {
+                ClientSettings.emotesOff.add(name);
+            }
+        }
+        NenkoConfig.save(NenkoClient.MODULES);
+        if (item == 0) {
+            NenkoNet.sendCape(ClientSettings.capeOn);
+        }
     }
 
     @Override

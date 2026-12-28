@@ -13,7 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Maly podglad emotki ze skinem gracza. Model 3D skladany z samych blitow (kazda sciana to prostokat
+ * Maly podglad skina gracza (emotka albo peleryna od tylu). Model 3D skladany z samych blitow (kazda sciana to prostokat
  * skina pod przeksztalceniem afinicznym), wiec wyglada tak samo na wszystkich wersjach.
  */
 public final class EmotePreview {
@@ -21,22 +21,53 @@ public final class EmotePreview {
                         int u, int v, int w, int h, float depth) {
     }
 
+    private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
+    /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
+    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
+
     private EmotePreview() {
+    }
+
+    public static float still(Emotes.Emote emote) {
+        return FRAMES[emote.ordinal()];
+    }
+
+    /** Skala, przy ktorej postac miesci sie w kafelku w x h (stopy 6% nad dolem). */
+    public static float fit(int w, int h) {
+        return Math.min(h / 2.7f, w / 2.4f);
     }
 
     /** Postac stoi stopami w punkcie (cx, feet); scale = piksele na blok. */
     public static void draw(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
-        }
-        Identifier skin = mc.player.getSkin().body().texturePath();
-        boolean slim = mc.player.getSkin().model().toString().equalsIgnoreCase("slim");
         Emotes.Limbs limbs = new Emotes.Limbs();
         Emotes.limbs(emote, time, limbs);
-        Emotes.Body body = Emotes.body(emote, time);
+        Emotes.Body b = Emotes.body(emote, time);
+        // w podgladzie nizsze skoki, zeby postac mogla byc wieksza
+        Emotes.Body body = new Emotes.Body(b.x(), b.y() * 0.35f, b.z(), b.pivot(), b.yaw(), b.roll(), b.pitch());
         // lekko z boku, zeby bylo widac glebie; pompki prawie z profilu
-        float view = emote == Emotes.Emote.PUSHUPS ? 70f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
+        float view = emote == Emotes.Emote.PUSHUPS ? 60f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
+        render(graphics, limbs, body, view, false, cx, feet, scale);
+    }
+
+    /** Skin od tylu z peleryna. */
+    public static void drawCape(GuiGraphics graphics, float cx, float feet, float scale) {
+        render(graphics, new Emotes.Limbs(), new Emotes.Body(0f, 0f, 0f, 0f, 0f, 0f, 0f), 200f, true, cx, feet, scale);
+    }
+
+    private static void render(GuiGraphics graphics, Emotes.Limbs limbs, Emotes.Body body, float view, boolean cape,
+                               float cx, float feet, float scale) {
+        Minecraft mc = Minecraft.getInstance();
+        Identifier skin;
+        boolean slim;
+        if (mc.player != null) {
+            skin = mc.player.getSkin().body().texturePath();
+            slim = mc.player.getSkin().model().toString().equalsIgnoreCase("slim");
+        } else {
+            // w menu glownym nie ma gracza w swiecie
+            var menu = SkinPreview.current();
+            skin = menu.body().texturePath();
+            slim = menu.model().toString().equalsIgnoreCase("slim");
+        }
         Matrix4f world = new Matrix4f()
                 .rotateY(rad(view))
                 .translate(body.x(), body.y() + body.pivot(), body.z())
@@ -48,7 +79,7 @@ public final class EmotePreview {
                 .translate(0f, -1.501f, 0f)
                 .scale(1f / 16f);
         int arm = slim ? 3 : 4;
-        List<Face> faces = new ArrayList<>(72);
+        List<Face> faces = new ArrayList<>(80);
         part(faces, world, limbs.head, 0f, 0f, -4f, -8f, -4f, 8, 8, 8, 0, 0, 32, 0, 0.5f, cx, feet, scale);
         part(faces, world, new Emotes.Part(), 0f, 0f, -4f, 0f, -2f, 8, 12, 4, 16, 16, 16, 32, 0.25f, cx, feet, scale);
         part(faces, world, limbs.rightArm, -5f, 2f, slim ? -2f : -3f, -2f, -2f, arm, 12, 4, 40, 16, 40, 32, 0.25f, cx, feet, scale);
@@ -57,10 +88,22 @@ public final class EmotePreview {
         part(faces, world, limbs.leftLeg, 1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 16, 48, 0, 48, 0.25f, cx, feet, scale);
         // od najdalszej do najblizszej
         faces.sort(Comparator.comparingDouble((Face f) -> -f.depth()));
+        blit(graphics, skin, faces, 1, 64, 64);
+        if (cape) {
+            // zewnetrzna strona peleryny, lekko odchylona od plecow
+            List<Face> back = new ArrayList<>(1);
+            Matrix4f m = new Matrix4f(world).translate(0f, 0f, 2.6f).rotateX(rad(7f));
+            face(back, m, 5f, 0f, 0f, -5f, 0f, 0f, 5f, 16f, 0f, 1, 1, 10, 16, cx, feet, scale);
+            blit(graphics, CAPE, back, 16, 1024, 512);
+        }
+    }
+
+    /** texel = ile pikseli tekstury przypada na jeden teksel modelu. */
+    private static void blit(GuiGraphics graphics, Identifier texture, List<Face> faces, int texel, int tw, int th) {
         for (Face f : faces) {
             graphics.pose().pushMatrix();
             graphics.pose().mul(new org.joml.Matrix3x2f(f.m00(), f.m01(), f.m10(), f.m11(), f.tx(), f.ty()));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, skin, 0, 0, (float) f.u(), (float) f.v(), f.w(), f.h(), f.w(), f.h(), 64, 64);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, (float) (f.u() * texel), (float) (f.v() * texel), f.w(), f.h(), f.w() * texel, f.h() * texel, tw, th);
             graphics.pose().popMatrix();
         }
     }

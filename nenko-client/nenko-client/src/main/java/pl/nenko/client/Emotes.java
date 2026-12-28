@@ -34,6 +34,17 @@ public final class Emotes {
         }
     }
 
+    /** Emotki zalozone w ekwipunku, czyli te w kole. */
+    public static java.util.List<Emote> equipped() {
+        java.util.List<Emote> out = new java.util.ArrayList<>();
+        for (Emote e : Emote.values()) {
+            if (!ClientSettings.emotesOff.contains(e.name()) && out.size() < 8) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
     private static Emote current;
     private static long startedAt;
     private static double x;

@@ -119,6 +119,11 @@ public final class SkinPreview {
         }
     }
 
+    /** Skin zalogowanego konta (dziala tez bez swiata). */
+    static PlayerSkin current() {
+        return skin();
+    }
+
     private static float yaw = -5f;
 
     public static void rotate(float d) {

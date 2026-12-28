@@ -44,6 +44,7 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             // przed 1.21.9 skin ma od razu texture()
             filter { String l -> l.replace('getSkin().body().texturePath()', legacy1201 ? 'getSkinTextureLocation()' : 'getSkin().texture()') }
             if (legacy1201) filter { String l -> l.replace('getSkin().model().toString()', 'getModelName()') }
+            filter { String l -> l.replace('.body().texturePath()', '.texture()') }
         }
         if (legacyGui) {
             filter { String l ->

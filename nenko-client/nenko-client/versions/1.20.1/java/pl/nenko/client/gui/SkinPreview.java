@@ -36,6 +36,16 @@ public final class SkinPreview {
         yaw += d;
     }
 
+    /** Skin zalogowanego konta (dziala tez bez swiata). */
+    static PlayerSkin current() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!requested) {
+            requested = true;
+            Skins.load(mc, mc.getUser().getGameProfile(), s -> loaded = s);
+        }
+        return loaded != null ? loaded : Skins.byId(mc.getUser().getGameProfile().getId());
+    }
+
     public static void draw(GuiGraphics g, int x, int y, int w, int h) {
         if (failed) {
             return;
