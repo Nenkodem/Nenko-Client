@@ -57,7 +57,7 @@ public final class Emotes {
         if (current == null) {
             return;
         }
-        if (mc.player == null || !mc.player.isAlive() || mc.player.swinging || mc.player.isShiftKeyDown()
+        if (mc.player == null || !mc.player.isAlive() || mc.options.keyAttack.isDown() || mc.player.isShiftKeyDown()
                 || time() > current.seconds || moved(mc)) {
             current = null;
             if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT && cameraBefore != null) {
