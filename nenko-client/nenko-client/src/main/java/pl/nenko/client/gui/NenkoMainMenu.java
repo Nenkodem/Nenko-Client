@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
+import pl.nenko.client.CapeManager;
 import pl.nenko.client.ClientSettings;
 import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
@@ -37,7 +38,7 @@ public class NenkoMainMenu extends NenkoMenuBase {
 
     @Override
     protected int blockH() {
-        return (modMenu(this) != null ? 4 : 3) * STEP + 14 + BTN_H;
+        return ((modMenu(this) != null ? 3 : 2) + (CapeManager.ownsSelf() ? 1 : 0)) * STEP + 14 + BTN_H;
     }
 
     @Override
@@ -61,9 +62,12 @@ public class NenkoMainMenu extends NenkoMenuBase {
                 () -> mc.setScreen(mc.options.skipMultiplayerWarning
                         ? new JoinMultiplayerScreen(self) : new SafetyScreen(self))));
         y += STEP;
-        items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Shop"), null,
-                () -> mc.setScreen(CosmeticsScreen.shop(self))));
-        y += STEP;
+        // sklep na razie widza tylko wlasciciele
+        if (CapeManager.ownsSelf()) {
+            items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Shop"), null,
+                    () -> mc.setScreen(CosmeticsScreen.shop(self))));
+            y += STEP;
+        }
         if (modMenu(self) != null) {
             items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Mods"), null, () -> mc.setScreen(modMenu(self))));
             y += STEP;
