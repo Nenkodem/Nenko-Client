@@ -17,14 +17,22 @@ public abstract class GameRendererMixin {
         cir.setReturnValue((double) ZoomModule.modifyFov((float) (double) cir.getReturnValue()));
     }
 
-    /** Po F1 (ukryte GUI) hak HUD sie nie wykonuje, wiec zrzut do FaceTime robimy na koncu klatki. */
+    /** Po klatce: klawisze rozmowy i drugi widok FaceTime. */
     @Inject(method = "render", at = @At("TAIL"), require = 1)
-    private void nenko$callCapture(float partialTick, long nanoTime, boolean renderLevel, CallbackInfo ci) {
-        if (net.minecraft.client.Minecraft.getInstance().options.hideGui) {
-            pl.nenko.client.CallManager.captureHook();
-        }
+    private void nenko$frameEnd(float partialTick, long nanoTime, boolean renderLevel, CallbackInfo ci) {
         pl.nenko.client.CallManager.pollInput();
         pl.nenko.client.LocalView.afterFrame();
+    }
+
+    /**
+     * Zrzut do FaceTime zaraz po narysowaniu swiata, przed HUD i ekranami: rozmowca widzi tylko swiat,
+     * bez menu pauzy, ekwipunku czy czatu.
+     */
+    @Inject(method = "renderLevel", at = @At("TAIL"), require = 1)
+    private void nenko$callCapture(CallbackInfo ci) {
+        if (!pl.nenko.client.LocalView.rendering()) {
+            pl.nenko.client.CallManager.captureHook();
+        }
     }
 
     /** W naszym drugim renderze (FaceTime) nie rysujemy swojej reki. */

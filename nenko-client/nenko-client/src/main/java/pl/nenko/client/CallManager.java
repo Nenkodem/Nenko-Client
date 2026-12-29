@@ -821,7 +821,7 @@ public final class CallManager {
         hasRemote = true;
     }
 
-    /** Wolane z HUD na poczatku klatki (swiat jest juz narysowany, GUI jeszcze nie): robi zrzut do wyslania rozmowcy. */
+    /** Wolane zaraz po narysowaniu swiata (przed HUD i ekranami): robi zrzut do wyslania rozmowcy. */
     public static void captureHook() {
         if (state != State.ACTIVE || !video || capturing || peerLocal || pictureOnly || budgetLevel >= 1 || cameraOff
                 || System.currentTimeMillis() - lastActive > IDLE_FREEZE_MS) {
@@ -983,23 +983,24 @@ public final class CallManager {
             return;
         }
         boolean playing = false;
+        // 20 ms ciszy: bufor nie moze zostac pusty, bo czesc systemow odtwarza wtedy w kolko ostatni fragment
+        byte[] quiet = new byte[FRAME_BYTES / 2];
         while (audioRunning) {
             try {
-                if (!playing) {
-                    // krotki bufor (2 ramki = 80 ms), zeby siec nie robila przerw w dzwieku
-                    if (PLAY.size() >= 2) {
-                        playing = true;
-                    } else {
-                        Thread.sleep(5);
-                        continue;
-                    }
+                // krotki bufor (2 ramki = 80 ms), zeby siec nie robila przerw w dzwieku
+                if (!playing && PLAY.size() >= 2) {
+                    playing = true;
                 }
-                byte[] pcm = PLAY.poll(100, TimeUnit.MILLISECONDS);
-                if (pcm == null) {
+                byte[] pcm = playing ? PLAY.poll() : null;
+                if (pcm != null) {
+                    line.write(pcm, 0, pcm.length);
+                } else if (line.getBufferSize() - line.available() < quiet.length) {
+                    // nic nie przyszlo (cisza u rozmowcy): dopelniamy cisza i znow zbieramy bufor
                     playing = false;
-                    continue;
+                    line.write(quiet, 0, quiet.length);
+                } else {
+                    Thread.sleep(5);
                 }
-                line.write(pcm, 0, pcm.length);
             } catch (InterruptedException e) {
                 break;
             }

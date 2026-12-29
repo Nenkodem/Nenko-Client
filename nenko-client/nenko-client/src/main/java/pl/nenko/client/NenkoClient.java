@@ -225,7 +225,6 @@ public class NenkoClient implements ClientModInitializer {
                 }
                 pl.nenko.client.gui.FixedScale.draw(graphics, () -> {
                     Minecraft mc = Minecraft.getInstance();
-                    pl.nenko.client.CallManager.captureHook();
                     // w edytorze HUD elementy rysuje sam edytor
                     if (mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
                         return;
