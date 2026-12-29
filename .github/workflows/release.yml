@@ -1,0 +1,54 @@
+name: GitHub release
+
+run-name: GitHub release ${{ inputs.tag }}
+
+# Manual only: takes the jars of a finished Build run and attaches them to a GitHub release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v1.0.0'
+        required: true
+      run_id:
+        description: 'ID of the successful Build run to take the jars from'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Check the build run
+        run: |
+          read -r CONCLUSION SHA < <(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq '"\(.conclusion) \(.head_sha)"')
+          [ "$CONCLUSION" = success ] || { echo "Run $RUN_ID is not successful"; exit 1; }
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+      - name: Download jars
+        run: gh run download "$RUN_ID" --pattern 'Nenko-Client-*' --dir artifacts
+      - name: Name the files
+        run: |
+          VERSION="${TAG#v}"
+          mkdir out
+          for dir in artifacts/Nenko-Client-*; do
+            name="${dir#artifacts/Nenko-Client-}"
+            case "$name" in
+              neoforge-*) loader=neoforge; mc="${name#neoforge-}" ;;
+              forge-*) loader=forge; mc="${name#forge-}" ;;
+              *) loader=fabric; mc="$name" ;;
+            esac
+            mapfile -t jars < <(find "$dir" -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar')
+            [ "${#jars[@]}" = 1 ] || { echo "Expected one jar in $dir, found ${#jars[@]}"; exit 1; }
+            cp "${jars[0]}" "out/Nenko-Client-$VERSION+$mc-$loader.jar"
+          done
+          ls out
+          echo "$(ls out | wc -l) files"
+      - name: Create the release
+        run: gh release create "$TAG" out/*.jar --target "$SHA" --title "Nenko Client ${TAG#v}" --notes "Release"
