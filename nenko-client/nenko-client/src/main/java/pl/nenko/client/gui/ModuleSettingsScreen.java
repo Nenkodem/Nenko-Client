@@ -324,7 +324,7 @@ public class ModuleSettingsScreen extends Screen {
             } else if (setting instanceof ChoiceSetting choice) {
                 int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + KEY_DY;
-                Ui.button(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
+                Ui.valueButton(graphics, bx, by, KEY_W, KEY_H, choice.getValueLabel(),
                         Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H) || choice == openChoice);
                 int ax = bx + KEY_W - 11;
                 int ay = by + (KEY_H - 3) / 2;
@@ -341,7 +341,7 @@ public class ModuleSettingsScreen extends Screen {
                 int by = rowY(row) + KEY_DY;
                 boolean hovered = Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H);
                 String label = key == listening ? Lang.tr("ui.presskey") : key.getKeyName();
-                Ui.button(graphics, bx, by, KEY_W, KEY_H, label, hovered || key == listening);
+                Ui.valueButton(graphics, bx, by, KEY_W, KEY_H, label, hovered || key == listening);
             }
         }
 

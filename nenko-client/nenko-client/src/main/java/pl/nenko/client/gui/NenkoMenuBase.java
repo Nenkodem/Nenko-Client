@@ -69,7 +69,7 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
         return Math.max(40, (this.height - (logoH() + 22 + blockH())) / 2);
     }
 
-    /** Zgodnosc z dotychczasowymi wywolaniami: ikona jest ignorowana (przyciski sa bez ikon). */
+    /** Zgodnosc z dotychczasowymi wywolaniami: ikona jest ignorowana (ikonke dobiera sie po napisie). */
     protected static Item button(int x, int y, int w, String label, String icon, Runnable action) {
         return new Item(x, y, w, BTN_H, label, action, null, true);
     }
@@ -145,8 +145,10 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
     private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
         pill(g, x, y, w, h, t);
         float scale = Math.min(1.25f, (w - 20f) / Math.max(1, NenkoFont.width(this.font, label)));
-        Ui.centeredText(g, label, x + w / 2, y + Math.round((h - 9 * scale) / 2f) + 1, scale,
-                lerp(0xFFDDE5E0, 0xFFFFFFFF, t));
+        int color = lerp(0xFFDDE5E0, 0xFFFFFFFF, t);
+        if (!Ui.iconText(g, label, x, y, w, h, scale, color)) {
+            Ui.centeredText(g, label, x + w / 2, y + Math.round((h - 9 * scale) / 2f) + 1, scale, color);
+        }
     }
 
     @Override

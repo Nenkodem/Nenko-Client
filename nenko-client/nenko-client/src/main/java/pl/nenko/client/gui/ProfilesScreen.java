@@ -201,8 +201,10 @@ public class ProfilesScreen extends Screen {
                         Ui.inRect(mouseX, mouseY, deleteX(), boxY(), BTN_W, 18));
             } else {
                 Ui.draw9(graphics, Ui.BTN, deleteX(), boxY(), BTN_W, 18);
-                Ui.centeredText(graphics, Lang.tr("profile.delete", "Delete"), deleteX() + BTN_W / 2, boxY() + 5, 1.0f,
-                        Theme.OFF);
+                String delete = Lang.tr("profile.delete", "Delete");
+                if (!Ui.iconText(graphics, delete, deleteX(), boxY(), BTN_W, 18, 1f, Theme.OFF)) {
+                    Ui.centeredText(graphics, delete, deleteX() + BTN_W / 2, boxY() + 5, 1.0f, Theme.OFF);
+                }
             }
 
             NenkoFont.draw(graphics, this.font, Lang.tr("profile.modules", "Modules in this profile"), rightX(),

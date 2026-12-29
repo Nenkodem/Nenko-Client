@@ -337,9 +337,9 @@ public class ClientSettingsScreen extends Screen {
             if (isToggle(c.id())) {
                 Ui.toggle(graphics, c.x() + c.w() - 6 - SWITCH_W, c.y() + (ROW_H - SWITCH_H) / 2, SWITCH_W, SWITCH_H, toggleValue(c.id()));
             } else if (c.id() == LANG) {
-                Ui.button(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
+                Ui.valueButton(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
             } else if (c.id() == MIC) {
-                Ui.button(graphics, cx, cy, cw, BTN_H, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
+                Ui.valueButton(graphics, cx, cy, cw, BTN_H, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
             } else if (c.id() == DYN_INACTIVE || c.id() == DYN_MIN) {
                 EditBox box = c.id() == DYN_INACTIVE ? inactiveBox : minimizedBox;
                 box.setX(c.x() + c.w() - 6 - BOX_W);
@@ -352,7 +352,7 @@ public class ClientSettingsScreen extends Screen {
                 }
             } else {
                 int index = keyIndex(c.id());
-                Ui.button(graphics, cx, cy, cw, BTN_H, keyLabel(c.id()), listening == index || overCtrl);
+                Ui.valueButton(graphics, cx, cy, cw, BTN_H, keyLabel(c.id()), listening == index || overCtrl);
             }
         }
         if (!boxInactive) {
