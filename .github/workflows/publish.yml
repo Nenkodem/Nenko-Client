@@ -203,11 +203,16 @@ jobs:
           existing = set()
           if not dry:
               # po przerwanej publikacji mozna uruchomic jeszcze raz: to, co juz jest, zostaje pominiete
-              out = subprocess.run(['curl', '-sS', '--fail-with-body', '-H', 'Authorization: ' + os.environ['MODRINTH_TOKEN'],
-                                    '-H', agent, 'https://api.modrinth.com/v2/project/%s/version' % project],
-                                   check=True, capture_output=True, text=True).stdout
-              existing = {(v['version_number'], tuple(sorted(v['loaders']))) for v in json.loads(out)}
-              print('Juz na Modrinth:', sorted(n for n, _ in existing))
+              url = 'https://api.modrinth.com/v2/project/%s/version' % project
+              for auth in (['-H', 'Authorization: ' + os.environ['MODRINTH_TOKEN']], []):
+                  r = subprocess.run(['curl', '-sS', '--fail-with-body', '-H', agent, url] + auth,
+                                     capture_output=True, text=True)
+                  if r.returncode == 0:
+                      existing = {(v['version_number'], tuple(sorted(v['loaders']))) for v in json.loads(r.stdout)}
+                      print('Juz na Modrinth:', sorted(n for n, _ in existing))
+                      break
+                  # np. token bez prawa odczytu: publikacja idzie dalej, tylko bez pomijania istniejacych
+                  print('Nie mozna odczytac listy wersji:', r.stderr.strip(), r.stdout[:300])
           for folder, number, games, channel, loaders, deps in releases:
               if (number, tuple(sorted(loaders))) in existing:
                   print('== pomijam, juz jest:', number)
