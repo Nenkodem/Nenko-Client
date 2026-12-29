@@ -15,7 +15,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - { mc: '26.4', java: '25', extra: '-Ploom_version=1.20.1' }
@@ -46,8 +46,99 @@ jobs:
           name: jar-${{ matrix.mc }}
           path: 'nenko-client/nenko-client/build/libs/*.jar'
 
+  neoforge:
+    name: neoforge ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: '1.20.4', java: '17', legacy: true }
+          - { target: '1.20.6', java: '21' }
+          - { target: '1.21.1', java: '21' }
+          - { target: '1.21.3', java: '21' }
+          - { target: '1.21.4', java: '21' }
+          - { target: '1.21.5', java: '21' }
+          - { target: '1.21.8', java: '21' }
+          - { target: '1.21.10', java: '21' }
+          - { target: '1.21.11', java: '21' }
+          - { target: '26.1', java: '25' }
+          - { target: '26.2', java: '25' }
+          - { target: '26.3', java: '25' }
+          - { target: '26.4', java: '25' }
+    steps:
+      - uses: actions/checkout@v6
+      # ostatnia Java na liscie uruchamia Gradle, pozostale sa dostepne jako toolchain
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      # NeoGradle (1.20.2, 1.20.3) dziala na Gradle 8
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.legacy
+        with: { gradle-version: '8.14' }
+      - name: Build
+        run: |
+          cd nenko-client/nenko-client/neoforge
+          P=$(sed -n 's/^neo_prefix=//p' versions/${{ matrix.target }}.properties)
+          V=$(curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml \
+              | grep -oE "<version>${P//./\\.}(\.[0-9]+)+(-beta)?</version>" | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          echo "NEO=$V"
+          echo "NEO=$V" >> "$GITHUB_ENV"
+          build() { gradle ${{ matrix.legacy && '-p legacy' || '' }} build -Ptarget=${{ matrix.target }} -Pneo_version=$V; }
+          # repozytoria Maven czasem odpowiadaja 429 (za duzo zapytan): jedna powtorka
+          build || { sleep 90; build; }
+      - uses: actions/upload-artifact@v6
+        with: { name: 'jar-neoforge-${{ matrix.target }}', path: 'nenko-client/nenko-client/neoforge/build/libs/*.jar', if-no-files-found: error }
+
+  # pobiera Gradle do cache raz, zeby rownolegle joby Forge nie probowaly zapisac go jednoczesnie (ostrzezenia)
+  forge-gradle:
+    name: forge gradle cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.7.1' }
+
+  forge:
+    name: forge ${{ matrix.target }}
+    needs: forge-gradle
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['1.20.1', '1.20.4', '1.20.6', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3', '26.4']
+    steps:
+      - uses: actions/checkout@v6
+      - name: Read Java version
+        id: j
+        run: echo "java=$(sed -n 's/^java_version=//p' nenko-client/nenko-client/versions/${{ matrix.target }}.properties)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ steps.j.outputs.java }}
+            25
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.7.1' }
+      # ForgeGradle 6 (1.20.2 - 1.20.4) dziala na Gradle 8
+      - uses: gradle/actions/setup-gradle@v6
+        if: matrix.target == '1.20.4'
+        with: { gradle-version: '8.8' }
+      - name: Build
+        run: |
+          cd nenko-client/nenko-client/forge
+          case "${{ matrix.target }}" in 1.20.1) DIR=legacy ;; 1.20.4) DIR=legacy6 ;; *) DIR=. ;; esac
+          if [ "$DIR" = legacy6 ]; then export JAVA_HOME="$JAVA_HOME_17_X64"; fi
+          build() { gradle -p $DIR build -Ptarget=${{ matrix.target }}; }
+          build || { sleep 90; build; }
+      - uses: actions/upload-artifact@v6
+        with: { name: 'jar-forge-${{ matrix.target }}', path: 'nenko-client/nenko-client/forge/build/libs/*.jar', if-no-files-found: error }
+
   publish:
-    needs: build
+    needs: [build, neoforge, forge]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -63,7 +154,7 @@ jobs:
           set -e
 
           python3 - <<'PY'
-          import glob, json, os, subprocess
+          import glob, json, os, subprocess, time
           version = os.popen("grep '^mod_version=' nenko-client/nenko-client/gradle.properties | cut -d= -f2").read().strip()
           # jar -> wersje gry (jeden jar obsluguje kilka wersji), kanal
           targets = {
@@ -84,31 +175,64 @@ jobs:
           }
           changelog = open('changelog.md', encoding='utf8').read()
           dry = os.environ.get('DRY') == 'true'
+          project = os.environ.get('MODRINTH_PROJECT', '')
+          fabric_api = [{'project_id': 'P7dR8mSH', 'dependency_type': 'required'}]
+          neoforge = {
+              '26.4': ['26.4', '26.4.1'], '26.3': ['26.3'], '26.2': ['26.2'], '26.1': ['26.1', '26.1.1', '26.1.2'],
+              '1.21.11': ['1.21.11'], '1.21.10': ['1.21.9', '1.21.10'], '1.21.8': ['1.21.6', '1.21.7', '1.21.8'],
+              '1.21.5': ['1.21.5'], '1.21.4': ['1.21.4'], '1.21.3': ['1.21.2', '1.21.3'], '1.21.1': ['1.21', '1.21.1'],
+              '1.20.6': ['1.20.5', '1.20.6'], '1.20.4': ['1.20.2', '1.20.3', '1.20.4'],
+          }
+          forge = dict(neoforge)
+          forge.update({'1.21.3': ['1.21.3'], '1.20.6': ['1.20.6'], '1.20.1': ['1.20', '1.20.1']})
+          releases = []  # (folder z jarem, numer wersji, wersje gry, kanal, loadery, zaleznosci)
           for mc, (games, channel) in targets.items():
-              jars = [j for j in glob.glob('jars/jar-%s/*.jar' % mc) if 'sources' not in j and 'dev' not in j]
+              releases.append(('jar-' + mc, '%s+%s' % (version, mc), games, channel, ['fabric', 'quilt'], fabric_api))
+          for loader, table in (('neoforge', neoforge), ('forge', forge)):
+              for mc, games in table.items():
+                  releases.append(('jar-%s-%s' % (loader, mc), '%s+%s-%s' % (version, mc, loader), games, 'release',
+                                   [loader], []))
+          # najpierw sprawdzamy wszystkie jary, dopiero potem cokolwiek wysylamy
+          files = {}
+          for folder, number, *_ in releases:
+              jars = [j for j in glob.glob('jars/%s/*.jar' % folder) if 'sources' not in j and 'dev' not in os.path.basename(j)]
               if len(jars) != 1:
-                  raise SystemExit('Oczekiwano 1 jara dla %s, jest: %s' % (mc, jars))
+                  raise SystemExit('Oczekiwano 1 jara dla %s, jest: %s' % (folder, jars))
+              files[folder] = jars[0]
+          agent = 'User-Agent: Nenkodem/Nenko-Client publish workflow'
+          existing = set()
+          if not dry:
+              # po przerwanej publikacji mozna uruchomic jeszcze raz: to, co juz jest, zostaje pominiete
+              out = subprocess.run(['curl', '-sS', '--fail-with-body', '-H', 'Authorization: ' + os.environ['MODRINTH_TOKEN'],
+                                    '-H', agent, 'https://api.modrinth.com/v2/project/%s/version' % project],
+                                   check=True, capture_output=True, text=True).stdout
+              existing = {(v['version_number'], tuple(sorted(v['loaders']))) for v in json.loads(out)}
+              print('Juz na Modrinth:', sorted(n for n, _ in existing))
+          for folder, number, games, channel, loaders, deps in releases:
+              if (number, tuple(sorted(loaders))) in existing:
+                  print('== pomijam, juz jest:', number)
+                  continue
               data = {
-                  'name': '%s+%s' % (version, mc),
-                  'version_number': '%s+%s' % (version, mc),
+                  'name': number,
+                  'version_number': number,
                   'changelog': changelog,
-                  'dependencies': [{'project_id': 'P7dR8mSH', 'dependency_type': 'required'}],
+                  'dependencies': deps,
                   'game_versions': games,
                   'version_type': channel,
-                  'loaders': ['fabric', 'quilt'],
+                  'loaders': loaders,
                   'featured': False,
-                  'project_id': os.environ.get('MODRINTH_PROJECT', ''),
+                  'project_id': project,
                   'file_parts': ['file'],
                   'primary_file': 'file',
               }
-              print('==', data['name'], data['version_number'], games, channel, jars[0])
+              print('==', number, games, loaders, files[folder])
               if dry:
                   continue
               open('data.json', 'w', encoding='utf8').write(json.dumps(data))
               subprocess.run(['curl', '-sS', '--fail-with-body', '-X', 'POST', 'https://api.modrinth.com/v2/version',
-                              '-H', 'Authorization: ' + os.environ['MODRINTH_TOKEN'],
-                              '-H', 'User-Agent: Nenkodem/Nenko-Client publish workflow',
+                              '-H', 'Authorization: ' + os.environ['MODRINTH_TOKEN'], '-H', agent,
                               '-F', 'data=<data.json;type=application/json',
-                              '-F', 'file=@' + jars[0]], check=True)
-              print()
+                              '-F', 'file=@' + files[folder]], check=True, stdout=subprocess.DEVNULL)
+              time.sleep(1)
+          print('Razem:', len(releases))
           PY
