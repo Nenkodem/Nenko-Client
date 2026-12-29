@@ -1,7 +1,7 @@
 ## New
 
 ### Calls
-* **Noise suppression** – your microphone is cleaned from background noise (fans, hum, hiss) before it is sent
+* **Noise suppression** – your microphone is cleaned from background noise before it is sent
 
 ## Changed
 
