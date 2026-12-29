@@ -10,6 +10,7 @@ import pl.nenko.client.Compat;
 import pl.nenko.client.SkinLibrary;
 import pl.nenko.client.ClientSettings;
 import pl.nenko.client.Emotes;
+import pl.nenko.client.Icons;
 import pl.nenko.client.Lang;
 import pl.nenko.client.NenkoClient;
 import pl.nenko.client.NenkoConfig;
@@ -48,15 +49,9 @@ public class WardrobeScreen extends Screen {
     private long pickHoveredAt;
     /** Obrot duzego podgladu mysza. */
     private float spin;
-    /** Ikonki kategorii (9x9): kratka, peleryna, tanczacy ludzik. */
-    private static final String[][] ICONS = {
-            {"####.####", "####.####", "####.####", "####.####", ".........", "####.####", "####.####", "####.####",
-                    "####.####"},
-            {"..#####..", "..#####..", ".#######.", ".#######.", ".#######.", ".#######.", "#########", "#########",
-                    "#########"},
-            {"...##....", "#..##..#.", ".#....#..", "..####...", "...##....", "...##....", "..#..#...", ".#....#..",
-                    "#......#."},
-    };
+    private static final String[] ICONS = {"uicon_tab_all", "uicon_tab_capes", "uicon_tab_emotes"};
+    private static final int CAT_W = 36;
+    private static final int CAT_H = 30;
     private int hovered = -1;
     private long hoveredAt;
     private final long openedAt = System.nanoTime();
@@ -67,6 +62,7 @@ public class WardrobeScreen extends Screen {
         super(Component.literal("Wardrobe"));
         this.parent = parent;
         SkinLibrary.status = null;
+        SkinLibrary.saveCurrent();
     }
 
     private boolean shop() {
@@ -77,20 +73,29 @@ public class WardrobeScreen extends Screen {
         return CapeManager.ownsSelf() ? 3 : 2;
     }
 
-    private int sectionX(int i) {
-        return titleEnd() + i * (sectionW() + 4);
+    /** Lewy pasek z zakladkami Kosmetyki / Skin / Sklep. */
+    private int sideW() {
+        return Math.min(128, pw() / 5);
+    }
+
+    private int sectionX() {
+        return px() + 8;
+    }
+
+    private int sectionY(int i) {
+        return py() + 48 + i * 38;
     }
 
     private int sectionW() {
-        return Math.min(96, (prevX() - 8 - titleEnd()) / 3 - 4);
+        return sideW() - 16;
     }
 
-    private int titleEnd() {
-        return px() + PAD + Math.round(NenkoFont.width(this.font, Lang.t("Wardrobe")) * 1.6f) + 12;
+    private int gridX() {
+        return px() + sideW() + PAD;
     }
 
     private int pw() {
-        return Math.min(this.width - 40, 880);
+        return Math.min(this.width - 40, 980);
     }
 
     private int ph() {
@@ -106,7 +111,7 @@ public class WardrobeScreen extends Screen {
     }
 
     private int prevW() {
-        return Math.min(260, pw() * 34 / 100);
+        return Math.min(260, pw() * 30 / 100);
     }
 
     private int prevX() {
@@ -122,7 +127,7 @@ public class WardrobeScreen extends Screen {
     }
 
     private int cardW() {
-        return (prevX() - PAD - (px() + PAD) - (COLS - 1) * GAP) / COLS;
+        return (prevX() - PAD - gridX() - (COLS - 1) * GAP) / COLS;
     }
 
     private int cardH() {
@@ -131,7 +136,7 @@ public class WardrobeScreen extends Screen {
     }
 
     private int cardX(int i) {
-        return px() + PAD + (i % COLS) * (cardW() + GAP);
+        return gridX() + (i % COLS) * (cardW() + GAP);
     }
 
     private int cardY(int i) {
@@ -160,7 +165,7 @@ public class WardrobeScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return prevX() + (prevW() - 92) / 2 + i * 32;
+        return (gridX() + prevX() - PAD) / 2 - (3 * CAT_W + 2 * 6) / 2 + i * (CAT_W + 6);
     }
 
     private int tabY() {
@@ -226,11 +231,14 @@ public class WardrobeScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
-        Ui.text(graphics, Lang.t("Wardrobe"), px() + PAD, py() + 14, 1.6f, Theme.TEXT);
+        graphics.fill(px() + sideW(), py() + 10, px() + sideW() + 1, py() + ph() - 10, 0x3339E58A);
+        String title = Lang.t("Wardrobe");
+        Ui.text(graphics, title, px() + 10, py() + 16,
+                Math.min(1.4f, (sideW() - 18) / (float) Math.max(1, NenkoFont.width(this.font, title))), Theme.TEXT);
         String[] names = {"Cosmetics", "Skin", "Shop"};
         for (int i = 0; i < sections(); i++) {
-            Ui.nenkoButton(graphics, sectionX(i), tabY(), sectionW(), 24, Lang.t(names[i]),
-                    !picking && Ui.inRect(mouseX, mouseY, sectionX(i), tabY(), sectionW(), 24), i == section);
+            Ui.nenkoButton(graphics, sectionX(), sectionY(i), sectionW(), 30, Lang.t(names[i]),
+                    !picking && Ui.inRect(mouseX, mouseY, sectionX(), sectionY(i), sectionW(), 30), i == section);
         }
         if (section == SKIN) {
             renderSkins(graphics, mouseX, mouseY);
@@ -242,17 +250,10 @@ public class WardrobeScreen extends Screen {
             return;
         }
         for (int i = 0; i < ICONS.length; i++) {
-            Ui.nenkoButton(graphics, tabX(i), tabY(), 28, 24, "",
-                    !picking && Ui.inRect(mouseX, mouseY, tabX(i), tabY(), 28, 24), i == category);
-            for (int row = 0; row < 9; row++) {
-                for (int col = 0; col < 9; col++) {
-                    if (ICONS[i][row].charAt(col) == '#') {
-                        int ix = tabX(i) + 5 + col * 2;
-                        int iy = tabY() + 3 + row * 2;
-                        graphics.fill(ix, iy, ix + 2, iy + 2, i == category ? 0xFF39E58A : 0xFFFFFFFF);
-                    }
-                }
-            }
+            Ui.nenkoButton(graphics, tabX(i), tabY(), CAT_W, CAT_H, "",
+                    !picking && Ui.inRect(mouseX, mouseY, tabX(i), tabY(), CAT_W, CAT_H), i == category);
+            Icons.drawUi(graphics, ICONS[i], tabX(i) + (CAT_W - 20) / 2, tabY() + (CAT_H - 20) / 2, 20,
+                    i == category ? 0xFF39E58A : 0xFFDDE5E0);
         }
 
         int now = picking ? -1 : cardAt(mouseX, mouseY);
@@ -328,7 +329,7 @@ public class WardrobeScreen extends Screen {
         this.height = FixedScale.vh();
         try {
             for (int i = 0; event.button() == 0 && !picking && i < sections(); i++) {
-                if (Ui.inRect(mx, my, sectionX(i), tabY(), sectionW(), 24)) {
+                if (Ui.inRect(mx, my, sectionX(), sectionY(i), sectionW(), 30)) {
                     section = i;
                     dragging = false;
                     spin = 0f;
@@ -351,7 +352,7 @@ public class WardrobeScreen extends Screen {
                     return true;
                 }
                 for (int i = 0; i < ICONS.length; i++) {
-                    if (Ui.inRect(mx, my, tabX(i), tabY(), 28, 24)) {
+                    if (Ui.inRect(mx, my, tabX(i), tabY(), CAT_W, CAT_H)) {
                         category = i;
                         int[] shown = shown();
                         if (java.util.Arrays.stream(shown).noneMatch(n -> n == selected)) {
@@ -425,7 +426,7 @@ public class WardrobeScreen extends Screen {
             float scale = EmotePreview.fit(cw, ch);
             EmotePreview.drawSkin(graphics, skin.texture(), skin.slim(), 0f, x + cw / 2f, y + ch / 2f + scale, scale);
         }
-        int left = px() + PAD;
+        int left = gridX();
         int width = prevX() - PAD - left;
         if (skins.isEmpty()) {
             fitText(graphics, Lang.t("Drop a skin PNG file onto this window"), left + width / 2, py() + 90, width,
@@ -475,7 +476,7 @@ public class WardrobeScreen extends Screen {
                 return true;
             }
         }
-        int left = px() + PAD;
+        int left = gridX();
         int width = prevX() - PAD - left;
         if (Ui.inRect(mx, my, left, bottomY(), 120, 24)) {
             Compat.openFolder(SkinLibrary.folder());

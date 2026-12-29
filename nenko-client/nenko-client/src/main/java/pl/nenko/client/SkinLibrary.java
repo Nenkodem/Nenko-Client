@@ -1,5 +1,6 @@
 package pl.nenko.client;
 
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,7 @@ import java.util.stream.Stream;
  */
 public final class SkinLibrary {
     private static final URI UPLOAD = URI.create("https://api.minecraftservices.com/minecraft/profile/skins");
+    private static final String PROFILE = "https://sessionserver.mojang.com/session/minecraft/profile/";
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     /** Skin z pliku; texture ma zawsze uklad 64x64. */
@@ -136,6 +139,93 @@ public final class SkinLibrary {
             }
         }
         return added;
+    }
+
+    private static volatile boolean savedCurrent;
+
+    /** Dopisuje do folderu skin, ktory konto ma teraz (publiczny profil Mojang, bez tokenu), jesli go tam nie ma. */
+    public static void saveCurrent() {
+        if (savedCurrent) {
+            return;
+        }
+        savedCurrent = true;
+        String id = Minecraft.getInstance().getUser().getProfileId().toString().replace("-", "");
+        Path dir = folder();
+        Thread thread = new Thread(() -> {
+            try {
+                HttpResponse<String> profile = HTTP.send(HttpRequest.newBuilder(URI.create(PROFILE + id))
+                        .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
+                if (profile.statusCode() != 200) {
+                    // konto offline nie ma profilu; inne bledy sprobujemy przy nastepnym otwarciu
+                    savedCurrent = profile.statusCode() == 204 || profile.statusCode() == 404;
+                    return;
+                }
+                String url = skinUrl(profile.body());
+                if (url == null) {
+                    return;
+                }
+                HttpResponse<byte[]> png = HTTP.send(HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofByteArray());
+                BufferedImage current = png.statusCode() == 200
+                        ? ImageIO.read(new ByteArrayInputStream(png.body())) : null;
+                if (current == null) {
+                    savedCurrent = false;
+                    return;
+                }
+                try (Stream<Path> files = Files.list(dir)) {
+                    for (Path file : files.filter(SkinLibrary::isPng).toList()) {
+                        if (same(current, read(file))) {
+                            return;
+                        }
+                    }
+                }
+                String name = url.substring(url.lastIndexOf('/') + 1);
+                Path tmp = dir.resolve("skin.tmp");
+                Files.write(tmp, png.body());
+                Files.move(tmp, dir.resolve("skin-" + name.substring(0, Math.min(8, name.length())) + ".png"),
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                savedCurrent = false;
+                NenkoClient.LOGGER.warn("Nenko: nie udalo sie zapisac obecnego skina", e);
+            }
+        }, "nenko-skin-save");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** Adres skina z odpowiedzi profilu (tylko serwer tekstur Minecrafta). */
+    private static String skinUrl(String profile) {
+        for (var property : JsonParser.parseString(profile).getAsJsonObject().getAsJsonArray("properties")) {
+            var p = property.getAsJsonObject();
+            if (!"textures".equals(p.get("name").getAsString())) {
+                continue;
+            }
+            String json = new String(Base64.getDecoder().decode(p.get("value").getAsString()), StandardCharsets.UTF_8);
+            var textures = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("textures");
+            if (textures.has("SKIN")) {
+                String url = textures.getAsJsonObject("SKIN").get("url").getAsString()
+                        .replaceFirst("^http://", "https://");
+                return url.startsWith("https://textures.minecraft.net/") ? url : null;
+            }
+        }
+        return null;
+    }
+
+    private static boolean same(BufferedImage a, BufferedImage b) {
+        if (b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
+            return false;
+        }
+        for (int y = 0; y < a.getHeight(); y++) {
+            for (int x = 0; x < a.getWidth(); x++) {
+                int p = a.getRGB(x, y);
+                int q = b.getRGB(x, y);
+                // kolor przezroczystych pikseli nie ma znaczenia
+                if (p != q && ((p >>> 24) != 0 || (q >>> 24) != 0)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Ustawia skin na koncie; onSuccess wola sie na watku gry. */
