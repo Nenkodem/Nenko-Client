@@ -932,6 +932,7 @@ public final class CallManager {
         byte[] pcm = new byte[FRAME_BYTES];
         byte[] enc = new byte[FRAME_BYTES / 2];
         int hang = 0;
+        NoiseSuppressor denoiser = NoiseSuppressor.available() ? new NoiseSuppressor() : null;
         while (audioRunning) {
             int read = 0;
             while (read < FRAME_BYTES && audioRunning) {
@@ -943,6 +944,10 @@ public final class CallManager {
             }
             if (read < FRAME_BYTES || muted || pictureOnly || state != State.ACTIVE || SvcLink.micOff()) {
                 continue;
+            }
+            // przed bramka glosu, zeby sam szum jej nie otwieral
+            if (ClientSettings.noiseSuppression && denoiser != null) {
+                denoiser.process16k(pcm);
             }
             long sum = 0;
             for (int i = 0; i < FRAME_BYTES; i += 2) {

@@ -63,6 +63,9 @@ public final class ClientSettings {
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;
 
+    /** Tlumienie szumow mikrofonu w rozmowach (RNNoise). */
+    public static boolean noiseSuppression = true;
+
     private static final AudioFormat MIC_FORMAT = new AudioFormat(16000f, 16, 1, true, false);
 
     private ClientSettings() {

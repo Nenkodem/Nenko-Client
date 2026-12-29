@@ -52,6 +52,7 @@ public final class NenkoConfig {
         }
         ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
         ClientSettings.micDevice = props.getProperty("client.mic", "");
+        ClientSettings.noiseSuppression = Boolean.parseBoolean(props.getProperty("client.denoise", "true"));
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.hideFriendRequests = Boolean.parseBoolean(props.getProperty("client.hiderequests", "false"));
         ClientSettings.dnd = Boolean.parseBoolean(props.getProperty("client.dnd", "false"));
@@ -172,6 +173,7 @@ public final class NenkoConfig {
         props.setProperty("client.language", Lang.getOverride() == null ? "auto" : Lang.getOverride().name());
         props.setProperty("client.menuanim", String.valueOf(ClientSettings.menuAnimations));
         props.setProperty("client.mic", ClientSettings.micDevice);
+        props.setProperty("client.denoise", String.valueOf(ClientSettings.noiseSuppression));
         props.setProperty("client.ptt", String.valueOf(ClientSettings.pushToTalk));
         props.setProperty("client.hiderequests", String.valueOf(ClientSettings.hideFriendRequests));
         props.setProperty("client.dnd", String.valueOf(ClientSettings.dnd));

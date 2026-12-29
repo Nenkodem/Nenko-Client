@@ -53,6 +53,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int BORDERLESS = 7;
     private static final int MIC = 10;
     private static final int PTT = 11;
+    private static final int NOISE = 13;
     private static final int PTT_KEY = 12;
     private static final int HIDE_REQUESTS = 14;
     private static final int EMOTE_KEY_ROW = 15;
@@ -158,7 +159,7 @@ public class ClientSettingsScreen extends Screen {
             general = ids.stream().mapToInt(Integer::intValue).toArray();
         }
         s.add(new Object[] {Lang.t("General"), general});
-        java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, PTT));
+        java.util.List<Integer> voice = new java.util.ArrayList<>(java.util.List.of(MIC, NOISE, PTT));
         if (ClientSettings.pushToTalk) {
             voice.add(PTT_KEY);
         }
@@ -229,6 +230,7 @@ public class ClientSettingsScreen extends Screen {
             case SRV -> Lang.t("Server preview in Direct Connection");
             case FONT -> Lang.t("Minecraft font in menus");
             case MIC -> Lang.t("Call microphone");
+            case NOISE -> Lang.t("Noise suppression");
             case PTT -> Lang.t("Push to talk");
             case PTT_KEY -> Lang.t("Push-to-talk key");
             case HIDE_REQUESTS -> Lang.t("Hide friend requests");
@@ -242,7 +244,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == NOISE || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
     }
 
     private boolean toggleValue(int id) {
@@ -253,6 +255,7 @@ public class ClientSettingsScreen extends Screen {
             case SRV -> ClientSettings.serverPreview;
             case FONT -> ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk;
+            case NOISE -> ClientSettings.noiseSuppression;
             case HIDE_REQUESTS -> ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits;
             case NOROT -> ClientSettings.noTextureRotation;
@@ -273,6 +276,7 @@ public class ClientSettingsScreen extends Screen {
             case BGLOAD -> ClientSettings.backgroundLoading = !ClientSettings.backgroundLoading;
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
+            case NOISE -> ClientSettings.noiseSuppression = !ClientSettings.noiseSuppression;
             case HIDE_REQUESTS -> ClientSettings.hideFriendRequests = !ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
             case NOROT -> {

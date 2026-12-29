@@ -50,6 +50,7 @@ public final class Lang {
             Map.entry("Friends key", "Klawisz znajomych"),
             Map.entry("Menu animation", "Animacja menu"),
             Map.entry("Call microphone", "Mikrofon rozmów"),
+            Map.entry("Noise suppression", "Tłumienie szumów"),
             Map.entry("Push to talk", "Naciśnij, aby mówić"),
             Map.entry("Push-to-talk key", "Klawisz „naciśnij, aby mówić”"),
             Map.entry("Do not disturb", "Nie przeszkadzać"),
