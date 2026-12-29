@@ -25,9 +25,6 @@ public final class EmotePreview {
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
     private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
 
-    /** Skin ustawiony w tej sesji w garderobie (gra pokaze go dopiero po ponownym wejsciu). */
-    static Identifier changedSkin;
-    static boolean changedSlim;
 
     private EmotePreview() {
     }
@@ -87,9 +84,9 @@ public final class EmotePreview {
         Minecraft mc = Minecraft.getInstance();
         Identifier skin;
         boolean slim;
-        if (changedSkin != null) {
-            skin = changedSkin;
-            slim = changedSlim;
+        if (pl.nenko.client.SkinLibrary.changedSkin != null) {
+            skin = pl.nenko.client.SkinLibrary.changedSkin;
+            slim = pl.nenko.client.SkinLibrary.changedSlim;
         } else if (mc.player != null) {
             skin = mc.player.getSkin().body().texturePath();
             slim = mc.player.getSkin().model().toString().equalsIgnoreCase("slim");

@@ -20,6 +20,9 @@ public abstract class AbstractClientPlayerCapeMixin {
             cir.setReturnValue(mc.player.getSkinTextureLocation());
             return;
         }
+        if ((Object) this == mc.player && pl.nenko.client.SkinLibrary.changedSkin != null) {
+            cir.setReturnValue(pl.nenko.client.SkinLibrary.changedSkin);
+        }
         AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
         if (pl.nenko.client.compat.Arm.drawing && other != null && other != (Object) this) {
             cir.setReturnValue(other.getSkinTextureLocation());
@@ -32,6 +35,9 @@ public abstract class AbstractClientPlayerCapeMixin {
         if (ReplayPlayer.isBody(this) && mc.player != null) {
             cir.setReturnValue(mc.player.getModelName());
             return;
+        }
+        if ((Object) this == mc.player && pl.nenko.client.SkinLibrary.changedSkin != null) {
+            cir.setReturnValue(pl.nenko.client.SkinLibrary.changedSlim ? "slim" : "default");
         }
         AbstractClientPlayer other = ReplayPlayer.spectatedPlayer();
         if (pl.nenko.client.compat.Arm.drawing && other != null && other != (Object) this) {

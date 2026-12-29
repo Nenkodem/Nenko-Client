@@ -27,7 +27,10 @@ public final class CapeManager {
     private static final Identifier CAPE_ID = Identifier.fromNamespaceAndPath("nenkoclient", "cape/nenko");
     private static final Identifier ELYTRA_ID = Identifier.fromNamespaceAndPath("nenkoclient", "cape/nenko_elytra");
 
-    private static final Map<UUID, PlayerSkin[]> CACHE = new HashMap<>();
+    private record Cached(PlayerSkin base, boolean cape, Identifier own, boolean slim, PlayerSkin result) {
+    }
+
+    private static final Map<UUID, Cached> CACHE = new HashMap<>();
     private static boolean failed;
     /** Ustawiane na czas rysowania podgladu w oknie kosmetykow: pokazuje pelerynke nawet gdy niezalozona. */
     public static volatile boolean previewForce;
@@ -54,12 +57,20 @@ public final class CapeManager {
     }
 
     public static PlayerSkin apply(UUID id, PlayerSkin base) {
-        if (base == null || failed || !owns(id) || !worn(id)) {
+        if (base == null || failed) {
             return base;
         }
-        PlayerSkin[] cached = CACHE.get(id);
-        if (cached != null && cached[0] == base) {
-            return cached[1];
+        boolean cape = owns(id) && worn(id);
+        // skin zmieniony w garderobie pokazujemy u siebie od razu, bez czekania na serwer
+        Identifier own = self(id) ? SkinLibrary.changedSkin : null;
+        boolean slim = SkinLibrary.changedSlim;
+        if (!cape && own == null) {
+            return base;
+        }
+        Cached cached = CACHE.get(id);
+        if (cached != null && cached.base() == base && cached.cape() == cape && cached.own() == own
+                && cached.slim() == slim) {
+            return cached.result();
         }
         PlayerSkin result = base;
         try {
@@ -74,12 +85,21 @@ public final class CapeManager {
                 types[i] = components[i].getType();
                 Object value = components[i].getAccessor().invoke(base);
                 if (types[i] == textureType) {
-                    if (textureIndex == 1) {
+                    if (textureIndex == 0 && own != null) {
+                        value = makeDynamic(types[i], own);
+                    } else if (textureIndex == 1 && cape) {
                         value = make(types[i], CAPE, CAPE_ID);
-                    } else if (textureIndex == 2) {
+                    } else if (textureIndex == 2 && cape) {
                         value = make(types[i], ELYTRA, ELYTRA_ID);
                     }
                     textureIndex++;
+                } else if (own != null && types[i].isEnum()) {
+                    // model rak: stale SLIM i WIDE
+                    for (Object constant : types[i].getEnumConstants()) {
+                        if (((Enum<?>) constant).name().equals(slim ? "SLIM" : "WIDE")) {
+                            value = constant;
+                        }
+                    }
                 }
                 values[i] = value;
             }
@@ -90,8 +110,35 @@ public final class CapeManager {
             failed = true;
             NenkoClient.LOGGER.warn("Nenko cape: nie udalo sie podmienic skorki", t);
         }
-        CACHE.put(id, new PlayerSkin[]{base, result});
+        CACHE.put(id, new Cached(base, cape, own, slim, result));
         return result;
+    }
+
+    private static boolean self(UUID id) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.player != null && id.equals(mc.player.getUUID())
+                || mc.getUser() != null && id.equals(mc.getUser().getProfileId());
+    }
+
+    /** Jak make, ale dla tekstury wczytanej w pamieci: sciezka tekstury to dokladnie id (bez "textures/"). */
+    private static Object makeDynamic(Class<?> type, Identifier id) throws Exception {
+        if (type.isInstance(id)) {
+            return id;
+        }
+        Class<?> outer = type.getEnclosingClass() != null ? type.getEnclosingClass() : type;
+        for (Class<?> c : outer.getDeclaredClasses()) {
+            if (c.isInterface() || !type.isAssignableFrom(c)) {
+                continue;
+            }
+            for (Constructor<?> k : c.getDeclaredConstructors()) {
+                Class<?>[] p = k.getParameterTypes();
+                if (p.length == 2 && p[0] == Identifier.class && p[1] == Identifier.class) {
+                    k.setAccessible(true);
+                    return k.newInstance(id, id);
+                }
+            }
+        }
+        throw new IllegalStateException("no texture constructor for " + type);
     }
 
     /** Buduje wartosc skladowej skorki: albo sam Identifier, albo ClientAsset.ResourceTexture (1.21.9+). */

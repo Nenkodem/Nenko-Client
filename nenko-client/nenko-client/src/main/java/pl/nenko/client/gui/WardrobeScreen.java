@@ -49,7 +49,7 @@ public class WardrobeScreen extends Screen {
     private long pickHoveredAt;
     /** Obrot duzego podgladu mysza. */
     private float spin;
-    private static final String[] ICONS = {"uicon_tab_all", "uicon_tab_capes", "uicon_tab_emotes"};
+    private static final String[] ICONS = {"tab_all", "tab_capes", "tab_emotes"};
     private static final int CAT_W = 36;
     private static final int CAT_H = 30;
     private int hovered = -1;
@@ -493,10 +493,7 @@ public class WardrobeScreen extends Screen {
         if (chosen != null && Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
             SkinLibrary.Skin skin = chosen;
             boolean slim = chosenSlim;
-            SkinLibrary.upload(skin, slim, () -> {
-                EmotePreview.changedSkin = skin.texture();
-                EmotePreview.changedSlim = slim;
-            });
+            SkinLibrary.upload(skin, slim);
             return true;
         }
         if (Ui.inRect(mx, my, prevX(), py() + 48, prevW(), btnY() - 74 - (py() + 48))) {

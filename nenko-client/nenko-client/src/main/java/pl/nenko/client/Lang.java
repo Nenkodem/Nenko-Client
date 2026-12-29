@@ -195,7 +195,7 @@ public final class Lang {
             Map.entry("Arms: classic", "Ręce: klasyczne"),
             Map.entry("Drop a skin PNG file onto this window", "Przeciągnij plik PNG ze skinem na to okno"),
             Map.entry("Uploading...", "Wysyłanie..."),
-            Map.entry("Skin changed. Rejoin to see it in game.", "Skin zmieniony. Wejdź ponownie, żeby zobaczyć go w grze."),
+            Map.entry("Skin changed. Others see it after you rejoin.", "Skin zmieniony. Inni zobaczą go po ponownym wejściu."),
             Map.entry("Too many changes, wait a moment", "Za dużo zmian, poczekaj chwilę"),
             Map.entry("Could not change the skin", "Nie udało się zmienić skina"),
             Map.entry("This is not a 64x64 skin", "To nie jest skin 64x64"),

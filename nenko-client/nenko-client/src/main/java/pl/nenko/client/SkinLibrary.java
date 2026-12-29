@@ -47,6 +47,9 @@ public final class SkinLibrary {
     /** Komunikat o ostatniej zmianie (angielski klucz do Lang) albo null. */
     public static volatile String status;
     public static volatile boolean busy;
+    /** Skin ustawiony w tej sesji: od razu widoczny u siebie w grze, bez restartu. */
+    public static volatile Identifier changedSkin;
+    public static volatile boolean changedSlim;
 
     private SkinLibrary() {
     }
@@ -229,7 +232,7 @@ public final class SkinLibrary {
     }
 
     /** Ustawia skin na koncie; onSuccess wola sie na watku gry. */
-    public static void upload(Skin skin, boolean slim, Runnable onSuccess) {
+    public static void upload(Skin skin, boolean slim) {
         if (busy) {
             return;
         }
@@ -254,8 +257,11 @@ public final class SkinLibrary {
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((response, error) -> {
                 busy = false;
                 if (error == null && response.statusCode() / 100 == 2) {
-                    status = "Skin changed. Rejoin to see it in game.";
-                    mc.execute(onSuccess);
+                    status = "Skin changed. Others see it after you rejoin.";
+                    mc.execute(() -> {
+                        changedSlim = slim;
+                        changedSkin = skin.texture();
+                    });
                 } else if (error == null && response.statusCode() == 429) {
                     status = "Too many changes, wait a moment";
                 } else {

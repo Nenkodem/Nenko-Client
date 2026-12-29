@@ -37,7 +37,7 @@ public class NenkoPauseMenu extends NenkoMenuBase {
 
     @Override
     protected int blockH() {
-        return 3 * STEP + 14 + BTN_H;
+        return 4 * STEP + 14 + BTN_H;
     }
 
     @Override
@@ -94,6 +94,9 @@ public class NenkoPauseMenu extends NenkoMenuBase {
             y += STEP;
         }
         y += 14;
+        items.add(button(cx - BTN_W / 2, y, BTN_W, Lang.t("Wardrobe"), null,
+                () -> mc.setScreen(new WardrobeScreen(self))));
+        y += STEP;
         Runnable options = vanillaAction("menu.options");
         Runnable lan = vanillaAction("menu.shareToLan");
         if (options != null) {
