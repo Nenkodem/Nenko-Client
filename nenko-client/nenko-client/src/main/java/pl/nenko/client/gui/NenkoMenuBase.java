@@ -100,9 +100,6 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
             defs.add(new String[] {"settings", Lang.t("Settings")});
             defs.add(new String[] {"gallery", Lang.t("Gallery")});
             defs.add(new String[] {"friends", Lang.tr("ui.friends", "Friends")});
-            if (pl.nenko.client.CapeManager.ownsSelf()) {
-                defs.add(new String[] {"cosmetics", Lang.t("Wardrobe")});
-            }
             if (ReplayModule.active()) {
                 defs.add(new String[] {"replay", Lang.t("Replays")});
             }
@@ -115,7 +112,6 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
                 case "settings" -> () -> mc.setScreen(new ClientSettingsScreen(self));
                 case "gallery" -> () -> mc.setScreen(new GalleryScreen(self));
                 case "friends" -> () -> mc.setScreen(new FriendsScreen(self));
-                case "cosmetics" -> () -> mc.setScreen(new WardrobeScreen(self));
                 case "replay" -> () -> mc.setScreen(new ReplaysScreen(self));
                 default -> this::switchToVanilla;
             };
