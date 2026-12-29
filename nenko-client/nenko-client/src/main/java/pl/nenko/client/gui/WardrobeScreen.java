@@ -6,6 +6,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import pl.nenko.client.CapeManager;
+import pl.nenko.client.Compat;
+import pl.nenko.client.SkinLibrary;
 import pl.nenko.client.ClientSettings;
 import pl.nenko.client.Emotes;
 import pl.nenko.client.Lang;
@@ -14,15 +16,27 @@ import pl.nenko.client.NenkoConfig;
 import pl.nenko.client.NenkoNet;
 import pl.nenko.client.Theme;
 
+import java.nio.file.Path;
+import java.util.List;
+
 /**
- * Kosmetyki: po lewej posiadane rzeczy (peleryna i emotki), kazda pokazana na skinie gracza,
- * po prawej duzy podglad wybranej i przycisk Zaloz / Zdejmij. Jako sklep pokazuje wszystkie rzeczy
- * kazdemu, na razie bez sprzedazy.
+ * Garderoba: kosmetyki, zmiana skina i sklep. W kosmetykach i sklepie po lewej sa rzeczy pokazane na skinie
+ * gracza, po prawej duzy podglad. Sklep widza na razie tylko wlasciciele i niczego jeszcze nie sprzedaje.
  */
-public class CosmeticsScreen extends Screen {
+public class WardrobeScreen extends Screen {
     private static final int PAD = 16;
     private static final int COLS = 5;
     private static final int GAP = 8;
+    private static final int COSMETICS = 0;
+    private static final int SKIN = 1;
+    private static final int SHOP = 2;
+
+    private int section = COSMETICS;
+    private List<SkinLibrary.Skin> skins = List.of();
+    private long skinsAt;
+    private SkinLibrary.Skin chosen;
+    private boolean chosenSlim;
+    private int skinPage;
 
     /** Wybrana rzecz: 0 = peleryna, dalej emotki w kolejnosci z Emotes.Emote. */
     private int selected;
@@ -48,24 +62,31 @@ public class CosmeticsScreen extends Screen {
     private final long openedAt = System.nanoTime();
 
     private final Screen parent;
-    private final boolean shop;
 
-    public CosmeticsScreen(Screen parent) {
-        this(parent, false);
-    }
-
-    private CosmeticsScreen(Screen parent, boolean shop) {
-        super(Component.literal(shop ? "Shop" : "Cosmetics"));
+    public WardrobeScreen(Screen parent) {
+        super(Component.literal("Wardrobe"));
         this.parent = parent;
-        this.shop = shop;
+        SkinLibrary.status = null;
     }
 
-    public static CosmeticsScreen shop(Screen parent) {
-        return new CosmeticsScreen(parent, true);
+    private boolean shop() {
+        return section == SHOP;
     }
 
-    private String heading() {
-        return Lang.t(shop ? "Shop" : "Cosmetics");
+    private int sections() {
+        return CapeManager.ownsSelf() ? 3 : 2;
+    }
+
+    private int sectionX(int i) {
+        return titleEnd() + i * (sectionW() + 4);
+    }
+
+    private int sectionW() {
+        return Math.min(96, (prevX() - 8 - titleEnd()) / 3 - 4);
+    }
+
+    private int titleEnd() {
+        return px() + PAD + Math.round(NenkoFont.width(this.font, Lang.t("Wardrobe")) * 1.6f) + 12;
     }
 
     private int pw() {
@@ -139,7 +160,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return px() + PAD + Math.round(NenkoFont.width(this.font, heading()) * 1.6f) + 16 + i * 32;
+        return prevX() + (prevW() - 92) / 2 + i * 32;
     }
 
     private int tabY() {
@@ -205,8 +226,17 @@ public class CosmeticsScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
-        Ui.text(graphics, heading(), px() + PAD, py() + 14, 1.6f, Theme.TEXT);
-        if (!shop && !CapeManager.ownsSelf()) {
+        Ui.text(graphics, Lang.t("Wardrobe"), px() + PAD, py() + 14, 1.6f, Theme.TEXT);
+        String[] names = {"Cosmetics", "Skin", "Shop"};
+        for (int i = 0; i < sections(); i++) {
+            Ui.nenkoButton(graphics, sectionX(i), tabY(), sectionW(), 24, Lang.t(names[i]),
+                    !picking && Ui.inRect(mouseX, mouseY, sectionX(i), tabY(), sectionW(), 24), i == section);
+        }
+        if (section == SKIN) {
+            renderSkins(graphics, mouseX, mouseY);
+            return;
+        }
+        if (!shop() && !CapeManager.ownsSelf()) {
             NenkoFont.draw(graphics, this.font, Lang.t("You don't have any cosmetics yet."), px() + PAD, py() + 54,
                     Theme.MUTED);
             return;
@@ -249,7 +279,7 @@ public class CosmeticsScreen extends Screen {
                 EmotePreview.draw(graphics, emote, i == hovered ? loop(hoveredAt, emote) : EmotePreview.still(emote),
                         cx, feet, scale);
             }
-            if (!shop && equipped(i)) {
+            if (!shop() && equipped(i)) {
                 graphics.fill(x + cw - 11, y + 6, x + cw - 6, y + 11, 0xFF39E58A);
             }
         }
@@ -267,9 +297,9 @@ public class CosmeticsScreen extends Screen {
             EmotePreview.draw(graphics, emote, loop(openedAt, emote), spin, cx, feet, scale);
         }
 
-        String action = shop ? "Not for sale yet" : equipped(selected) ? "Unequip" : "Equip";
+        String action = shop() ? "Not for sale yet" : equipped(selected) ? "Unequip" : "Equip";
         Ui.nenkoButton(graphics, prevX(), btnY(), prevW(), 30, Lang.t(action),
-                !shop && !picking && Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
+                !shop() && !picking && Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
 
         if (picking) {
             graphics.fill(px(), py(), px() + pw(), py() + ph(), 0xE0000000);
@@ -297,7 +327,19 @@ public class CosmeticsScreen extends Screen {
         this.width = FixedScale.vw();
         this.height = FixedScale.vh();
         try {
-            if (event.button() == 0 && (shop || CapeManager.ownsSelf())) {
+            for (int i = 0; event.button() == 0 && !picking && i < sections(); i++) {
+                if (Ui.inRect(mx, my, sectionX(i), tabY(), sectionW(), 24)) {
+                    section = i;
+                    dragging = false;
+                    spin = 0f;
+                    return true;
+                }
+            }
+            if (event.button() == 0 && section == SKIN) {
+                if (clickSkins(mx, my)) {
+                    return true;
+                }
+            } else if (event.button() == 0 && (shop() || CapeManager.ownsSelf())) {
                 if (picking) {
                     int slot = picker().tileAt(mx, my);
                     if (slot >= 0) {
@@ -327,7 +369,7 @@ public class CosmeticsScreen extends Screen {
                     selected = card;
                     return true;
                 }
-                if (!shop && Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
+                if (!shop() && Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
                     toggle(selected);
                     return true;
                 }
@@ -342,6 +384,140 @@ public class CosmeticsScreen extends Screen {
             this.height = rh;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    // ---------- zmiana skina ----------
+
+    private int perPage() {
+        return COLS * 2;
+    }
+
+    private int skinCardH() {
+        return Math.min((ph() - 48 - PAD - 40 - GAP) / 2, cardW() * 3 / 2);
+    }
+
+    private int skinCardY(int n) {
+        return py() + 48 + (n / COLS) * (skinCardH() + GAP);
+    }
+
+    private int bottomY() {
+        return py() + ph() - PAD - 24;
+    }
+
+    private int pages() {
+        return Math.max(1, (skins.size() + perPage() - 1) / perPage());
+    }
+
+    private void renderSkins(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (System.nanoTime() - skinsAt > 1_000_000_000L) {
+            skinsAt = System.nanoTime();
+            skins = SkinLibrary.list();
+        }
+        skinPage = Math.min(skinPage, pages() - 1);
+        int cw = cardW();
+        int ch = skinCardH();
+        for (int n = 0; n < perPage() && skinPage * perPage() + n < skins.size(); n++) {
+            SkinLibrary.Skin skin = skins.get(skinPage * perPage() + n);
+            int x = cardX(n);
+            int y = skinCardY(n);
+            Ui.nenkoButton(graphics, x, y, cw, ch, "", Ui.inRect(mouseX, mouseY, x, y, cw, ch),
+                    chosen != null && chosen.file().equals(skin.file()));
+            float scale = EmotePreview.fit(cw, ch);
+            EmotePreview.drawSkin(graphics, skin.texture(), skin.slim(), 0f, x + cw / 2f, y + ch / 2f + scale, scale);
+        }
+        int left = px() + PAD;
+        int width = prevX() - PAD - left;
+        if (skins.isEmpty()) {
+            fitText(graphics, Lang.t("Drop a skin PNG file onto this window"), left + width / 2, py() + 90, width,
+                    Theme.MUTED);
+        }
+        Ui.nenkoButton(graphics, left, bottomY(), 120, 24, Lang.t("Open folder"),
+                Ui.inRect(mouseX, mouseY, left, bottomY(), 120, 24), false);
+        if (pages() > 1) {
+            Ui.nenkoButton(graphics, left + width - 40, bottomY(), 40, 24, (skinPage + 1) + "/" + pages(),
+                    Ui.inRect(mouseX, mouseY, left + width - 40, bottomY(), 40, 24), false);
+        }
+
+        int areaTop = py() + 48;
+        int areaH = btnY() - 74 - areaTop;
+        float scale = EmotePreview.fit(prevW(), areaH);
+        float cx = prevX() + prevW() / 2f;
+        float feet = areaTop + areaH / 2f + scale;
+        if (chosen != null) {
+            EmotePreview.drawSkin(graphics, chosen.texture(), chosenSlim, spin, cx, feet, scale);
+            Ui.nenkoButton(graphics, prevX(), btnY() - 36, prevW(), 30,
+                    Lang.t(chosenSlim ? "Arms: slim" : "Arms: classic"),
+                    Ui.inRect(mouseX, mouseY, prevX(), btnY() - 36, prevW(), 30), false);
+            Ui.nenkoButton(graphics, prevX(), btnY(), prevW(), 30, Lang.t("Use this skin"),
+                    !SkinLibrary.busy && Ui.inRect(mouseX, mouseY, prevX(), btnY(), prevW(), 30), false);
+        } else {
+            // bez wyboru: obecny skin
+            EmotePreview.drawStanding(graphics, spin, cx, feet, scale);
+        }
+        String status = SkinLibrary.status;
+        if (status != null) {
+            fitText(graphics, Lang.t(status), (int) cx, btnY() - 56, prevW(), Theme.TEXT);
+        }
+    }
+
+    private void fitText(GuiGraphics graphics, String text, int cx, int y, int width, int color) {
+        Ui.centeredText(graphics, text, cx, y, Math.min(1f, width / (float) Math.max(1, NenkoFont.width(this.font, text))),
+                color);
+    }
+
+    private boolean clickSkins(double mx, double my) {
+        for (int n = 0; n < perPage() && skinPage * perPage() + n < skins.size(); n++) {
+            if (Ui.inRect(mx, my, cardX(n), skinCardY(n), cardW(), skinCardH())) {
+                chosen = skins.get(skinPage * perPage() + n);
+                chosenSlim = chosen.slim();
+                spin = 0f;
+                SkinLibrary.status = null;
+                return true;
+            }
+        }
+        int left = px() + PAD;
+        int width = prevX() - PAD - left;
+        if (Ui.inRect(mx, my, left, bottomY(), 120, 24)) {
+            Compat.openFolder(SkinLibrary.folder());
+            return true;
+        }
+        if (pages() > 1 && Ui.inRect(mx, my, left + width - 40, bottomY(), 40, 24)) {
+            skinPage = (skinPage + 1) % pages();
+            return true;
+        }
+        if (chosen != null && Ui.inRect(mx, my, prevX(), btnY() - 36, prevW(), 30)) {
+            chosenSlim = !chosenSlim;
+            return true;
+        }
+        if (chosen != null && Ui.inRect(mx, my, prevX(), btnY(), prevW(), 30)) {
+            SkinLibrary.Skin skin = chosen;
+            boolean slim = chosenSlim;
+            SkinLibrary.upload(skin, slim, () -> {
+                EmotePreview.changedSkin = skin.texture();
+                EmotePreview.changedSlim = slim;
+            });
+            return true;
+        }
+        if (Ui.inRect(mx, my, prevX(), py() + 48, prevW(), btnY() - 74 - (py() + 48))) {
+            dragging = true;
+            lastMx = (int) mx;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void onFilesDrop(List<Path> files) {
+        if (SkinLibrary.add(files)) {
+            section = SKIN;
+            picking = false;
+            skinsAt = 0L;
+            SkinLibrary.status = null;
+        } else {
+            section = SKIN;
+            picking = false;
+            SkinLibrary.status = "This is not a 64x64 skin";
+        }
     }
 
     private void toggle(int item) {

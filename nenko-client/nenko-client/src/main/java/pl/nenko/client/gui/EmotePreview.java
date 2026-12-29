@@ -25,6 +25,10 @@ public final class EmotePreview {
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
     private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
 
+    /** Skin ustawiony w tej sesji w garderobie (gra pokaze go dopiero po ponownym wejsciu). */
+    static Identifier changedSkin;
+    static boolean changedSlim;
+
     private EmotePreview() {
     }
 
@@ -54,6 +58,12 @@ public final class EmotePreview {
         draw(graphics, emote, time, 0f, cx, feet, scale);
     }
 
+    /** Stojaca postac z obecnym skinem. */
+    public static void drawStanding(GuiGraphics graphics, float spin, float cx, float feet, float scale) {
+        render(graphics, new Emotes.Limbs(), new Emotes.Body(0f, 0f, 0f, 0f, 0f, 0f, 0f), 20f + spin, false,
+                cx, feet, scale);
+    }
+
     /** Skin od tylu z peleryna. */
     public static void drawCape(GuiGraphics graphics, float cx, float feet, float scale) {
         drawCape(graphics, 0f, cx, feet, scale);
@@ -65,12 +75,22 @@ public final class EmotePreview {
                 cx, feet, scale);
     }
 
+    /** Stojaca postac z podanym skinem, od przodu obrocona o spin stopni. */
+    public static void drawSkin(GuiGraphics graphics, Identifier skin, boolean slim, float spin,
+                                float cx, float feet, float scale) {
+        render(graphics, skin, slim, new Emotes.Limbs(), new Emotes.Body(0f, 0f, 0f, 0f, 0f, 0f, 0f), 20f + spin,
+                false, cx, feet, scale);
+    }
+
     private static void render(GuiGraphics graphics, Emotes.Limbs limbs, Emotes.Body body, float view, boolean cape,
                                float cx, float feet, float scale) {
         Minecraft mc = Minecraft.getInstance();
         Identifier skin;
         boolean slim;
-        if (mc.player != null) {
+        if (changedSkin != null) {
+            skin = changedSkin;
+            slim = changedSlim;
+        } else if (mc.player != null) {
             skin = mc.player.getSkin().body().texturePath();
             slim = mc.player.getSkin().model().toString().equalsIgnoreCase("slim");
         } else {
@@ -79,6 +99,11 @@ public final class EmotePreview {
             skin = menu.body().texturePath();
             slim = menu.model().toString().equalsIgnoreCase("slim");
         }
+        render(graphics, skin, slim, limbs, body, view, cape, cx, feet, scale);
+    }
+
+    private static void render(GuiGraphics graphics, Identifier skin, boolean slim, Emotes.Limbs limbs,
+                               Emotes.Body body, float view, boolean cape, float cx, float feet, float scale) {
         Matrix4f world = new Matrix4f()
                 .rotateY(rad(view))
                 .translate(body.x(), body.y() + body.pivot(), body.z())

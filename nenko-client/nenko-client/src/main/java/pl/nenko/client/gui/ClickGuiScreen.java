@@ -350,7 +350,7 @@ public class ClickGuiScreen extends Screen {
             Icons.draw(graphics, "replay", replayX() + (REPLAY_W - 14) / 2, y + 3, 14, Theme.TEXT);
         }
         if (cosmeticsShown()) {
-            barIcon(graphics, "cosmetics", cosmeticsX(), y, mouseX, mouseY, Lang.t("Cosmetics"));
+            barIcon(graphics, "cosmetics", cosmeticsX(), y, mouseX, mouseY, Lang.t("Wardrobe"));
         }
         if (galleryShown()) {
             barIcon(graphics, "gallery", galleryX(), y, mouseX, mouseY, Lang.t("Screenshots"));
@@ -447,7 +447,7 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
             if (cosmeticsShown() && Ui.inRect(mx, my, cosmeticsX(), by, 24, 20)) {
-                Minecraft.getInstance().setScreen(new CosmeticsScreen(this));
+                Minecraft.getInstance().setScreen(new WardrobeScreen(this));
                 return true;
             }
             if (galleryShown() && Ui.inRect(mx, my, galleryX(), by, GALLERY_W, 20)) {
