@@ -1,9 +1,10 @@
 ## New
 
 ### Calls
-* **Noise suppression** – your microphone is cleaned from background noise before it is sent
+* **Noise suppression** – background noise is removed from the microphone sound.
 
 ## Changed
 
 ### Menus
-* Buttons with a text label now have a small icon in front of the name, so they are easier to tell apart
+* Small icons in front of button labels.
+* No three dots after Options.

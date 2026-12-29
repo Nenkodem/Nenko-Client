@@ -45,9 +45,13 @@ final class ButtonIcons {
     private ButtonIcons() {
     }
 
-    /** Napis bez "+ " na poczatku (zastepuje go ikonka plusa). */
+    /** Napis bez "+ " na poczatku (zastepuje go ikonka plusa) i bez wielokropka na koncu ("Options..."). */
     static String strip(String label) {
-        return label.startsWith("+ ") ? label.substring(2) : label;
+        String name = label.startsWith("+ ") ? label.substring(2) : label;
+        if (name.endsWith("...")) {
+            return name.substring(0, name.length() - 3);
+        }
+        return name.endsWith("\u2026") ? name.substring(0, name.length() - 1) : name;
     }
 
     /** Nazwa ikonki uicon_* dla napisu przycisku albo null. */
@@ -66,7 +70,7 @@ final class ButtonIcons {
 
     private static String find(String name) {
         for (String[] e : VANILLA) {
-            if (Component.translatable(e[0]).getString().equals(name)) {
+            if (strip(Component.translatable(e[0]).getString()).equals(name)) {
                 return e[1];
             }
         }
