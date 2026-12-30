@@ -19,6 +19,13 @@ public abstract class EmoteModelMixin {
             Emotes.pose(model, entity.getId());
             // w tych wersjach czapka to osobna czesc, kopiowana z glowy
             model.hat.copyFrom(model.head);
+            // rekawy i nogawki to tu osobne czesci: chowaj razem z rekami i nogami
+            if (model instanceof net.minecraft.client.model.PlayerModel<?> player && !model.rightArm.visible) {
+                player.rightSleeve.visible = false;
+                player.leftSleeve.visible = false;
+                player.rightPants.visible = false;
+                player.leftPants.visible = false;
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ public final class EmotePreview {
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
     private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f, 0.95f, 1.3f, 0.3f,
-            0.2f, 0.3f, 2.7f, 0.3f, 0.18f};
+            0.1f, 0.3f, 2.75f, 0.3f, 0.18f};
 
 
     private EmotePreview() {
@@ -167,10 +167,23 @@ public final class EmotePreview {
         List<Face> faces = new ArrayList<>(80);
         part(faces, world, limbs.head, 0f, 0f, -4f, -8f, -4f, 8, 8, 8, 0, 0, 32, 0, 0.5f, cx, feet, scale);
         part(faces, world, new Emotes.Part(), 0f, 0f, -4f, 0f, -2f, 8, 12, 4, 16, 16, 16, 32, 0.25f, cx, feet, scale);
-        part(faces, world, limbs.rightArm, -5f, 2f, slim ? -2f : -3f, -2f, -2f, arm, 12, 4, 40, 16, 40, 32, 0.25f, cx, feet, scale);
-        part(faces, world, limbs.leftArm, 5f, 2f, -1f, -2f, -2f, arm, 12, 4, 32, 48, 48, 48, 0.25f, cx, feet, scale);
-        part(faces, world, limbs.rightLeg, -1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 0, 16, 0, 32, 0.25f, cx, feet, scale);
-        part(faces, world, limbs.leftLeg, 1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 16, 48, 0, 48, 0.25f, cx, feet, scale);
+        if (limbs.bent) {
+            float side = slim ? 0.5f : 1f;
+            float half = -arm / 2f;
+            bentLimb(faces, world, limbs.rightArm, limbs.rightForearm, -5f, 2f, -side, 4f, slim ? -2f : -3f, -2f, half, arm,
+                    40, 16, 40, 32, cx, feet, scale);
+            bentLimb(faces, world, limbs.leftArm, limbs.leftForearm, 5f, 2f, side, 4f, -1f, -2f, half, arm,
+                    32, 48, 48, 48, cx, feet, scale);
+            bentLimb(faces, world, limbs.rightLeg, limbs.rightShin, -1.9f, 12f, 0f, 6f, -2f, 0f, -2f, 4,
+                    0, 16, 0, 32, cx, feet, scale);
+            bentLimb(faces, world, limbs.leftLeg, limbs.leftShin, 1.9f, 12f, 0f, 6f, -2f, 0f, -2f, 4,
+                    16, 48, 0, 48, cx, feet, scale);
+        } else {
+            part(faces, world, limbs.rightArm, -5f, 2f, slim ? -2f : -3f, -2f, -2f, arm, 12, 4, 40, 16, 40, 32, 0.25f, cx, feet, scale);
+            part(faces, world, limbs.leftArm, 5f, 2f, -1f, -2f, -2f, arm, 12, 4, 32, 48, 48, 48, 0.25f, cx, feet, scale);
+            part(faces, world, limbs.rightLeg, -1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 0, 16, 0, 32, 0.25f, cx, feet, scale);
+            part(faces, world, limbs.leftLeg, 1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 16, 48, 0, 48, 0.25f, cx, feet, scale);
+        }
         if (prop != null) {
             Matrix4f base = prop.onArm
                     ? new Matrix4f(world).translate(-5f, 2f, 0f).rotateZ(limbs.rightArm.z).rotateY(limbs.rightArm.y).rotateX(limbs.rightArm.x)
@@ -240,6 +253,18 @@ public final class EmotePreview {
         for (int layer = 0; layer < 2; layer++) {
             box(out, m, x, y, z, w, h, d, layer == 0 ? 0f : grow, layer == 0 ? u : ou, layer == 0 ? v : ov, cx, feet, scale);
         }
+    }
+
+    /** Konczyna z lokciem albo kolanem: dwie polowki po 6 pikseli, obie z druga warstwa. */
+    private static void bentLimb(List<Face> out, Matrix4f world, Emotes.Part upper, Emotes.Part lower, float px, float py,
+                                 float jointX, float jointY, float x, float y, float lowX, int w, int u, int v,
+                                 int ou, int ov, float cx, float feet, float scale) {
+        Matrix4f top = new Matrix4f(world).translate(px, py, 0f).rotateZ(upper.z).rotateY(upper.y).rotateX(upper.x);
+        Matrix4f bottom = new Matrix4f(top).translate(jointX, jointY, 0f).rotateZ(lower.z).rotateY(lower.y).rotateX(lower.x);
+        box(out, top, x, y, -2f, w, 6, 4, 0f, u, v, cx, feet, scale);
+        box(out, top, x, y, -2f, w, 6, 4, 0.25f, ou, ov, cx, feet, scale);
+        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0f, u, v + 6, cx, feet, scale);
+        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0.25f, ou, ov + 6, cx, feet, scale);
     }
 
     /** Szesc scian pudelka z rozwinieciem tekstury jak w modelu gracza. */
