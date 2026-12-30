@@ -18,7 +18,7 @@ import java.util.List;
  */
 public final class EmotePreview {
     private record Face(float m00, float m01, float m10, float m11, float tx, float ty,
-                        int u, int v, int w, int h, float depth) {
+                        int u, int v, int w, int h, float depth, boolean prop) {
     }
 
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
@@ -32,6 +32,9 @@ public final class EmotePreview {
     public static float still(Emotes.Emote emote) {
         return FRAMES[emote.ordinal()];
     }
+
+    /** Rekwizyt emotki rysowanej w tej chwili (gitara, tuba) albo null. */
+    private static pl.nenko.client.EmoteProps.Prop prop;
 
     /** Skala, przy ktorej postac miesci sie w kafelku w x h (stopy 6% nad dolem). */
     public static float fit(int w, int h) {
@@ -48,15 +51,17 @@ public final class EmotePreview {
         Emotes.Body body = new Emotes.Body(b.x(), b.y() * 0.35f, b.z(), b.pivot(), b.yaw(), b.roll(), b.pitch());
         // lekko z boku, zeby bylo widac glebie; pompki prawie z profilu
         float view = emote == Emotes.Emote.PUSHUPS ? 60f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
+        prop = pl.nenko.client.EmoteProps.of(emote);
         render(graphics, limbs, body, view + spin, false, cx, feet, scale);
+        prop = null;
         effects(graphics, emote, time, cx, feet, scale);
     }
 
     /** Konfetti, serduszka i nutki w podgladzie (w grze to prawdziwe czasteczki). */
     private static void effects(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
-        if (emote == Emotes.Emote.CONFETTI) {
+        if (emote == Emotes.Emote.CONFETTI && time > 0.25f) {
             int[] colors = {0xFFFF5555, 0xFFFFD83D, 0xFF39E58A, 0xFF4F8CFF, 0xFF6FE7E0, 0xFFC77DFF};
-            float t = time % 1.5f;
+            float t = time - 0.25f;
             int size = Math.max(1, Math.round(scale * 0.07f));
             for (int i = 0; i < 24; i++) {
                 float spread = ((i * 37) % 24 / 23f - 0.5f) * 2f;
@@ -64,7 +69,7 @@ public final class EmotePreview {
                 int py = Math.round(feet - scale * (2.05f + (i * 13) % 7 * 0.07f - 0.9f * (t - 0.45f) * (t - 0.45f) * 2f + 0.2f));
                 graphics.fill(px, py, px + size, py + size, colors[i % colors.length]);
             }
-        } else if (emote == Emotes.Emote.HEARTS || emote == Emotes.Emote.GUITAR) {
+        } else if ((emote == Emotes.Emote.HEARTS && time > 0.8f) || emote == Emotes.Emote.GUITAR) {
             boolean hearts = emote == Emotes.Emote.HEARTS;
             int size = Math.max(5, Math.round(scale * 0.36f));
             int[] notes = {0xFF39E58A, 0xFF4F8CFF, 0xFFFFD83D};
@@ -146,6 +151,19 @@ public final class EmotePreview {
         part(faces, world, limbs.leftArm, 5f, 2f, -1f, -2f, -2f, arm, 12, 4, 32, 48, 48, 48, 0.25f, cx, feet, scale);
         part(faces, world, limbs.rightLeg, -1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 0, 16, 0, 32, 0.25f, cx, feet, scale);
         part(faces, world, limbs.leftLeg, 1.9f, 12f, -2f, 0f, -2f, 4, 12, 4, 16, 48, 0, 48, 0.25f, cx, feet, scale);
+        if (prop != null) {
+            Matrix4f base = prop.onArm
+                    ? new Matrix4f(world).translate(-5f, 2f, 0f).rotateZ(limbs.rightArm.z).rotateY(limbs.rightArm.y).rotateX(limbs.rightArm.x)
+                    : new Matrix4f(world);
+            base.translate(prop.x, prop.y, prop.z).rotateZ(prop.roll);
+            for (pl.nenko.client.EmoteProps.Box box : prop.boxes) {
+                List<Face> own = new ArrayList<>(6);
+                box(own, base, box.x(), box.y(), box.z(), box.w(), box.h(), box.d(), 0f, box.u(), box.v(), cx, feet, scale);
+                for (Face f : own) {
+                    faces.add(new Face(f.m00(), f.m01(), f.m10(), f.m11(), f.tx(), f.ty(), f.u(), f.v(), f.w(), f.h(), f.depth(), true));
+                }
+            }
+        }
         // od najdalszej do najblizszej
         faces.sort(Comparator.comparingDouble((Face f) -> -f.depth()));
         if (!cape) {
@@ -177,7 +195,7 @@ public final class EmotePreview {
         for (Face f : faces) {
             graphics.pose().pushMatrix();
             graphics.pose().mul(new org.joml.Matrix3x2f(f.m00(), f.m01(), f.m10(), f.m11(), f.tx(), f.ty()));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, (float) (f.u() * texel), (float) (f.v() * texel), f.w(), f.h(), f.w() * texel, f.h() * texel, tw, th);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, f.prop() ? pl.nenko.client.EmoteProps.TEXTURE : texture, 0, 0, (float) (f.u() * texel), (float) (f.v() * texel), f.w(), f.h(), f.w() * texel, f.h() * texel, tw, th);
             graphics.pose().popMatrix();
         }
     }
@@ -192,23 +210,26 @@ public final class EmotePreview {
                              float cx, float feet, float scale) {
         Matrix4f m = new Matrix4f(world).translate(px, py, 0f).rotateZ(rot.z).rotateY(rot.y).rotateX(rot.x);
         for (int layer = 0; layer < 2; layer++) {
-            float g = layer == 0 ? 0f : grow;
-            int tu = layer == 0 ? u : ou;
-            int tv = layer == 0 ? v : ov;
-            float x0 = x - g;
-            float x1 = x + w + g;
-            float y0 = y - g;
-            float y1 = y + h + g;
-            float z0 = z - g;
-            float z1 = z + d + g;
-            // rog tekstury, koniec osi u, koniec osi v
-            face(out, m, x0, y0, z0, x1, y0, z0, x0, y1, z0, tu + d, tv + d, w, h, cx, feet, scale);
-            face(out, m, x1, y0, z1, x0, y0, z1, x1, y1, z1, tu + d + w + d, tv + d, w, h, cx, feet, scale);
-            face(out, m, x0, y0, z1, x0, y0, z0, x0, y1, z1, tu, tv + d, d, h, cx, feet, scale);
-            face(out, m, x1, y0, z0, x1, y0, z1, x1, y1, z0, tu + d + w, tv + d, d, h, cx, feet, scale);
-            face(out, m, x0, y0, z1, x1, y0, z1, x0, y0, z0, tu + d, tv, w, d, cx, feet, scale);
-            face(out, m, x0, y1, z0, x1, y1, z0, x0, y1, z1, tu + d + w, tv, w, d, cx, feet, scale);
+            box(out, m, x, y, z, w, h, d, layer == 0 ? 0f : grow, layer == 0 ? u : ou, layer == 0 ? v : ov, cx, feet, scale);
         }
+    }
+
+    /** Szesc scian pudelka z rozwinieciem tekstury jak w modelu gracza. */
+    private static void box(List<Face> out, Matrix4f m, float x, float y, float z, int w, int h, int d, float g,
+                            int tu, int tv, float cx, float feet, float scale) {
+        float x0 = x - g;
+        float x1 = x + w + g;
+        float y0 = y - g;
+        float y1 = y + h + g;
+        float z0 = z - g;
+        float z1 = z + d + g;
+        // rog tekstury, koniec osi u, koniec osi v
+        face(out, m, x0, y0, z0, x1, y0, z0, x0, y1, z0, tu + d, tv + d, w, h, cx, feet, scale);
+        face(out, m, x1, y0, z1, x0, y0, z1, x1, y1, z1, tu + d + w + d, tv + d, w, h, cx, feet, scale);
+        face(out, m, x0, y0, z1, x0, y0, z0, x0, y1, z1, tu, tv + d, d, h, cx, feet, scale);
+        face(out, m, x1, y0, z0, x1, y0, z1, x1, y1, z0, tu + d + w, tv + d, d, h, cx, feet, scale);
+        face(out, m, x0, y0, z1, x1, y0, z1, x0, y0, z0, tu + d, tv, w, d, cx, feet, scale);
+        face(out, m, x0, y1, z0, x1, y1, z0, x0, y1, z1, tu + d + w, tv, w, d, cx, feet, scale);
     }
 
     private static void face(List<Face> out, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz,
@@ -225,6 +246,6 @@ public final class EmotePreview {
         if (ux * vy - uy * vx <= 0.001f) {
             return; // sciana od tylu
         }
-        out.add(new Face(ux, uy, vx, vy, cx - o.x * scale, feet - o.y * scale, u, v, w, h, (a.z + b.z) / 2f));
+        out.add(new Face(ux, uy, vx, vy, cx - o.x * scale, feet - o.y * scale, u, v, w, h, (a.z + b.z) / 2f, false));
     }
 }

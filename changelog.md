@@ -6,6 +6,8 @@
 
 ### Emotes
 * Three new emotes with effects: Confetti, Hearts and Air guitar.
+* A visible guitar and confetti popper.
+* Hearts, Confetti and Backflip play once.
 
 ### Tab list
 * New Tab module with ping and player heads.

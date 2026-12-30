@@ -15,6 +15,7 @@
     "EntityTurnMixin",
     "LivingEntityRendererMixin",
     "EmoteModelMixin",
+    "EmotePropMixin",
     "EmoteRotationMixin",
     "EntityRendererMixin",
     "GuiEffectsMixin",
