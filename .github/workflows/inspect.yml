@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build (to get mapped Minecraft jar)
         run: cd nenko-client/nenko-client && gradle build -x test -Ptarget=${{ github.event.inputs.target }} || true
@@ -48,6 +48,12 @@ jobs:
               if javap -p -cp "$j" net.minecraft.network.Connection 2>/dev/null | grep -q ' send('; then JAR="$j"; break; fi
             fi
           done
+          # 26.x nie ma obfuskacji: gdy brak jara z loom, wystarczy oryginalny klient gry
+          if [ -z "$JAR" ]; then
+            URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | V="$TARGET" python3 -c "import json,os,sys; print(next(v['url'] for v in json.load(sys.stdin)['versions'] if v['id']==os.environ['V']))")
+            curl -s -o "$RUNNER_TEMP/client.jar" "$(curl -s "$URL" | python3 -c "import json,sys; print(json.load(sys.stdin)['downloads']['client']['url'])")"
+            JAR="$RUNNER_TEMP/client.jar"
+          fi
           echo "JAR=$JAR"; find ~/.gradle -name "fabric-rendering*" -name "*.jar" | head -5
           for j in $(find ~/.gradle -name "*.jar" ! -name "*sources*" | grep -F "${EXTRA}"); do echo "JARLIST $j"; unzip -l "$j" | grep -i "WorldRender" | awk '{print "JARCLS " $4}'; done
           echo '--- gui classes'; unzip -l "$JAR" | awk '{print $4}' | grep -E '^net/minecraft/client/gui/[A-Za-z]+\.class$' | sed 's/.class$//;s|/|.|g' | tr '\n' ' '; echo
