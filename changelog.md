@@ -5,12 +5,14 @@
 * A new ringtone and a sound when a call ends.
 
 ### Emotes
-* Three new emotes with effects: Confetti, Hearts and Air guitar.
-* A visible guitar and confetti popper.
+* New emotes with effects: Confetti, Hearts and Air guitar.
+* New emotes: Take the L, Rat dance, Default dance, Griddy and Speed bounce.
+* Better push-ups.
+* A visible guitar and confetti popper with a shooting animation.
 * Hearts, Confetti and Backflip play once.
 
 ### Tab list
-* New Tab module with ping and player heads.
+* New Tab module with small ping numbers and player heads.
 
 ### Controls
 * Key binds can combine several keys.

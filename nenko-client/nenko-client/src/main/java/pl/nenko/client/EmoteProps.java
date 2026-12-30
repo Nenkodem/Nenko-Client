@@ -57,10 +57,15 @@ public final class EmoteProps {
             new Box(32, 0, 3f, -1f, -0.8f, 9, 2, 1),
             new Box(32, 16, 12f, -2f, -0.8f, 3, 4, 1));
 
+    /** Prosta tuba w paski ze zlotymi obreczami i ciemnym wylotem. */
     private static final Prop POPPER = new Prop(true, -1f, 10f, 0f, 0f,
-            new Box(0, 32, -1f, 0f, -1f, 2, 4, 2),
-            new Box(32, 32, -2f, 4f, -2f, 4, 4, 4),
-            new Box(0, 32, -3f, 8f, -3f, 6, 2, 6));
+            new Box(32, 32, -2f, -2f, -2f, 4, 12, 4),
+            new Box(0, 32, -2.5f, -2.6f, -2.5f, 5, 1, 5),
+            new Box(0, 32, -2.5f, 9.4f, -2.5f, 5, 1, 5),
+            new Box(0, 16, -1.5f, 9.6f, -1.5f, 3, 1, 3));
+
+    /** Wylot tuby wzgledem jej zaczepienia (piksele modelu, wzdluz reki). */
+    public static final float MUZZLE = 10.8f;
 
     private EmoteProps() {
     }

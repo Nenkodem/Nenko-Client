@@ -23,7 +23,8 @@ public final class EmotePreview {
 
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
-    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f, 0.6f, 1.3f, 0.3f};
+    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f, 0.95f, 1.3f, 0.3f,
+            0.22f, 0.3f, 4f, 0.2f, 0.18f};
 
 
     private EmotePreview() {
@@ -35,6 +36,12 @@ public final class EmotePreview {
 
     /** Rekwizyt emotki rysowanej w tej chwili (gitara, tuba) albo null. */
     private static pl.nenko.client.EmoteProps.Prop prop;
+
+    /** Wylot tuby na ekranie i kierunek, w ktory celuje. */
+    private static float muzzleX;
+    private static float muzzleY;
+    private static float aimX;
+    private static float aimY;
 
     /** Skala, przy ktorej postac miesci sie w kafelku w x h (stopy 6% nad dolem). */
     public static float fit(int w, int h) {
@@ -48,7 +55,7 @@ public final class EmotePreview {
         Emotes.limbs(emote, time, limbs);
         Emotes.Body b = Emotes.body(emote, time);
         // w podgladzie nizsze skoki, zeby postac mogla byc wieksza
-        Emotes.Body body = new Emotes.Body(b.x(), b.y() * 0.35f, b.z(), b.pivot(), b.yaw(), b.roll(), b.pitch());
+        Emotes.Body body = new Emotes.Body(b.x(), emote == Emotes.Emote.PUSHUPS ? b.y() : b.y() * 0.35f, b.z(), b.pivot(), b.yaw(), b.roll(), b.pitch());
         // lekko z boku, zeby bylo widac glebie; pompki prawie z profilu
         float view = emote == Emotes.Emote.PUSHUPS ? 60f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
         prop = pl.nenko.client.EmoteProps.of(emote);
@@ -59,14 +66,27 @@ public final class EmotePreview {
 
     /** Konfetti, serduszka i nutki w podgladzie (w grze to prawdziwe czasteczki). */
     private static void effects(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
-        if (emote == Emotes.Emote.CONFETTI && time > 0.25f) {
+        if (emote == Emotes.Emote.CONFETTI && time > Emotes.CONFETTI_SHOT) {
             int[] colors = {0xFFFF5555, 0xFFFFD83D, 0xFF39E58A, 0xFF4F8CFF, 0xFF6FE7E0, 0xFFC77DFF};
-            float t = time - 0.25f;
+            float t = time - Emotes.CONFETTI_SHOT;
             int size = Math.max(1, Math.round(scale * 0.07f));
-            for (int i = 0; i < 24; i++) {
-                float spread = ((i * 37) % 24 / 23f - 0.5f) * 2f;
-                int px = Math.round(cx + spread * scale * (0.35f + 0.6f * Math.min(1f, t * 2f)));
-                int py = Math.round(feet - scale * (2.05f + (i * 13) % 7 * 0.07f - 0.9f * (t - 0.45f) * (t - 0.45f) * 2f + 0.2f));
+            // blysk przy wylocie
+            if (t < 0.15f) {
+                int flash = Math.max(2, Math.round(scale * (0.16f + t)));
+                graphics.fill(Math.round(muzzleX) - flash, Math.round(muzzleY) - flash / 2,
+                        Math.round(muzzleX) + flash, Math.round(muzzleY) + flash / 2, 0xFFFFF2A8);
+                graphics.fill(Math.round(muzzleX) - flash / 2, Math.round(muzzleY) - flash,
+                        Math.round(muzzleX) + flash / 2, Math.round(muzzleY) + flash, 0xFFFFF2A8);
+            }
+            // kawalki wylatuja z wylotu wachlarzem i opadaja
+            float fly = 1f - (float) Math.exp(-t * 4f);
+            for (int i = 0; i < 32; i++) {
+                float spread = ((i * 37) % 32 / 31f - 0.5f) * 1.3f;
+                float reach = scale * (0.35f + (i * 13) % 9 * 0.08f) * fly;
+                float dx = aimX * (float) Math.cos(spread) - aimY * (float) Math.sin(spread);
+                float dy = aimX * (float) Math.sin(spread) + aimY * (float) Math.cos(spread);
+                int px = Math.round(muzzleX + dx * reach);
+                int py = Math.round(muzzleY + dy * reach + scale * 0.35f * t * t);
                 graphics.fill(px, py, px + size, py + size, colors[i % colors.length]);
             }
         } else if ((emote == Emotes.Emote.HEARTS && time > 0.8f) || emote == Emotes.Emote.GUITAR) {
@@ -156,6 +176,14 @@ public final class EmotePreview {
                     ? new Matrix4f(world).translate(-5f, 2f, 0f).rotateZ(limbs.rightArm.z).rotateY(limbs.rightArm.y).rotateX(limbs.rightArm.x)
                     : new Matrix4f(world);
             base.translate(prop.x, prop.y, prop.z).rotateZ(prop.roll);
+            if (prop.onArm) {
+                Vector3f tip = base.transformPosition(new Vector3f(0f, pl.nenko.client.EmoteProps.MUZZLE, 0f));
+                Vector3f ahead = base.transformPosition(new Vector3f(0f, pl.nenko.client.EmoteProps.MUZZLE + 16f, 0f));
+                muzzleX = cx - tip.x * scale;
+                muzzleY = feet - tip.y * scale;
+                aimX = -(ahead.x - tip.x);
+                aimY = -(ahead.y - tip.y);
+            }
             for (pl.nenko.client.EmoteProps.Box box : prop.boxes) {
                 List<Face> own = new ArrayList<>(6);
                 box(own, base, box.x(), box.y(), box.z(), box.w(), box.h(), box.d(), 0f, box.u(), box.v(), cx, feet, scale);

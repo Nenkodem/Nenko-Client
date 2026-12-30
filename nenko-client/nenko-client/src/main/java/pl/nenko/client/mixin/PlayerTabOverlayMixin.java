@@ -21,7 +21,12 @@ public abstract class PlayerTabOverlayMixin {
         }
         Minecraft mc = Minecraft.getInstance();
         String text = String.valueOf(info.getLatency());
-        graphics.drawString(mc.font, text, x + width - 1 - mc.font.width(text), y, TabModule.pingColor(info.getLatency()));
+        float scale = 0.65f;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + width - 1 - mc.font.width(text) * scale, y + 1.5f);
+        graphics.pose().scale(scale, scale);
+        graphics.drawString(mc.font, text, 0, 0, TabModule.pingColor(info.getLatency()));
+        graphics.pose().popMatrix();
         ci.cancel();
     }
 

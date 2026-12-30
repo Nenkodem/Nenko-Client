@@ -130,8 +130,12 @@ public class WardrobeScreen extends Screen {
         return (prevX() - PAD - gridX() - (COLS - 1) * GAP) / COLS;
     }
 
+    /** Tyle rzedow kart naraz; reszte przewija sie kolkiem. */
+    private static final int ROWS = 3;
+    private int scrollRow;
+
     private int cardH() {
-        int rows = (items() + COLS - 1) / COLS;
+        int rows = ROWS;
         return Math.min((ph() - 48 - PAD - (rows - 1) * GAP) / rows, cardW() * 3 / 2);
     }
 
@@ -147,9 +151,10 @@ public class WardrobeScreen extends Screen {
     private int[] shown() {
         int from = category == 2 ? 1 : 0;
         int to = category == 1 ? 1 : items();
-        int[] out = new int[to - from];
+        scrollRow = Math.max(0, Math.min(scrollRow, (to - from + COLS - 1) / COLS - ROWS));
+        int[] out = new int[Math.min(ROWS * COLS, to - from - scrollRow * COLS)];
         for (int i = 0; i < out.length; i++) {
-            out[i] = from + i;
+            out[i] = from + scrollRow * COLS + i;
         }
         return out;
     }
@@ -285,6 +290,17 @@ public class WardrobeScreen extends Screen {
             }
         }
 
+        // pasek przewijania, gdy wiecej niz mieści się na ekranie
+        int total = category == 1 ? 1 : category == 2 ? items() - 1 : items();
+        int rows = (total + COLS - 1) / COLS;
+        if (rows > ROWS) {
+            int track = ROWS * (ch + GAP) - GAP;
+            int bar = prevX() - PAD / 2 - 2;
+            graphics.fill(bar, py() + 48, bar + 3, py() + 48 + track, 0x3339E58A);
+            graphics.fill(bar, py() + 48 + track * scrollRow / rows, bar + 3,
+                    py() + 48 + track * (scrollRow + ROWS) / rows, 0xFF39E58A);
+        }
+
         // duzy podglad wybranej rzeczy po prawej (obracany mysza)
         int areaTop = py() + 48;
         int areaH = btnY() - 10 - areaTop;
@@ -354,6 +370,7 @@ public class WardrobeScreen extends Screen {
                 for (int i = 0; i < ICONS.length; i++) {
                     if (Ui.inRect(mx, my, tabX(i), tabY(), CAT_W, CAT_H)) {
                         category = i;
+                        scrollRow = 0;
                         int[] shown = shown();
                         if (java.util.Arrays.stream(shown).noneMatch(n -> n == selected)) {
                             selected = shown[0];
@@ -502,6 +519,16 @@ public class WardrobeScreen extends Screen {
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (section != SKIN && !picking && scrollY != 0) {
+            // zakres przycinany w shown()
+            scrollRow -= (int) Math.signum(scrollY);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

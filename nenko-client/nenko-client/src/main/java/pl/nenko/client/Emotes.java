@@ -23,7 +23,9 @@ public final class Emotes {
     public enum Emote {
         WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f),
         BACKFLIP("Backflip", 1.45f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
-        ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 2.5f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f);
+        ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 3f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f),
+        TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 8f), DEFAULT_DANCE("Default dance", 10f),
+        GRIDDY("Griddy", 8f), SPEED_BOUNCE("Speed bounce", 8f);
 
         public final String label;
         public final float seconds;
@@ -307,9 +309,18 @@ public final class Emotes {
                 legs(m, -1.3f * jump, -1.3f * jump, 0f);
             }
             case PUSHUPS -> {
-                arms(m, -1.57f, 0f, -1.57f, 0f);
-                legs(m, 0f, 0f, 0f);
-                m.head.x = -0.5f;
+                // dlonie zostaja na ziemi: przy zejsciu w dol rece rozchodza sie na boki (jak zgiete lokcie)
+                float incline = pushupIncline(t);
+                float cos = (float) Math.cos(incline);
+                float shoulder = PUSHUP_FEET + 1.376f * sin(incline);
+                float reach = (shoulder / 0.625f - sin(incline) * sin(incline)) / (cos * cos);
+                float out = (float) Math.acos(Math.max(-1f, Math.min(1f, reach)));
+                float forward = -((float) Math.PI / 2f - incline);
+                arms(m, forward, 0f, forward, 0f);
+                m.rightArm.y = out;
+                m.leftArm.y = -out;
+                legs(m, 0f, 0f, 0.06f);
+                m.head.x = -0.9f;
                 m.head.y = 0f;
             }
             case HELICOPTER -> {
@@ -332,12 +343,14 @@ public final class Emotes {
                 m.head.y = 0.5f * sin(t * 1.5f);
             }
             case CONFETTI -> {
-                // raz: tuba w prawej rece w gore, strzal z lekkim odrzutem, druga reka wiwatuje
-                float up = Math.min(1f, t / 0.25f);
-                float kick = t > 0.25f && t < 0.55f ? sin((t - 0.25f) / 0.3f * (float) Math.PI) : 0f;
-                arms(m, -2.9f * up + 0.4f * kick, 0.15f * up, -2.4f * up, -0.7f * up);
-                legs(m, 0f, 0f, 0.12f * up);
-                m.head.x = -0.4f * up;
+                // raz: tuba w gore, chwila celowania (drzy), strzal z mocnym odrzutem, druga reka wiwatuje
+                float up = Math.min(1f, t / 0.3f);
+                float shake = t > 0.3f && t < CONFETTI_SHOT ? 0.06f * sin(t * 60f) : 0f;
+                float kick = recoil(t);
+                float cheer = Math.max(0f, Math.min(1f, (t - CONFETTI_SHOT - 0.2f) / 0.25f));
+                arms(m, -2.85f * up + 0.8f * kick, 0.12f * up + shake, -2.6f * cheer, -0.7f * cheer);
+                legs(m, -0.25f * kick, 0.25f * kick, 0.12f * up);
+                m.head.x = -0.45f * up + 0.2f * kick;
             }
             case HEARTS -> {
                 // jeden buziak: dlon do ust, potem wyciagnieta przed siebie
@@ -356,7 +369,101 @@ public final class Emotes {
                 m.head.x = 0.25f + 0.2f * sin(t * 9f);
                 m.head.y = 0f;
             }
+            case TAKE_THE_L -> {
+                // dlon z "L" przy czole, nogi na przemian wykopywane na boki
+                float s = sin(t * 7f);
+                arms(m, -2.45f, 0f, 0.15f, -0.45f);
+                m.rightArm.y = -0.6f;
+                legs(m, 0f, 0f, 0f);
+                m.rightLeg.z = 0.75f * Math.max(0f, s);
+                m.leftLeg.z = -0.75f * Math.max(0f, -s);
+                m.head.z = 0.12f * s;
+            }
+            case RAT_DANCE -> {
+                // lapki przy klacie, drobne przytupy
+                float s = sin(t * 11f);
+                arms(m, -1.25f + 0.25f * s, 0f, -1.25f - 0.25f * s, 0f);
+                m.rightArm.y = -0.45f;
+                m.leftArm.y = 0.45f;
+                legs(m, -0.7f * Math.max(0f, s), -0.7f * Math.max(0f, -s), 0.1f);
+                m.head.x = 0.1f;
+                m.head.z = 0.25f * sin(t * 5.5f);
+            }
+            case DEFAULT_DANCE -> defaultDance(t, m);
+            case GRIDDY -> {
+                // wysuwane na przemian piety, rece wahadlowo; co chwile "okulary" z dloni
+                float s = sin(t * 8f);
+                legs(m, -0.75f * Math.max(0f, s), -0.75f * Math.max(0f, -s), 0.08f);
+                if (t % 4f < 2.6f) {
+                    arms(m, 0.9f * s, 0.15f, 0.9f * s, -0.15f);
+                    m.head.x = 0.1f;
+                } else {
+                    arms(m, -2.15f, 0f, -2.15f, 0f);
+                    m.rightArm.y = -0.55f;
+                    m.leftArm.y = 0.55f;
+                    m.head.x = -0.1f;
+                }
+                m.head.y = 0.2f * sin(t * 4f);
+            }
+            case SPEED_BOUNCE -> {
+                // szeroki rozkrok i szybkie sprezynowanie z machaniem dlonmi w dol
+                float s = Math.abs(sin(t * 9f));
+                arms(m, -1.5f + 0.7f * s, 0.25f, -1.5f + 0.7f * s, -0.25f);
+                legs(m, -0.15f, -0.15f, 0.4f);
+                m.head.x = 0.25f * s;
+                m.head.y = 0.25f * sin(t * 4.5f);
+            }
         }
+    }
+
+    /** Domyslny taniec: cztery figury po 1,25 s. */
+    private static void defaultDance(float t, Limbs m) {
+        int figure = (int) (t / 1.25f) % 4;
+        float s = sin(t * 10f);
+        switch (figure) {
+            case 0 -> {
+                // obie rece zamaszyscie z boku na bok przed soba
+                arms(m, -1.3f, 0f, -1.3f, 0f);
+                m.rightArm.y = 0.7f * sin(t * 7f);
+                m.leftArm.y = 0.7f * sin(t * 7f);
+                legs(m, -0.4f * Math.max(0f, s), -0.4f * Math.max(0f, -s), 0.15f);
+            }
+            case 1 -> {
+                // mlynek dlonmi
+                arms(m, -1.4f + 0.45f * s, 0f, -1.4f - 0.45f * s, 0f);
+                m.rightArm.y = -0.5f + 0.2f * sin(t * 10f + 1.57f);
+                m.leftArm.y = 0.5f + 0.2f * sin(t * 10f + 1.57f);
+                legs(m, 0f, 0f, 0.2f);
+            }
+            case 2 -> {
+                // wykopy z rekami na boki
+                arms(m, 0f, 1.45f, 0f, -1.45f);
+                legs(m, -1.1f * Math.max(0f, s), -1.1f * Math.max(0f, -s), 0f);
+            }
+            default -> {
+                // na zmiane reka w gore
+                boolean right = s > 0f;
+                arms(m, right ? -2.8f : -0.3f, right ? 0.3f : 0.2f, right ? -0.3f : -2.8f, right ? -0.2f : -0.3f);
+                legs(m, 0f, 0f, 0.25f);
+                m.head.z = right ? 0.2f : -0.2f;
+            }
+        }
+    }
+
+    /** Chwila strzalu z tuby. */
+    public static final float CONFETTI_SHOT = 0.8f;
+    private static final float PUSHUP_FEET = 0.125f;
+
+    /** Odrzut po strzale: 0..1 i z powrotem. */
+    private static float recoil(float t) {
+        float a = (t - CONFETTI_SHOT) / 0.35f;
+        return a > 0f && a < 1f ? sin(a * (float) Math.PI) : 0f;
+    }
+
+    /** Nachylenie ciala w pompce (radiany od poziomu): od tuz nad ziemia do wyprostowanych rak. */
+    private static float pushupIncline(float t) {
+        float up = 0.5f + 0.5f * sin(t * 4f);
+        return (float) Math.toRadians(7f + 14.3f * up);
     }
 
     private static void arms(Limbs m, float rightX, float rightZ, float leftX, float leftZ) {
@@ -387,11 +494,17 @@ public final class Emotes {
             case BREAKDANCE -> new Body(0f, 0f, 0f, 0.94f, (t * 400f) % 360f, 180f, 0f);
             case BACKFLIP -> new Body(0f, 1.1f * sin((float) Math.PI * flip(t)), 0f, 0.94f, 0f, 0f, (360f * flip(t)) % 360f);
             // lezy twarza do ziemi na srodku swojego miejsca, klatka idzie w gore i w dol
-            case PUSHUPS -> new Body(0f, 0.12f, 0.9f, 0f, 0f, 0f, 10f + 18f * (0.5f + 0.5f * sin(t * 4f)) - 90f);
+            case PUSHUPS -> new Body(0f, PUSHUP_FEET, 0.9f, 0f, 0f, 0f, (float) Math.toDegrees(pushupIncline(t)) - 90f);
             case HELICOPTER -> new Body(0f, 0.6f * Math.min(1f, t) + 0.05f * sin(t * 8f), 0f, 0f, (t * 720f) % 360f, 0f, 0f);
             case FLOSS -> new Body(-0.1f * sin(t * 9f), 0f, 0f, 0f, 0f, 0f, 0f);
             case ZOMBIE -> new Body(0f, 0f, 0f, 0f, 0f, 6f * sin(t * 3f), 0f);
-            case CONFETTI -> new Body(0f, 0.25f * sin((float) Math.PI * Math.min(1f, t / 0.5f)), 0f, 0f, 0f, 0f, 0f);
+            case CONFETTI -> new Body(0f, 0.15f * recoil(t - 0.05f), 0f, 0f, 0f, 0f, 0f);
+            case TAKE_THE_L -> new Body(0.12f * sin(t * 7f), 0.12f * Math.abs(sin(t * 7f)), 0f, 0f, 0f, 6f * sin(t * 7f), 0f);
+            case RAT_DANCE -> new Body(0.2f * sin(t * 2.75f), 0.1f * Math.abs(sin(t * 11f)), 0f, 0f, 55f * sin(t * 2.75f), 0f, 0f);
+            case DEFAULT_DANCE -> new Body((int) (t / 1.25f) % 4 == 0 ? 0.15f * sin(t * 7f) : 0f,
+                    0.08f * Math.abs(sin(t * 10f)), 0f, 0f, 0f, 0f, 0f);
+            case GRIDDY -> new Body(0f, 0.1f * Math.abs(sin(t * 8f)), 0f, 0f, 12f * sin(t * 4f), 0f, 0f);
+            case SPEED_BOUNCE -> new Body(0f, -0.14f * Math.abs(sin(t * 9f)), 0f, 0f, 0f, 0f, 0f);
             case GUITAR -> new Body(0f, 0f, 0f, 0f, 0f, 4f * sin(t * 4.5f), 0f);
             default -> new Body(0f, 0f, 0f, 0f, 0f, 0f, 0f);
         };
