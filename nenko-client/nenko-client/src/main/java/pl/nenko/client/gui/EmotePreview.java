@@ -23,7 +23,7 @@ public final class EmotePreview {
 
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
-    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f};
+    private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f, 0.6f, 1.3f, 0.3f};
 
 
     private EmotePreview() {
@@ -49,6 +49,33 @@ public final class EmotePreview {
         // lekko z boku, zeby bylo widac glebie; pompki prawie z profilu
         float view = emote == Emotes.Emote.PUSHUPS ? 60f : emote == Emotes.Emote.ZOMBIE ? 50f : 20f;
         render(graphics, limbs, body, view + spin, false, cx, feet, scale);
+        effects(graphics, emote, time, cx, feet, scale);
+    }
+
+    /** Konfetti, serduszka i nutki w podgladzie (w grze to prawdziwe czasteczki). */
+    private static void effects(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {
+        if (emote == Emotes.Emote.CONFETTI) {
+            int[] colors = {0xFFFF5555, 0xFFFFD83D, 0xFF39E58A, 0xFF4F8CFF, 0xFF6FE7E0, 0xFFC77DFF};
+            float t = time % 1.5f;
+            int size = Math.max(1, Math.round(scale * 0.07f));
+            for (int i = 0; i < 24; i++) {
+                float spread = ((i * 37) % 24 / 23f - 0.5f) * 2f;
+                int px = Math.round(cx + spread * scale * (0.35f + 0.6f * Math.min(1f, t * 2f)));
+                int py = Math.round(feet - scale * (2.05f + (i * 13) % 7 * 0.07f - 0.9f * (t - 0.45f) * (t - 0.45f) * 2f + 0.2f));
+                graphics.fill(px, py, px + size, py + size, colors[i % colors.length]);
+            }
+        } else if (emote == Emotes.Emote.HEARTS || emote == Emotes.Emote.GUITAR) {
+            boolean hearts = emote == Emotes.Emote.HEARTS;
+            int size = Math.max(5, Math.round(scale * 0.36f));
+            int[] notes = {0xFF39E58A, 0xFF4F8CFF, 0xFFFFD83D};
+            for (int i = 0; i < 3; i++) {
+                float rise = (time * 0.7f + i / 3f) % 1f;
+                float side = i == 1 ? -0.75f : i == 2 ? 0.7f : 0.3f;
+                pl.nenko.client.Icons.drawUi(graphics, hearts ? "fx_heart" : "fx_note",
+                        Math.round(cx + side * scale) - size / 2, Math.round(feet - scale * (1.5f + rise * 0.8f)) - size / 2,
+                        size, hearts ? 0xFFFF4D6D : notes[i]);
+            }
+        }
     }
 
     public static void draw(GuiGraphics graphics, Emotes.Emote emote, float time, float cx, float feet, float scale) {

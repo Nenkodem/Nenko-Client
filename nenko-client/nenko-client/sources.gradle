@@ -41,6 +41,8 @@ def prepareSources = tasks.register('prepareSources', Sync) {
             filter { String l -> l.replaceAll(/new DynamicTexture\(\(\) -> [^,]+, /, 'new DynamicTexture(') }
         }
         if (legacyInput) {
+            // przed 1.21.9 nie ma komponentow z glowkami graczy
+            filter { String l -> l.replaceAll(/c\.getContents\(\) instanceof net\.minecraft\.network\.chat\.contents\.ObjectContents o && .*;/, 'false;') }
             // przed 1.21.9 skin ma od razu texture()
             filter { String l -> l.replace('getSkin().body().texturePath()', legacy1201 ? 'getSkinTextureLocation()' : 'getSkin().texture()') }
             if (legacy1201) filter { String l -> l.replace('getSkin().model().toString()', 'getModelName()') }

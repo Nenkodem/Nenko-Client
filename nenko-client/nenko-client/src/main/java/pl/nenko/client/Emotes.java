@@ -23,7 +23,7 @@ public final class Emotes {
     public enum Emote {
         WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f),
         BACKFLIP("Backflip", 4.5f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
-        ZOMBIE("Zombie", 10f);
+        ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 6f), HEARTS("Hearts", 8f), GUITAR("Air guitar", 10f);
 
         public final String label;
         public final float seconds;
@@ -152,6 +152,8 @@ public final class Emotes {
     public static void tick(Minecraft mc) {
         if (mc.level == null) {
             OTHERS.clear();
+        } else if (mc.player != null && !mc.isPaused()) {
+            effects(mc);
         }
         if (current == null) {
             return;
@@ -165,6 +167,25 @@ public final class Emotes {
             }
             if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT && cameraBefore != null) {
                 mc.options.setCameraType(cameraBefore);
+            }
+        }
+    }
+
+    private static int effectTicks;
+
+    /** Czasteczki emotek (Twojej i innych graczy), wolane co tick. */
+    private static void effects(Minecraft mc) {
+        effectTicks++;
+        if (current != null) {
+            EmoteEffects.tick(mc.level, mc.player, current, time(), effectTicks);
+        }
+        if (OTHERS.isEmpty()) {
+            return;
+        }
+        for (Player player : mc.level.players()) {
+            Playing other = OTHERS.get(player.getUUID().toString().replace("-", ""));
+            if (other != null && other.time() <= other.emote().seconds && !player.isInvisible()) {
+                EmoteEffects.tick(mc.level, player, other.emote(), other.time(), effectTicks);
             }
         }
     }
@@ -304,6 +325,30 @@ public final class Emotes {
                 m.head.x = 0.3f;
                 m.head.y = 0.5f * sin(t * 1.5f);
             }
+            case CONFETTI -> {
+                // co 1,5 s wyrzut rak w gore razem z konfetti
+                float up = Math.min(1f, (t % 1.5f) / 0.2f);
+                float shake = 0.2f * sin(t * 12f);
+                arms(m, -2.7f * up, 0.5f * up + shake, -2.7f * up, -0.5f * up + shake);
+                legs(m, 0f, 0f, 0.12f * up);
+                m.head.x = -0.35f * up;
+            }
+            case HEARTS -> {
+                // buziak: dlon do ust, potem wyciagnieta przed siebie
+                float out = 0.5f - 0.5f * (float) Math.cos(t * Math.PI);
+                arms(m, -2.1f + 0.6f * out, 0f, 0.1f, -0.15f);
+                m.rightArm.y = -0.5f * (1f - out);
+                m.head.x = 0.1f - 0.2f * out;
+                m.head.z = 0.15f * sin(t * 2f);
+            }
+            case GUITAR -> {
+                arms(m, -0.6f + 0.3f * sin(t * 18f), 0f, -1.1f, -0.25f);
+                m.rightArm.y = -0.7f;
+                m.leftArm.y = 0.7f;
+                legs(m, 0f, 0f, 0.22f);
+                m.head.x = 0.25f + 0.2f * sin(t * 9f);
+                m.head.y = 0f;
+            }
         }
     }
 
@@ -339,6 +384,8 @@ public final class Emotes {
             case HELICOPTER -> new Body(0f, 0.6f * Math.min(1f, t) + 0.05f * sin(t * 8f), 0f, 0f, (t * 720f) % 360f, 0f, 0f);
             case FLOSS -> new Body(-0.1f * sin(t * 9f), 0f, 0f, 0f, 0f, 0f, 0f);
             case ZOMBIE -> new Body(0f, 0f, 0f, 0f, 0f, 6f * sin(t * 3f), 0f);
+            case CONFETTI -> new Body(0f, 0.25f * sin((float) Math.PI * Math.min(1f, (t % 1.5f) / 0.5f)), 0f, 0f, 0f, 0f, 0f);
+            case GUITAR -> new Body(0f, 0f, 0f, 0f, 0f, 4f * sin(t * 4.5f), 0f);
             default -> new Body(0f, 0f, 0f, 0f, 0f, 0f, 0f);
         };
     }
