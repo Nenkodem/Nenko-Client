@@ -5,14 +5,10 @@
 * A new ringtone and a sound when a call ends.
 
 ### Emotes
-* New emotes with effects: Confetti, Hearts and Air guitar.
-* New emotes: Take the L, Rat dance, Default dance, Griddy and Speed bounce.
-* Better push-ups.
-* A visible guitar and confetti popper with a shooting animation.
-* Hearts, Confetti and Backflip play once.
+* New emotes: Confetti, Hearts, Air guitar, Take the L, Rat dance, Default dance, Griddy and Speed bounce.
 
 ### Tab list
-* New Tab module with small ping numbers and player heads.
+* New Tab module with ping and player heads.
 
 ### Controls
 * Key binds can combine several keys.
@@ -24,6 +20,10 @@
 * Singleplayer pauses while a client menu is open.
 
 ## Changed
+
+### Emotes
+* Better push-ups.
+* Backflip plays once.
 
 ### Calls
 * FaceTime shows only the world, without menus, chat or HUD.
