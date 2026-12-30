@@ -194,21 +194,14 @@ public abstract class ChatScreenMixin extends Screen {
         return sink -> original.accept((index, style, codePoint) -> sink.accept(index, style.withColor(0xFFC832), codePoint));
     }
 
+    /** Rysowane przed reszta ekranu czatu, zeby lista podpowiedzi komend byla nad polem szukania, nie pod nim. */
     @Inject(method = "render", at = @At("HEAD"), require = 0)
-    private void nenko$searchBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void nenko$renderSearch(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (nenko$search == null) {
             return;
         }
         graphics.fill(2, this.height - 28, 2 + nenko$boxW(), this.height - 16,
                 this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE));
-    }
-
-    /** Licznik w polu wyszukiwania: ile wiadomosci znaleziono (albo ktora z nich jest teraz pokazana). */
-    @Inject(method = "render", at = @At("TAIL"), require = 0)
-    private void nenko$renderSearch(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (nenko$search == null) {
-            return;
-        }
         pl.nenko.client.gui.NenkoFont.drawInput(graphics, this.font, nenko$search, Lang.t("Search chat..."),
                 nenko$search.getX(), nenko$search.getY(), nenko$search.getWidth());
         if (ChatModule.query.isBlank()) {

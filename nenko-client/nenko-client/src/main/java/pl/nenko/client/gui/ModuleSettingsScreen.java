@@ -58,6 +58,7 @@ public class ModuleSettingsScreen extends Screen {
 
     private final Module module;
     private KeySetting listening;
+    private final pl.nenko.client.KeyCombos.Capture capture = new pl.nenko.client.KeyCombos.Capture();
     /** Pole liczbowe, do ktorego wlasnie wpisujesz cyfry (null = nic nie edytujemy) i wpisany tekst. */
     private NumberSetting editing;
     private String buffer = "";
@@ -252,8 +253,21 @@ public class ModuleSettingsScreen extends Screen {
         return panelY() + panelH() - BACK_H - 10;
     }
 
+    /** Konczy ustawianie bindu, gdy wszystkie wcisniete klawisze zostaly puszczone. */
+    private void finishCapture() {
+        if (listening == null || !capture.done()) {
+            return;
+        }
+        capture.apply(listening.getKey());
+        listening = null;
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        finishCapture();
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
 
         int px = panelX();
@@ -340,7 +354,8 @@ public class ModuleSettingsScreen extends Screen {
                 int bx = controlRight(row) - KEY_W;
                 int by = rowY(row) + KEY_DY;
                 boolean hovered = Ui.inRect(mouseX, mouseY, bx, by, KEY_W, KEY_H);
-                String label = key == listening ? Lang.tr("ui.presskey") : key.getKeyName();
+                String label = key != listening ? key.getKeyName()
+                        : capture.isEmpty() ? Lang.tr("ui.presskey") : capture.text();
                 Ui.valueButton(graphics, bx, by, KEY_W, KEY_H, label, hovered || key == listening);
             }
         }
@@ -646,6 +661,7 @@ public class ModuleSettingsScreen extends Screen {
     private void bind(KeySetting setting, InputConstants.Key key) {
         KeyMapping mapping = setting.getKey();
         mapping.setKey(key);
+        pl.nenko.client.KeyCombos.set(mapping, List.of(key));
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
         NenkoConfig.save(NenkoClient.MODULES);
@@ -671,8 +687,7 @@ public class ModuleSettingsScreen extends Screen {
         }
         // podczas ustawiania bindu kazdy klik myszy staje sie nowym klawiszem
         if (listening != null) {
-            bind(listening, InputConstants.Type.MOUSE.getOrCreate(event.button()));
-            listening = null;
+            capture.add(InputConstants.Type.MOUSE.getOrCreate(event.button()));
             return true;
         }
 
@@ -763,6 +778,7 @@ public class ModuleSettingsScreen extends Screen {
                 } else if (setting instanceof KeySetting key) {
                     if (Ui.inRect(mx, my, controlRight(i + 1) - KEY_W, y + KEY_DY, KEY_W, KEY_H)) {
                         listening = key;
+                        capture.reset();
                         return true;
                     }
                 }
@@ -824,12 +840,13 @@ public class ModuleSettingsScreen extends Screen {
             int code = event.key();
             if (code == GLFW.GLFW_KEY_ESCAPE) {
                 // anuluj, bez zmiany bindu
-            } else if (code == GLFW.GLFW_KEY_DELETE || code == GLFW.GLFW_KEY_BACKSPACE) {
+                listening = null;
+            } else if (capture.isEmpty() && (code == GLFW.GLFW_KEY_DELETE || code == GLFW.GLFW_KEY_BACKSPACE)) {
                 bind(listening, InputConstants.UNKNOWN);
+                listening = null;
             } else {
-                bind(listening, InputConstants.Type.KEYSYM.getOrCreate(code));
+                capture.add(InputConstants.Type.KEYSYM.getOrCreate(code));
             }
-            listening = null;
             return true;
         }
         return super.keyPressed(event);
@@ -837,6 +854,6 @@ public class ModuleSettingsScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return pl.nenko.client.ClientSettings.pauseInMenus;
     }
 }

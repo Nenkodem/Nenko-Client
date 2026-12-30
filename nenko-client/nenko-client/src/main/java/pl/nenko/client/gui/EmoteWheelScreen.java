@@ -37,6 +37,9 @@ public class EmoteWheelScreen extends Screen {
         if (key.getValue() < 0) {
             return false;
         }
+        if (!pl.nenko.client.KeyCombos.held(NenkoClient.EMOTE_KEY)) {
+            return false;
+        }
         return key.getType() == InputConstants.Type.MOUSE
                 ? GLFW.glfwGetMouseButton(handle, key.getValue()) == GLFW.GLFW_PRESS
                 : GLFW.glfwGetKey(handle, key.getValue()) == GLFW.GLFW_PRESS;

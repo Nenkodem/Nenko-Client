@@ -57,6 +57,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int PTT_KEY = 12;
     private static final int HIDE_REQUESTS = 14;
     private static final int EMOTE_KEY_ROW = 15;
+    private static final int MENU_PAUSE = 16;
     private static final int DIST = 19;
     private static final int DYN = 20;
     private static final int NOROT = 81;
@@ -72,6 +73,7 @@ public class ClientSettingsScreen extends Screen {
 
     /** 0 = nic, 1 = klawisz menu, 2 = klawisz znajomych, 3 = klawisz push-to-talk. */
     private int listening;
+    private final pl.nenko.client.KeyCombos.Capture capture = new pl.nenko.client.KeyCombos.Capture();
     private boolean micOpen;
     private boolean langOpen;
     private java.util.List<String> micList = java.util.List.of();
@@ -152,7 +154,7 @@ public class ClientSettingsScreen extends Screen {
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
         // klawisz kola emotek tylko dla tych, ktorzy moga ich uzywac
-        int[] general = Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS};
+        int[] general = Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, MENU_PAUSE} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS, MENU_PAUSE};
         if (pl.nenko.client.CapeManager.ownsSelf()) {
             java.util.List<Integer> ids = new java.util.ArrayList<>(java.util.Arrays.stream(general).boxed().toList());
             ids.add(ids.indexOf(FRIENDS_KEY_ROW) + 1, EMOTE_KEY_ROW);
@@ -231,6 +233,7 @@ public class ClientSettingsScreen extends Screen {
             case FONT -> Lang.t("Minecraft font in menus");
             case MIC -> Lang.t("Call microphone");
             case NOISE -> Lang.t("Noise suppression");
+            case MENU_PAUSE -> Lang.t("Pause singleplayer in menus");
             case PTT -> Lang.t("Push to talk");
             case PTT_KEY -> Lang.t("Push-to-talk key");
             case HIDE_REQUESTS -> Lang.t("Hide friend requests");
@@ -244,7 +247,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == NOISE || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == NOISE || id == MENU_PAUSE || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
     }
 
     private boolean toggleValue(int id) {
@@ -256,6 +259,7 @@ public class ClientSettingsScreen extends Screen {
             case FONT -> ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk;
             case NOISE -> ClientSettings.noiseSuppression;
+            case MENU_PAUSE -> ClientSettings.pauseInMenus;
             case HIDE_REQUESTS -> ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits;
             case NOROT -> ClientSettings.noTextureRotation;
@@ -277,6 +281,7 @@ public class ClientSettingsScreen extends Screen {
             case FONT -> ClientSettings.minecraftFont = !ClientSettings.minecraftFont;
             case PTT -> ClientSettings.pushToTalk = !ClientSettings.pushToTalk;
             case NOISE -> ClientSettings.noiseSuppression = !ClientSettings.noiseSuppression;
+            case MENU_PAUSE -> ClientSettings.pauseInMenus = !ClientSettings.pauseInMenus;
             case HIDE_REQUESTS -> ClientSettings.hideFriendRequests = !ClientSettings.hideFriendRequests;
             case DIST -> ClientSettings.distanceLimits = !ClientSettings.distanceLimits;
             case NOROT -> {
@@ -298,16 +303,17 @@ public class ClientSettingsScreen extends Screen {
     private String keyLabel(int id) {
         int index = keyIndex(id);
         if (listening == index) {
-            return Lang.tr("ui.presskey");
+            return capture.isEmpty() ? Lang.tr("ui.presskey") : capture.text();
         }
         var key = id == EMOTE_KEY_ROW ? NenkoClient.EMOTE_KEY : id == MENU_KEY ? NenkoClient.OPEN_GUI_KEY : id == FRIENDS_KEY_ROW ? NenkoClient.FRIENDS_KEY : NenkoClient.CALL_PTT_KEY;
-        return key.getTranslatedKeyMessage().getString();
+        return pl.nenko.client.KeyCombos.label(key);
     }
 
     // ---------- rysowanie ----------
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        finishCapture();
         layout();
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         int px = panelX();
@@ -422,10 +428,18 @@ public class ClientSettingsScreen extends Screen {
 
     // ---------- obsluga ----------
 
-    private void bind(InputConstants.Key key) {
-        KeyMapping mapping = listening == 4 ? NenkoClient.EMOTE_KEY : listening == 2 ? NenkoClient.FRIENDS_KEY
+    private KeyMapping listeningMapping() {
+        return listening == 4 ? NenkoClient.EMOTE_KEY : listening == 2 ? NenkoClient.FRIENDS_KEY
                 : listening == 3 ? NenkoClient.CALL_PTT_KEY : NenkoClient.OPEN_GUI_KEY;
-        mapping.setKey(key);
+    }
+
+    /** Konczy ustawianie bindu, gdy wszystkie wcisniete klawisze zostaly puszczone. */
+    private void finishCapture() {
+        if (listening == 0 || !capture.done()) {
+            return;
+        }
+        capture.apply(listeningMapping());
+        listening = 0;
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
         NenkoConfig.save(NenkoClient.MODULES);
@@ -434,8 +448,7 @@ public class ClientSettingsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (listening != 0) {
-            bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
-            listening = 0;
+            capture.add(InputConstants.Type.MOUSE.getOrCreate(event.button()));
             return true;
         }
         double mx = event.x();
@@ -505,6 +518,7 @@ public class ClientSettingsScreen extends Screen {
             }
             if ((c.id() == MENU_KEY || c.id() == FRIENDS_KEY_ROW || c.id() == PTT_KEY || c.id() == EMOTE_KEY_ROW) && event.button() == 0 && onCtrl) {
                 listening = keyIndex(c.id());
+                capture.reset();
                 return true;
             }
         }
@@ -524,10 +538,11 @@ public class ClientSettingsScreen extends Screen {
         if (listening != 0) {
             int code = event.key();
             // Esc, Delete i Backspace tylko anuluja - klawisz menu nie moze zostac nieprzypisany
-            if (code != GLFW.GLFW_KEY_ESCAPE && code != GLFW.GLFW_KEY_DELETE && code != GLFW.GLFW_KEY_BACKSPACE) {
-                bind(InputConstants.Type.KEYSYM.getOrCreate(code));
+            if (code == GLFW.GLFW_KEY_ESCAPE || (capture.isEmpty() && (code == GLFW.GLFW_KEY_DELETE || code == GLFW.GLFW_KEY_BACKSPACE))) {
+                listening = 0;
+            } else {
+                capture.add(InputConstants.Type.KEYSYM.getOrCreate(code));
             }
-            listening = 0;
             return true;
         }
         return super.keyPressed(event);
@@ -535,6 +550,6 @@ public class ClientSettingsScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return pl.nenko.client.ClientSettings.pauseInMenus;
     }
 }

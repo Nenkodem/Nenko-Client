@@ -162,6 +162,6 @@ public class GalleryScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return pl.nenko.client.ClientSettings.pauseInMenus;
     }
 }

@@ -22,6 +22,6 @@ public class KeySetting extends Setting {
 
     /** Nazwa aktualnego klawisza, np. "C" albo "Left Alt". */
     public String getKeyName() {
-        return key.get().getTranslatedKeyMessage().getString();
+        return pl.nenko.client.KeyCombos.label(key.get());
     }
 }

@@ -61,18 +61,6 @@ public abstract class HudWidget extends Module {
         }
     }
 
-    /** Plynny kolor od zielonego (t = 0) przez zolty do czerwonego (t = 1). */
-    protected static int gradient(float t) {
-        t = Math.max(0f, Math.min(1f, t));
-        int from = t < 0.5f ? 0x55FF55 : 0xFFFF55;
-        int to = t < 0.5f ? 0xFFFF55 : 0xFF5555;
-        float k = t < 0.5f ? t * 2f : (t - 0.5f) * 2f;
-        int r = (int) (((from >> 16) & 255) + ((((to >> 16) & 255) - ((from >> 16) & 255)) * k));
-        int g = (int) (((from >> 8) & 255) + ((((to >> 8) & 255) - ((from >> 8) & 255)) * k));
-        int b = (int) ((from & 255) + (((to & 255) - (from & 255)) * k));
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
     /** Czy rysowac tlo (gdy element nie ma ustawien wygladu - tak). */
     public boolean isBackgroundShown() {
         return backgroundEnabled == null || backgroundEnabled.get();

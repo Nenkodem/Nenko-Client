@@ -52,6 +52,7 @@ public final class NenkoConfig {
         }
         ClientSettings.menuAnimations = Boolean.parseBoolean(props.getProperty("client.menuanim", "true"));
         ClientSettings.micDevice = props.getProperty("client.mic", "");
+        ClientSettings.pauseInMenus = Boolean.parseBoolean(props.getProperty("client.menupause", "true"));
         ClientSettings.noiseSuppression = Boolean.parseBoolean(props.getProperty("client.denoise", "true"));
         ClientSettings.pushToTalk = Boolean.parseBoolean(props.getProperty("client.ptt", "false"));
         ClientSettings.hideFriendRequests = Boolean.parseBoolean(props.getProperty("client.hiderequests", "false"));
@@ -165,6 +166,10 @@ public final class NenkoConfig {
                 }
             }
         }
+        for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
+            KeyCombos.load(e.getValue(), props.getProperty("combo." + e.getKey()));
+        }
+        KeyCombos.load(NenkoClient.OPEN_GUI_KEY, props.getProperty("combo.open_gui"));
         net.minecraft.client.KeyMapping.resetMapping();
     }
 
@@ -188,9 +193,20 @@ public final class NenkoConfig {
         props.setProperty("client.npause", String.valueOf(ClientSettings.nenkoPause));
         props.setProperty("client.cape", String.valueOf(ClientSettings.capeOn));
         props.setProperty("client.emoteslots", String.join(",", ClientSettings.emoteSlots));
+        props.setProperty("client.menupause", String.valueOf(ClientSettings.pauseInMenus));
         props.setProperty("client.mcfont", String.valueOf(ClientSettings.minecraftFont));
         for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
             props.setProperty("bind." + e.getKey(), e.getValue().saveString());
+            String combo = KeyCombos.save(e.getValue());
+            if (combo != null) {
+                props.setProperty("combo." + e.getKey(), combo);
+            }
+        }
+        if (NenkoClient.OPEN_GUI_KEY != null) {
+            String combo = KeyCombos.save(NenkoClient.OPEN_GUI_KEY);
+            if (combo != null) {
+                props.setProperty("combo.open_gui", combo);
+            }
         }
         props.setProperty("client.dynfps", String.valueOf(ClientSettings.dynamicFps));
         props.setProperty("client.dynfps.inactive", String.valueOf(ClientSettings.dynFpsInactive));

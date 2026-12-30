@@ -171,7 +171,7 @@ public class ReplayControlsScreen extends Screen {
         }
         if (!interactive) {
             String key = NenkoClient.REPLAY_CONTROLS_KEY != null
-                    ? NenkoClient.REPLAY_CONTROLS_KEY.getTranslatedKeyMessage().getString() : "R";
+                    ? pl.nenko.client.KeyCombos.label(NenkoClient.REPLAY_CONTROLS_KEY) : "R";
             String hint = "[" + key + "] controls";
             NenkoFont.draw(g, mc.font, hint, x + w / 2 - 50 - 8 - NenkoFont.width(mc.font, hint), y + 10, Theme.MUTED);
         } else {

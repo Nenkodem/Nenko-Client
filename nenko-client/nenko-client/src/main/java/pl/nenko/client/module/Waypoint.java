@@ -50,33 +50,13 @@ public class Waypoint {
     public Waypoint() {
     }
 
-    /** Czaszka 8x8 (symetryczna), rysowana w skali 2x, zeby wygladala jak prosty piksel-art. */
-    private static final String[] SKULL = {
-            "..XXXX..",
-            ".XXXXXX.",
-            "XXXXXXXX",
-            "XooXXooX",
-            "XooXXooX",
-            "XXXooXXX",
-            ".XXXXXX.",
-            ".X.XX.X."};
-
-    /** Ikona czaszki (smierc): rysowana z pikseli, to nie przedmiot. */
+    /** Ikona czaszki (smierc): wlasna grafika, to nie przedmiot. */
     public boolean isSkull() {
         return "nenko:skull".equals(icon) || (death && "minecraft:skeleton_skull".equals(icon));
     }
 
     public static void drawSkull(GuiGraphics graphics, int x, int y) {
-        for (int row = 0; row < SKULL.length; row++) {
-            String line = SKULL[row];
-            for (int col = 0; col < line.length(); col++) {
-                char c = line.charAt(col);
-                if (c == 'X' || c == 'o') {
-                    int color = c == 'X' ? 0xFFF0F0F0 : 0xFF1E1E1E;
-                    graphics.fill(x + col * 2, y + row * 2, x + col * 2 + 2, y + row * 2 + 2, color);
-                }
-            }
-        }
+        pl.nenko.client.Icons.drawUi(graphics, "skull", x, y, 16, 0xFFFFFFFF);
     }
 
     /** Przedmiot ikony (pusty stack, gdy ikona nie jest ustawiona albo przedmiot nie istnieje). */

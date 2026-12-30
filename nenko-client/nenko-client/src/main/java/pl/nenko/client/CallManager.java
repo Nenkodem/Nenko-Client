@@ -162,6 +162,7 @@ public final class CallManager {
             } else {
                 pttHeld = false;
             }
+            pttHeld = pttHeld && KeyCombos.held(NenkoClient.CALL_PTT_KEY);
         } catch (Throwable t) {
             pttHeld = false;
         }
@@ -662,6 +663,7 @@ public final class CallManager {
 
     private static void startActive() {
         silent = false;
+        ringId++;
         setState(State.ACTIVE);
         minimized = false;
         cameraOff = false;
@@ -708,6 +710,10 @@ public final class CallManager {
         LocalView.shutdown();
         silent = false;
         pictureOnly = false;
+        ringId++;
+        if (state == State.ACTIVE || state == State.OUTGOING) {
+            hangupSound();
+        }
         setState(State.IDLE);
     }
 
@@ -1009,29 +1015,61 @@ public final class CallManager {
         line.close();
     }
 
-    /** Dwie krotkie nuty jako dzwonek przychodzacego polaczenia. */
+    /** Numer aktualnego dzwonka: zmiana przerywa ten, ktory wlasnie gra. */
+    private static volatile int ringId;
+
+    /** Dzwonek przychodzacego polaczenia: krotka melodia w barwie przypominajacej marimbe. */
     private static void ring() {
+        double[][] notes = {{659.3, 0.00}, {830.6, 0.11}, {987.8, 0.22}, {1318.5, 0.33}, {987.8, 0.55}, {1318.5, 0.66}};
+        play(tune(notes, 1.15, 0.13, 6500), ringId, "nenko-call-ring");
+    }
+
+    /** Trzy opadajace tony po rozlaczeniu. */
+    private static void hangupSound() {
+        double[][] notes = {{659.3, 0.00}, {493.9, 0.13}, {329.6, 0.26}};
+        play(tune(notes, 0.60, 0.09, 7500), ringId, "nenko-call-end");
+    }
+
+    /** Sklada nuty {czestotliwosc, start w sekundach} w jeden bufor PCM 16 kHz. */
+    private static byte[] tune(double[][] notes, double seconds, double decay, int volume) {
+        double[] mix = new double[(int) (16000 * seconds)];
+        for (double[] note : notes) {
+            int from = (int) (note[1] * 16000);
+            for (int i = from; i < mix.length; i++) {
+                double t = (i - from) / 16000.0;
+                double env = Math.min(1, t / 0.004) * Math.exp(-t / decay);
+                mix[i] += env * (Math.sin(2 * Math.PI * note[0] * t) + 0.3 * Math.exp(-t / 0.04) * Math.sin(2 * Math.PI * note[0] * 3 * t));
+            }
+        }
+        byte[] buf = new byte[mix.length * 2];
+        for (int i = 0; i < mix.length; i++) {
+            short v = (short) Math.max(-32767, Math.min(32767, mix[i] * volume));
+            buf[i * 2] = (byte) v;
+            buf[i * 2 + 1] = (byte) (v >> 8);
+        }
+        return buf;
+    }
+
+    private static void play(byte[] buf, int id, String name) {
         Thread t = new Thread(() -> {
             try {
                 SourceDataLine line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FORMAT));
                 line.open(FORMAT);
                 line.start();
-                byte[] buf = new byte[16000 * 2 / 2];
-                for (int i = 0; i < buf.length / 2; i++) {
-                    double tt = i / 16000.0;
-                    double f = tt < 0.12 ? 880 : tt < 0.24 ? 0 : 1175;
-                    double env = tt < 0.12 ? 1 - tt / 0.12 : tt < 0.24 ? 0 : Math.max(0, 1 - (tt - 0.24) / 0.2);
-                    short s = (short) (Math.sin(2 * Math.PI * f * tt) * env * 9000);
-                    buf[i * 2] = (byte) s;
-                    buf[i * 2 + 1] = (byte) (s >> 8);
+                // kawalkami po 20 ms, zeby odebranie od razu uciszylo dzwonek
+                for (int off = 0; off < buf.length && id == ringId; off += 640) {
+                    line.write(buf, off, Math.min(640, buf.length - off));
                 }
-                line.write(buf, 0, buf.length);
-                line.drain();
+                if (id == ringId) {
+                    line.drain();
+                } else {
+                    line.flush();
+                }
                 line.close();
             } catch (Exception ignored) {
                 // brak dzwieku
             }
-        }, "nenko-call-ring");
+        }, name);
         t.setDaemon(true);
         t.start();
     }

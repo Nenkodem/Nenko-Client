@@ -66,6 +66,9 @@ public final class ClientSettings {
     /** Tlumienie szumow mikrofonu w rozmowach (RNNoise). */
     public static boolean noiseSuppression = true;
 
+    /** Czy otwarte menu Nenko zatrzymuje gre jednoosobowa. */
+    public static boolean pauseInMenus = true;
+
     private static final AudioFormat MIC_FORMAT = new AudioFormat(16000f, 16, 1, true, false);
 
     private ClientSettings() {

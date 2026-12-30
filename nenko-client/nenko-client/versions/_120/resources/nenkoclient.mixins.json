@@ -5,6 +5,7 @@
   "package": "pl.nenko.client.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "KeyMappingMixin",
     "CameraMixin",
     "MinecraftTargetMixin",
     "GlobalsMixin",

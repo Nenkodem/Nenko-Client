@@ -117,12 +117,9 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void initScaled() {
-        int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
-        sbx = searchRight() - w;
-        sby = panelY() + 11;
-        sbw = w;
+        layoutSearch();
         // wlasna ramka (rysowana w render); pole tekstowe bez ramki, wewnatrz niej
-        search = new EditBox(this.font, sbx + 9, sby + 5, w - 18, 10,
+        search = new EditBox(this.font, sbx + 9, sby + 5, sbw - 18, 10,
                 Component.literal("Search"));
         search.setBordered(false);
         search.setHint(Component.literal(Lang.t("Search...")));
@@ -131,6 +128,18 @@ public class ClickGuiScreen extends Screen {
         search.setResponder(value -> query = value);
         this.addWidget(search);
         this.setInitialFocus(search);
+    }
+
+    /** Pole szukania konczy sie przed przyciskami paska; liczone co klatke, bo przycisk Replay pojawia sie od razu. */
+    private void layoutSearch() {
+        int w = Math.min(130, Math.max(50, searchRight() - searchLeftMin()));
+        sbx = searchRight() - w;
+        sby = panelY() + 11;
+        sbw = w;
+        if (search != null) {
+            search.setX(sbx + 9);
+            search.setWidth(sbw - 18);
+        }
     }
 
     private List<Module> visible() {
@@ -294,6 +303,7 @@ public class ClickGuiScreen extends Screen {
             int y = grid.y() + (i / grid.cols()) * (grid.tileH() + GAP);
             drawTile(graphics, list.get(i), x, y + offset, grid.tileW(), grid.tileH(), mouseX, mouseY);
         }
+        layoutSearch();
         Ui.draw9(graphics, Ui.BTN, sbx, sby, sbw, 18);
         if (search.isFocused()) {
             Ui.draw9(graphics, Ui.BTN_O, sbx, sby, sbw, 18);
@@ -514,6 +524,6 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return pl.nenko.client.ClientSettings.pauseInMenus;
     }
 }

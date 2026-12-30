@@ -108,7 +108,8 @@ public class ContainerTooltipModule extends Module {
         if (key.getType() == InputConstants.Type.MOUSE) {
             return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
         }
-        return GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS
+                && pl.nenko.client.KeyCombos.held(NenkoClient.CONTAINER_LOCK_KEY);
     }
 
     private static boolean shiftDown() {
