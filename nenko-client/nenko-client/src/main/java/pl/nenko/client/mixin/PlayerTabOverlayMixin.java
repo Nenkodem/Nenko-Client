@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import net.minecraft.network.Connection;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.nenko.client.module.impl.TabModule;
 
@@ -28,7 +27,7 @@ public abstract class PlayerTabOverlayMixin {
 
     /** Vanilla rysuje glowki tylko na serwerach z szyfrowanym polaczeniem (online mode) i lokalnie. */
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;isEncrypted()Z"), require = 0)
-    private boolean nenko$heads(Connection connection) {
+    private boolean nenko$heads(net.minecraft.network.Connection connection) {
         return connection.isEncrypted() || TabModule.addHeads();
     }
 }
