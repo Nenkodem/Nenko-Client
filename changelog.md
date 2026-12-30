@@ -4,6 +4,12 @@
 * **Noise suppression** – background noise is removed from the microphone sound.
 * A new ringtone and a sound when a call ends.
 
+### Emotes
+* Three new emotes with effects: Confetti, Hearts and Air guitar.
+
+### Tab list
+* New Tab module with ping and player heads.
+
 ### Controls
 * Key binds can combine several keys.
 
