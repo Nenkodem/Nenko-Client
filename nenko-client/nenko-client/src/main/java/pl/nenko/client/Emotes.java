@@ -24,7 +24,7 @@ public final class Emotes {
         WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f),
         BACKFLIP("Backflip", 1.45f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
         ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 3f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f),
-        TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 8f), DEFAULT_DANCE("Default dance", 13.9f),
+        TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 9.6f), DEFAULT_DANCE("Default dance", 13.9f),
         GRIDDY("Griddy", 9.6f), GANGNAM_STYLE("Gangnam Style", 14.4f);
 
         public final String label;
@@ -420,30 +420,11 @@ public final class Emotes {
                 m.head.y = 0f;
             }
             case TAKE_THE_L -> EmoteClips.limbs("take_the_l", t, m);
-            case RAT_DANCE -> ratDance(t, m);
+            case RAT_DANCE -> EmoteClips.limbs("rat_dance", t, m);
             case DEFAULT_DANCE -> EmoteClips.limbs("default_dance", t, m);
             case GRIDDY -> EmoteClips.limbs("griddy", t, m);
             case GANGNAM_STYLE -> EmoteClips.limbs("gangnam_style", t, m);
         }
-    }
-
-    /** Taniec szczura: nogi razem/osobno i obrot, potem krzyzowanie nog, na koniec przytupy. */
-    private static void ratDance(float t, Limbs m) {
-        float s = sin(t * 11f);
-        float in = 0.5f + 0.5f * s;
-        arms(m, -1.35f, 0f, -1.35f, 0f);
-        m.rightArm.y = -0.6f * in + 0.35f * (1f - in);
-        m.leftArm.y = -m.rightArm.y;
-        float part = t % 8f;
-        if (part < 3f) {
-            legs(m, 0f, 0f, 0.45f * in);
-        } else if (part < 6f) {
-            legs(m, -0.25f * s, 0.25f * s, 0.4f * s);
-        } else {
-            legs(m, -0.8f * Math.max(0f, s), -0.8f * Math.max(0f, -s), 0.05f);
-        }
-        m.head.x = 0.1f;
-        m.head.z = 0.2f * sin(t * 5.5f);
     }
 
     /** Chwila strzalu z tuby. */
@@ -496,9 +477,7 @@ public final class Emotes {
             case ZOMBIE -> new Body(0f, 0f, 0f, 0f, 0f, 6f * sin(t * 3f), 0f);
             case CONFETTI -> new Body(0f, 0.15f * recoil(t - 0.05f), 0f, 0f, 0f, 0f, 0f);
             case TAKE_THE_L -> EmoteClips.body("take_the_l", t);
-            // pod koniec pierwszej czesci pelny obrot
-            case RAT_DANCE -> new Body(0f, 0.1f * Math.abs(sin(t * 11f)), 0f, 0f,
-                    360f * Math.max(0f, Math.min(1f, (t % 8f - 2.3f) / 0.7f)), 0f, 0f);
+            case RAT_DANCE -> EmoteClips.body("rat_dance", t);
             case DEFAULT_DANCE -> EmoteClips.body("default_dance", t);
             case GRIDDY -> EmoteClips.body("griddy", t);
             case GANGNAM_STYLE -> EmoteClips.body("gangnam_style", t);
