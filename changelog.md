@@ -5,7 +5,7 @@
 * A new ringtone and a sound when a call ends.
 
 ### Emotes
-* New emotes: Confetti, Hearts, Air guitar, Take the L, Rat dance, Default dance, Griddy and Speed bounce.
+* New emotes: Confetti, Hearts, Air guitar, Take the L, Rat dance, Default dance, Griddy and Gangnam Style.
 
 ### Tab list
 * New Tab module with ping and player heads.

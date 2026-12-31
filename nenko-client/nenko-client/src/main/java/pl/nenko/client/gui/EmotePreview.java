@@ -24,7 +24,7 @@ public final class EmotePreview {
     private static final Identifier CAPE = Identifier.fromNamespaceAndPath("nenkoclient", "textures/cape/nenko.png");
     /** Chwila emotki pokazywana jako nieruchoma klatka (kolejnosc jak w Emotes.Emote). */
     private static final float[] FRAMES = {0.17f, 0.26f, 0.85f, 0.55f, 0.39f, 1f, 0.17f, 0.5f, 0.95f, 1.3f, 0.3f,
-            0.1f, 0.3f, 2.75f, 0.3f, 0.18f};
+            0.1f, 0.3f, 2.75f, 0.3f, 4.05f};
 
 
     private EmotePreview() {

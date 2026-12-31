@@ -25,7 +25,7 @@ public final class Emotes {
         BACKFLIP("Backflip", 1.45f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
         ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 3f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f),
         TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 8f), DEFAULT_DANCE("Default dance", 13.9f),
-        GRIDDY("Griddy", 9.6f), SPEED_BOUNCE("Speed bounce", 8f);
+        GRIDDY("Griddy", 9.6f), GANGNAM_STYLE("Gangnam Style", 14.4f);
 
         public final String label;
         public final float seconds;
@@ -423,22 +423,7 @@ public final class Emotes {
             case RAT_DANCE -> ratDance(t, m);
             case DEFAULT_DANCE -> EmoteClips.limbs("default_dance", t, m);
             case GRIDDY -> EmoteClips.limbs("griddy", t, m);
-            case SPEED_BOUNCE -> {
-                // niski szeroki rozkrok: najpierw piesci pompuja przed klata, potem przedramiona na drugi bark
-                float s = sin(t * 9f);
-                legs(m, -0.15f, -0.15f, 0.4f);
-                if (t % 4f < 2f) {
-                    arms(m, -1.25f + 0.35f * s, 0f, -1.25f + 0.35f * s, 0f);
-                    m.rightArm.y = -0.35f;
-                    m.leftArm.y = 0.35f;
-                } else {
-                    float side = sin(t * 4.5f);
-                    arms(m, -1.6f, 0f, -1.6f, 0f);
-                    m.rightArm.y = -0.3f - 0.6f * side;
-                    m.leftArm.y = 0.3f - 0.6f * side;
-                }
-                m.head.x = 0.15f * Math.abs(s);
-            }
+            case GANGNAM_STYLE -> EmoteClips.limbs("gangnam_style", t, m);
         }
     }
 
@@ -516,7 +501,7 @@ public final class Emotes {
                     360f * Math.max(0f, Math.min(1f, (t % 8f - 2.3f) / 0.7f)), 0f, 0f);
             case DEFAULT_DANCE -> EmoteClips.body("default_dance", t);
             case GRIDDY -> EmoteClips.body("griddy", t);
-            case SPEED_BOUNCE -> new Body(0f, -0.14f * Math.abs(sin(t * 9f)), 0f, 0f, 0f, 0f, 0f);
+            case GANGNAM_STYLE -> EmoteClips.body("gangnam_style", t);
             case GUITAR -> new Body(0f, 0f, 0f, 0f, 0f, 4f * sin(t * 4.5f), 0f);
             default -> new Body(0f, 0f, 0f, 0f, 0f, 0f, 0f);
         };
