@@ -80,25 +80,39 @@ final class EmoteClips {
         limb(f, 25, m.leftLeg, m.leftShin);
     }
 
-    /** Kierunki obu czesci konczyny zamienia na obroty (dolna liczona wzgledem gornej). */
+    /**
+     * Kierunki obu czesci konczyny zamienia na obroty (dolna liczona wzgledem gornej). Kazda czesc to najkrotszy
+     * obrot z pozycji "w dol" do kierunku, wiec pudelko nie okreca sie wokol wlasnej osi.
+     */
     private static void limb(float[] f, int at, Emotes.Part upper, Emotes.Part lower) {
         float[] u = unit(f[at], f[at + 1], f[at + 2]);
-        upper.x = (float) Math.asin(u[2]);
-        upper.y = 0f;
-        upper.z = (float) Math.atan2(-u[0], u[1]);
-        float[] l = unit(f[at + 3], f[at + 4], f[at + 5]);
-        float cz = (float) Math.cos(upper.z);
-        float sz = (float) Math.sin(upper.z);
-        float cx = (float) Math.cos(upper.x);
-        float sx = (float) Math.sin(upper.x);
-        // odwrotnosc Rz * Rx
-        float x = cz * l[0] + sz * l[1];
-        float y = -sz * l[0] + cz * l[1];
-        float yy = cx * y + sx * l[2];
-        float z = -sx * y + cx * l[2];
-        lower.x = (float) Math.asin(Math.max(-1f, Math.min(1f, z)));
-        lower.y = 0f;
-        lower.z = (float) Math.atan2(-x, yy);
+        float[][] r = turn(u);
+        angles(r, upper);
+        float[] d = unit(f[at + 3], f[at + 4], f[at + 5]);
+        float[] local = new float[3];
+        for (int i = 0; i < 3; i++) {
+            local[i] = r[0][i] * d[0] + r[1][i] * d[1] + r[2][i] * d[2];
+        }
+        angles(turn(local), lower);
+    }
+
+    /** Macierz najkrotszego obrotu z (0, 1, 0) na kierunek d. */
+    private static float[][] turn(float[] d) {
+        float c = Math.max(-0.999f, d[1]);
+        float ax = d[2];
+        float az = -d[0];
+        float k = 1f / (1f + c);
+        return new float[][] {
+                {c + ax * ax * k, -az, ax * az * k},
+                {az, c, -ax},
+                {ax * az * k, ax, c + az * az * k}};
+    }
+
+    /** Katy w kolejnosci, w jakiej uzywa ich model (Z, Y, X). */
+    private static void angles(float[][] r, Emotes.Part out) {
+        out.x = (float) Math.atan2(r[2][1], r[2][2]);
+        out.y = (float) Math.asin(Math.max(-1f, Math.min(1f, -r[2][0])));
+        out.z = (float) Math.atan2(r[1][0], r[0][0]);
     }
 
     private static float[] unit(float x, float y, float z) {

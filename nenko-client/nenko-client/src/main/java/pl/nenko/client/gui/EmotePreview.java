@@ -261,15 +261,22 @@ public final class EmotePreview {
                                  int ou, int ov, float cx, float feet, float scale) {
         Matrix4f top = new Matrix4f(world).translate(px, py, 0f).rotateZ(upper.z).rotateY(upper.y).rotateX(upper.x);
         Matrix4f bottom = new Matrix4f(top).translate(jointX, jointY, 0f).rotateZ(lower.z).rotateY(lower.y).rotateX(lower.x);
-        box(out, top, x, y, -2f, w, 6, 4, 0f, u, v, cx, feet, scale);
-        box(out, top, x, y, -2f, w, 6, 4, 0.25f, ou, ov, cx, feet, scale);
-        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0f, u, v + 6, cx, feet, scale);
-        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0.25f, ou, ov + 6, cx, feet, scale);
+        // spod: gorna polowka bierze kawalek boku, dolna prawdziwa dlon albo podeszwe
+        box(out, top, x, y, -2f, w, 6, 4, 0f, u, v, u + 4 + w, v + 6, cx, feet, scale);
+        box(out, top, x, y, -2f, w, 6, 4, 0.25f, ou, ov, ou + 4 + w, ov + 6, cx, feet, scale);
+        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0f, u, v + 6, u + 4 + w, v, cx, feet, scale);
+        box(out, bottom, lowX, 0f, -2f, w, 6, 4, 0.25f, ou, ov + 6, ou + 4 + w, ov, cx, feet, scale);
     }
 
     /** Szesc scian pudelka z rozwinieciem tekstury jak w modelu gracza. */
     private static void box(List<Face> out, Matrix4f m, float x, float y, float z, int w, int h, int d, float g,
                             int tu, int tv, float cx, float feet, float scale) {
+        box(out, m, x, y, z, w, h, d, g, tu, tv, tu + d + w, tv, cx, feet, scale);
+    }
+
+    /** Jak wyzej, z podanym miejscem tekstury spodu. */
+    private static void box(List<Face> out, Matrix4f m, float x, float y, float z, int w, int h, int d, float g,
+                            int tu, int tv, int bottomU, int bottomV, float cx, float feet, float scale) {
         float x0 = x - g;
         float x1 = x + w + g;
         float y0 = y - g;
@@ -282,7 +289,7 @@ public final class EmotePreview {
         face(out, m, x0, y0, z1, x0, y0, z0, x0, y1, z1, tu, tv + d, d, h, cx, feet, scale);
         face(out, m, x1, y0, z0, x1, y0, z1, x1, y1, z0, tu + d + w, tv + d, d, h, cx, feet, scale);
         face(out, m, x0, y0, z1, x1, y0, z1, x0, y0, z0, tu + d, tv, w, d, cx, feet, scale);
-        face(out, m, x0, y1, z0, x1, y1, z0, x0, y1, z1, tu + d + w, tv, w, d, cx, feet, scale);
+        face(out, m, x0, y1, z0, x1, y1, z0, x0, y1, z1, bottomU, bottomV, w, d, cx, feet, scale);
     }
 
     private static void face(List<Face> out, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz,

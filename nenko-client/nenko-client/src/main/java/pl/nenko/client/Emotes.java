@@ -25,7 +25,7 @@ public final class Emotes {
         BACKFLIP("Backflip", 1.45f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
         ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 3f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f),
         TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 8f), DEFAULT_DANCE("Default dance", 13.9f),
-        GRIDDY("Griddy", 11.8f), SPEED_BOUNCE("Speed bounce", 8f);
+        GRIDDY("Griddy", 9.6f), SPEED_BOUNCE("Speed bounce", 8f);
 
         public final String label;
         public final float seconds;

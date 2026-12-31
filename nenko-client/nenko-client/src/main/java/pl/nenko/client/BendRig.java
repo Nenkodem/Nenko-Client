@@ -71,20 +71,29 @@ public final class BendRig {
             float right = slim ? -2f : -3f;
             float half = -w / 2f;
             PARTS[at] = new ModelPart[] {
-                    part(right, -2f, w, 40, 16, 40, 32), part(half, 0f, w, 40, 22, 40, 38),
-                    part(-1f, -2f, w, 32, 48, 48, 48), part(half, 0f, w, 32, 54, 48, 54),
-                    part(-2f, 0f, 4, 0, 16, 0, 32), part(-2f, 0f, 4, 0, 22, 0, 38),
-                    part(-2f, 0f, 4, 16, 48, 0, 48), part(-2f, 0f, 4, 16, 54, 0, 54)};
+                    part(right, -2f, w, 40, 16, 40, 32, false), part(half, 0f, w, 40, 22, 40, 38, true),
+                    part(-1f, -2f, w, 32, 48, 48, 48, false), part(half, 0f, w, 32, 54, 48, 54, true),
+                    part(-2f, 0f, 4, 0, 16, 0, 32, false), part(-2f, 0f, 4, 0, 22, 0, 38, true),
+                    part(-2f, 0f, 4, 16, 48, 0, 48, false), part(-2f, 0f, 4, 16, 54, 0, 54, true)};
         }
         return PARTS[at];
     }
 
-    /** Polowka (6 pikseli dlugosci) z druga warstwa skina. */
-    private static ModelPart part(float x, float y, int w, int u, int v, int ou, int ov) {
+    /**
+     * Polowka (6 pikseli dlugosci) z druga warstwa skina. Spod pudelka ze skina to dlon albo podeszwa, wiec gorna
+     * polowka dostaje na spodzie cienka plytke z kawalkiem boku, a dolna plytke z prawdziwym spodem.
+     */
+    private static ModelPart part(float x, float y, int w, int u, int v, int ou, int ov, boolean lower) {
+        int shift = lower ? 0 : 6;
+        int base = lower ? v - 6 : v;
+        int overlay = lower ? ov - 6 : ov;
         MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("limb", CubeListBuilder.create()
                 .texOffs(u, v).addBox(x, y, -2f, w, 6, 4)
-                .texOffs(ou, ov).addBox(x, y, -2f, w, 6, 4, new CubeDeformation(0.25f)), PartPose.ZERO);
+                .texOffs(ou, ov).addBox(x, y, -2f, w, 6, 4, new CubeDeformation(0.25f))
+                .texOffs(u, base + shift).addBox(x, y + 5.98f, -2f, w, 0.04f, 4)
+                .texOffs(ou, overlay + shift).addBox(x, y + 6.23f, -2f, w, 0.04f, 4, new CubeDeformation(0.25f, 0f, 0.25f)),
+                PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 64).bakeRoot();
     }
 }
