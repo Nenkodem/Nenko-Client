@@ -24,7 +24,7 @@ public final class Emotes {
         WAVE("Wave", 4f), DANCE("Dance", 12f), BREAKDANCE("Breakdance", 10f),
         BACKFLIP("Backflip", 1.45f), PUSHUPS("Push-ups", 10f), HELICOPTER("Helicopter", 8f), FLOSS("Floss", 10f),
         ZOMBIE("Zombie", 10f), CONFETTI("Confetti", 3f), HEARTS("Hearts", 2.4f), GUITAR("Air guitar", 10f),
-        TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 9.6f), DEFAULT_DANCE("Default dance", 13.9f),
+        TAKE_THE_L("Take the L", 8f), RAT_DANCE("Rat dance", 10f), DEFAULT_DANCE("Default dance", 13.9f),
         GRIDDY("Griddy", 9.6f), GANGNAM_STYLE("Gangnam Style", 14.4f);
 
         public final String label;
