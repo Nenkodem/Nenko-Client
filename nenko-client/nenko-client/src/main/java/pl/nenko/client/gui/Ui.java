@@ -55,7 +55,7 @@ public final class Ui {
     private Ui() {
     }
 
-    /** W czarnym motywie przyciski, kafelki i okna nie maja obramowek (ramka elementow HUD zostaje). */
+    /** W czarnym motywie nie ma obramowek (ramka elementow HUD zostaje); zaznaczenie to jasniejsze tlo. */
     private static boolean hidden(Skin s) {
         return Theme.black && (s == PILL_O || s == PANEL_O || s == TILE_O_ON || s == TILE_O_HOVER || s == BTN_O
                 || s == BTN_O_HOVER || s == FRAME_ACCENT || s == FRAME_SOFT);
@@ -105,6 +105,11 @@ public final class Ui {
     /** Rysuje zaokraglony ksztalt (obrazek skladany z 9 czesci) w prostokacie x, y, w, h. */
     public static void draw9(GuiGraphics g, Skin s, int x, int y, int w, int h) {
         if (hidden(s)) {
+            int light = s == TILE_O_ON || s == FRAME_ACCENT ? 0x1EFFFFFF
+                    : s == FRAME_SOFT || s == BTN_O ? 0x12FFFFFF : 0;
+            if (light != 0) {
+                draw9Tinted(g, PILL, x, y, w, h, light);
+            }
             return;
         }
         int c = Math.min(s.units(), Math.min(w, h) / 2);
@@ -135,7 +140,7 @@ public final class Ui {
     /** Przycisk w stylu Nenko: ciemne wypelnienie, zielona ramka, zaokraglone rogi. */
     public static void nenkoButton(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean selected) {
         float t = hover || selected ? 1f : 0f;
-        draw9Tinted(g, PILL, x, y, w, h, lerpColor(Theme.c(0xE0101418), Theme.black ? 0xF02A2A2A : 0xF01B3326, t));
+        draw9Tinted(g, PILL, x, y, w, h, lerpColor(Theme.black ? 0xF01E1E22 : 0xE0101418, Theme.black ? 0xF0323238 : 0xF01B3326, t));
         draw9Tinted(g, PILL_O, x, y, w, h, lerpColor(Theme.c(0xFF1F8F52), Theme.c(0xFF39E58A), t));
         Minecraft mc = Minecraft.getInstance();
         float scale = Math.min(1.1f, (w - 16f) / Math.max(1, NenkoFont.width(mc.font, label)));

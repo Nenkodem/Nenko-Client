@@ -679,7 +679,7 @@ public class FriendsScreen extends Screen {
                 int w = imgW() + 8;
                 int x = m.mine() ? rightX() + rightW() - w - 6 : rightX() + 6;
                 if (y + h >= top && y <= bottom) {
-                    graphics.fill(x, y, x + w, y + h, m.mine() ? Theme.c(0xCC1F6B3F) : Theme.c(0xCC2C322F));
+                    graphics.fill(x, y, x + w, y + h, m.mine() ? (Theme.black ? 0xDD46464E : 0xCC1F6B3F) : (Theme.black ? 0xDD232327 : 0xCC2C322F));
                     ChatImages.Tex t = ChatImages.remote(m.image());
                     if (t != null) {
                         ChatImages.draw(graphics, t, x + 4, y + 4, imgW(), h - 8);
@@ -698,7 +698,7 @@ public class FriendsScreen extends Screen {
             int h = lines.size() * 10 + 10;
             int x = m.mine() ? rightX() + rightW() - w - 6 : rightX() + 6;
             if (y + h >= top && y <= bottom) {
-                graphics.fill(x, y, x + w, y + h, m.mine() ? Theme.c(0xCC1F6B3F) : Theme.c(0xCC2C322F));
+                graphics.fill(x, y, x + w, y + h, m.mine() ? (Theme.black ? 0xDD46464E : 0xCC1F6B3F) : (Theme.black ? 0xDD232327 : 0xCC2C322F));
                 int ty = y + 5;
                 for (FormattedCharSequence l : lines) {
                     NenkoFont.draw(graphics, this.font, l, x + 5, ty, Theme.TEXT);

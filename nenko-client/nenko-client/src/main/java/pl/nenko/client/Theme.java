@@ -10,7 +10,7 @@ import java.util.Set;
 public final class Theme {
     private static final Map<Identifier, Identifier> BLACK_TEXTURES = new HashMap<>();
     /** Obrazki takie same w kazdym motywie: logo, kolo kolorow i przelaczniki. */
-    private static final Set<String> KEPT = Set.of("logo.png", "colorwheel.png", "track_on.png", "track_off.png", "knob.png");
+    private static final Set<String> KEPT = Set.of("logo.png", "colorwheel.png", "track_on.png", "knob.png");
     public static boolean black;
 
     public static int ACCENT = 0xFF2ECC71;
@@ -31,18 +31,18 @@ public final class Theme {
 
     public static void setBlack(boolean value) {
         black = value;
-        ACCENT = c(0xFF2ECC71);
-        ACCENT_SOFT = c(0xCC2ECC71);
-        ACCENT_DARK = c(0xFF1E6B40);
-        PANEL = c(0xAA0B0F0D);
-        PANEL_LIGHT = c(0xEE1B2420);
-        PANEL_HOVER = c(0xEE24332C);
-        SIDEBAR = c(0xE80C120F);
-        BG_TOP = c(0xE010251A);
-        BG_BOTTOM = c(0xE0050806);
-        OFF = c(0xFF55605A);
-        TEXT = c(0xFFFFFFFF);
-        MUTED = c(0xFFAAB5AE);
+        ACCENT = value ? 0xFFECECF0 : 0xFF2ECC71;
+        ACCENT_SOFT = value ? 0xCCECECF0 : 0xCC2ECC71;
+        ACCENT_DARK = value ? 0xFF3A3A40 : 0xFF1E6B40;
+        PANEL = value ? 0xAA0A0A0B : 0xAA0B0F0D;
+        PANEL_LIGHT = value ? 0xEE1C1C1F : 0xEE1B2420;
+        PANEL_HOVER = value ? 0xEE2A2A2F : 0xEE24332C;
+        SIDEBAR = value ? 0xE80A0A0B : 0xE80C120F;
+        BG_TOP = value ? 0xD0121214 : 0xE010251A;
+        BG_BOTTOM = value ? 0xF0000000 : 0xE0050806;
+        OFF = value ? 0xFF606066 : 0xFF55605A;
+        TEXT = value ? 0xFFFFFFFF : 0xFFFFFFFF;
+        MUTED = value ? 0xFFA0A0A8 : 0xFFAAB5AE;
     }
 
     /** Kolor w wybranym motywie: w czarnym ciemne tla sa czarne, jasne zielenie biale, posrednie ciemnoszare. */
@@ -55,7 +55,7 @@ public final class Theme {
         int b = argb & 0xFF;
         int l = Math.round(0.2126f * r + 0.7152f * g + 0.0722f * b);
         if (Math.max(r, Math.max(g, b)) < 72) {
-            l = l / 4;
+            l = 16 + l / 4;
         } else if (g > r + 3 && g > b + 2) {
             l = l >= 105 ? 235 : 66;
         } else {
