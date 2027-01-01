@@ -59,6 +59,7 @@ public class ClientSettingsScreen extends Screen {
     private static final int EMOTE_KEY_ROW = 15;
     private static final int MENU_PAUSE = 16;
     private static final int DIST = 19;
+    private static final int THEME = 17;
     private static final int DYN = 20;
     private static final int NOROT = 81;
     private static final int BGLOAD = 82;
@@ -154,7 +155,7 @@ public class ClientSettingsScreen extends Screen {
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
         // klawisz kola emotek tylko dla tych, ktorzy moga ich uzywac
-        int[] general = Borderless.nativeSupport() ? new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, MENU_PAUSE} : new int[] {LANG, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS, MENU_PAUSE};
+        int[] general = Borderless.nativeSupport() ? new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, MENU_PAUSE} : new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS, MENU_PAUSE};
         if (pl.nenko.client.CapeManager.ownsSelf()) {
             java.util.List<Integer> ids = new java.util.ArrayList<>(java.util.Arrays.stream(general).boxed().toList());
             ids.add(ids.indexOf(FRIENDS_KEY_ROW) + 1, EMOTE_KEY_ROW);
@@ -223,6 +224,7 @@ public class ClientSettingsScreen extends Screen {
     private String labelOf(int id) {
         return switch (id) {
             case LANG -> Lang.t("Language");
+            case THEME -> Lang.t("Theme");
             case MENU_KEY -> Lang.t("Menu key");
             case FRIENDS_KEY_ROW -> Lang.t("Friends key");
             case EMOTE_KEY_ROW -> Lang.t("Emote wheel key");
@@ -344,6 +346,8 @@ public class ClientSettingsScreen extends Screen {
                 Ui.toggle(graphics, c.x() + c.w() - 6 - SWITCH_W, c.y() + (ROW_H - SWITCH_H) / 2, SWITCH_W, SWITCH_H, toggleValue(c.id()));
             } else if (c.id() == LANG) {
                 Ui.valueButton(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
+            } else if (c.id() == THEME) {
+                Ui.valueButton(graphics, cx, cy, cw, BTN_H, Lang.t(ClientSettings.blackTheme ? "Black" : "Green"), overCtrl);
             } else if (c.id() == MIC) {
                 Ui.valueButton(graphics, cx, cy, cw, BTN_H, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
             } else if (c.id() == DYN_INACTIVE || c.id() == DYN_MIN) {
@@ -505,6 +509,12 @@ public class ClientSettingsScreen extends Screen {
             boolean onCtrl = Ui.inRect(mx, my, ctrlX(c), cy, ctrlW(c), BTN_H);
             if (isToggle(c.id()) && event.button() == 0) {
                 flip(c.id());
+                return true;
+            }
+            if (c.id() == THEME && onCtrl) {
+                ClientSettings.blackTheme = !ClientSettings.blackTheme;
+                Theme.setBlack(ClientSettings.blackTheme);
+                NenkoConfig.save(NenkoClient.MODULES);
                 return true;
             }
             if (c.id() == LANG && onCtrl) {

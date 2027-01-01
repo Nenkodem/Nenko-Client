@@ -92,6 +92,6 @@ public final class BackgroundReload {
         graphics.fill(x, y, x + width, y + 24, 0xC0101010);
         graphics.drawString(mc.font, text, x + 6, y + 5, 0xFFFFFFFF);
         graphics.fill(x + 6, y + 17, x + width - 6, y + 19, 0xFF404040);
-        graphics.fill(x + 6, y + 17, x + 6 + (int) ((width - 12) * progress), y + 19, 0xFF55DD55);
+        graphics.fill(x + 6, y + 17, x + 6 + (int) ((width - 12) * progress), y + 19, Theme.c(0xFF55DD55));
     }
 }

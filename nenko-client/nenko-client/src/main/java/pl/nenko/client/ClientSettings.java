@@ -59,6 +59,8 @@ public final class ClientSettings {
             "FLOSS", "ZOMBIE"};
     /** Czy uzywac czcionki Minecrafta zamiast wlasnej czcionki interfejsu Nenko. */
     public static boolean minecraftFont;
+    /** Czarny motyw interfejsu zamiast zielonego. */
+    public static boolean blackTheme;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

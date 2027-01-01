@@ -322,7 +322,7 @@ public class ClickGuiScreen extends Screen {
         barTip = null;
 
         // logo
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, px + PAD, py + 9, 0f, 0f,
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pl.nenko.client.Theme.tex(LOGO), px + PAD, py + 9, 0f, 0f,
                 LOGO_W, LOGO_W * 340 / 1358, 1358, 340, 1358, 340);
 
         // zakladki

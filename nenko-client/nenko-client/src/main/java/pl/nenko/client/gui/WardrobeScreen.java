@@ -236,7 +236,7 @@ public class WardrobeScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, 0x66000000);
         Ui.draw9(graphics, Ui.PANEL, px(), py(), pw(), ph());
         Ui.draw9(graphics, Ui.PANEL_O, px(), py(), pw(), ph());
-        graphics.fill(px() + sideW(), py() + 10, px() + sideW() + 1, py() + ph() - 10, 0x3339E58A);
+        graphics.fill(px() + sideW(), py() + 10, px() + sideW() + 1, py() + ph() - 10, Theme.c(0x3339E58A));
         String title = Lang.t("Wardrobe");
         Ui.text(graphics, title, px() + 10, py() + 16,
                 Math.min(1.4f, (sideW() - 18) / (float) Math.max(1, NenkoFont.width(this.font, title))), Theme.TEXT);
@@ -258,7 +258,7 @@ public class WardrobeScreen extends Screen {
             Ui.nenkoButton(graphics, tabX(i), tabY(), CAT_W, CAT_H, "",
                     !picking && Ui.inRect(mouseX, mouseY, tabX(i), tabY(), CAT_W, CAT_H), i == category);
             Icons.drawUi(graphics, ICONS[i], tabX(i) + (CAT_W - 20) / 2, tabY() + (CAT_H - 20) / 2, 20,
-                    i == category ? 0xFF39E58A : 0xFFDDE5E0);
+                    i == category ? Theme.c(0xFF39E58A) : Theme.c(0xFFDDE5E0));
         }
 
         int now = picking ? -1 : cardAt(mouseX, mouseY);
@@ -286,7 +286,7 @@ public class WardrobeScreen extends Screen {
                         cx, feet, scale);
             }
             if (!shop() && equipped(i)) {
-                graphics.fill(x + cw - 11, y + 6, x + cw - 6, y + 11, 0xFF39E58A);
+                graphics.fill(x + cw - 11, y + 6, x + cw - 6, y + 11, Theme.c(0xFF39E58A));
             }
         }
 
@@ -296,9 +296,9 @@ public class WardrobeScreen extends Screen {
         if (rows > ROWS) {
             int track = ROWS * (ch + GAP) - GAP;
             int bar = prevX() - PAD / 2 - 2;
-            graphics.fill(bar, py() + 48, bar + 3, py() + 48 + track, 0x3339E58A);
+            graphics.fill(bar, py() + 48, bar + 3, py() + 48 + track, Theme.c(0x3339E58A));
             graphics.fill(bar, py() + 48 + track * scrollRow / rows, bar + 3,
-                    py() + 48 + track * (scrollRow + ROWS) / rows, 0xFF39E58A);
+                    py() + 48 + track * (scrollRow + ROWS) / rows, Theme.c(0xFF39E58A));
         }
 
         // duzy podglad wybranej rzeczy po prawej (obracany mysza)

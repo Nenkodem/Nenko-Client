@@ -72,6 +72,8 @@ public final class NenkoConfig {
             System.arraycopy(slots, 0, ClientSettings.emoteSlots, 0, slots.length);
         }
         ClientSettings.minecraftFont = Boolean.parseBoolean(props.getProperty("client.mcfont", "false"));
+        ClientSettings.blackTheme = Boolean.parseBoolean(props.getProperty("client.blacktheme", "false"));
+        Theme.setBlack(ClientSettings.blackTheme);
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
@@ -195,6 +197,7 @@ public final class NenkoConfig {
         props.setProperty("client.emoteslots", String.join(",", ClientSettings.emoteSlots));
         props.setProperty("client.menupause", String.valueOf(ClientSettings.pauseInMenus));
         props.setProperty("client.mcfont", String.valueOf(ClientSettings.minecraftFont));
+        props.setProperty("client.blacktheme", String.valueOf(ClientSettings.blackTheme));
         for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
             props.setProperty("bind." + e.getKey(), e.getValue().saveString());
             String combo = KeyCombos.save(e.getValue());

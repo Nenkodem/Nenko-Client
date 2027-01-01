@@ -111,7 +111,7 @@ public final class PixelIcons {
         int s = Math.round(size * 0.78f);
         int ox = x + (size - s) / 2;
         int oy = y + (size - s) / 2;
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ATLAS, ox, oy, (float) ((i % 4) * 64),
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pl.nenko.client.Theme.tex(ATLAS), ox, oy, (float) ((i % 4) * 64),
                 (float) ((i / 4) * 64), s, s, 64, 64, 256, 192, tint);
     }
 

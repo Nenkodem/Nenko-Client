@@ -53,6 +53,6 @@ public final class Icons {
         boolean small = size <= 16 && color != Theme.OFF;
         String variant = small ? "s" : (color == Theme.OFF ? "o" : "a");
         int tex = small ? SMALL : BIG;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, tex(id, variant), x, y, 0f, 0f, size, size, tex, tex, tex, tex);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Theme.tex(tex(id, variant)), x, y, 0f, 0f, size, size, tex, tex, tex, tex);
     }
 }

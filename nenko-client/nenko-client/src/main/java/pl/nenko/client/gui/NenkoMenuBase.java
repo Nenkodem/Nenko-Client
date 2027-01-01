@@ -138,14 +138,14 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
 
     /** Okragly przycisk (pill): wypelnienie + ramka z gotowych obrazkow, tylko 2 rysowania na przycisk. */
     private static void pill(GuiGraphics g, int x, int y, int w, int h, float t) {
-        Ui.draw9Tinted(g, Ui.PILL, x, y, w, h, lerp(0xE0101418, 0xF01B3326, t));
-        Ui.draw9Tinted(g, Ui.PILL_O, x, y, w, h, lerp(0xFF1F8F52, 0xFF39E58A, t));
+        Ui.draw9Tinted(g, Ui.PILL, x, y, w, h, lerp(0xE0101418, Theme.c(0xF01B3326), t));
+        Ui.draw9Tinted(g, Ui.PILL_O, x, y, w, h, lerp(Theme.c(0xFF1F8F52), Theme.c(0xFF39E58A), t));
     }
 
     private void fancy(GuiGraphics g, int x, int y, int w, int h, String label, float t) {
         pill(g, x, y, w, h, t);
         float scale = Math.min(1.25f, (w - 20f) / Math.max(1, NenkoFont.width(this.font, label)));
-        int color = lerp(0xFFDDE5E0, 0xFFFFFFFF, t);
+        int color = lerp(Theme.c(0xFFDDE5E0), 0xFFFFFFFF, t);
         if (!Ui.iconText(g, label, x, y, w, h, scale, color)) {
             Ui.centeredText(g, label, x + w / 2, y + Math.round((h - 9 * scale) / 2f) + 1, scale, color);
         }
@@ -174,7 +174,7 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
         dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
         super.render(g, mouseX, mouseY, delta);
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, logoX(), logoY(), 0f, 0f, LOGO_W,
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pl.nenko.client.Theme.tex(LOGO), logoX(), logoY(), 0f, 0f, LOGO_W,
                 logoH(), 1358, 340, 1358, 340);
         Item hovered = null;
         for (Item it : items()) {
@@ -185,7 +185,7 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
             }
             pill(g, it.x(), it.y(), it.w(), it.h(), t);
             Icons.drawUi(g, it.icon(), it.x() + (it.w() - 18) / 2, it.y() + (it.h() - 18) / 2, 18,
-                    it.active() ? Theme.TEXT : 0xFF6B7570);
+                    it.active() ? Theme.TEXT : Theme.c(0xFF6B7570));
             if (it.hit(mouseX, mouseY)) {
                 hovered = it;
             }

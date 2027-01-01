@@ -152,8 +152,8 @@ public class ReplayControlsScreen extends Screen {
             int stx = sliderTrackX(mc, gw);
             int stw = sliderTrackW();
             double f = (ReplayPlayer.speed() - 0.05) / (4.0 - 0.05);
-            g.fill(stx, sy + 17, stx + stw, sy + 21, 0xFF1B2A22);
-            g.fill(stx, sy + 17, stx + (int) (stw * f), sy + 21, 0xFF2ECC71);
+            g.fill(stx, sy + 17, stx + stw, sy + 21, Theme.c(0xFF1B2A22));
+            g.fill(stx, sy + 17, stx + (int) (stw * f), sy + 21, Theme.c(0xFF2ECC71));
             int kx = stx + (int) (stw * f);
             g.fill(kx - 3, sy + 13, kx + 3, sy + 25, 0xFFFFFFFF);
             NenkoFont.draw(g, mc.font, speedText(), sx + SLIDER_W / 2 - NenkoFont.width(mc.font, speedText()) / 2, sy + 3, Theme.TEXT);
@@ -163,9 +163,9 @@ public class ReplayControlsScreen extends Screen {
         int tx = trackX(gw);
         int tw = trackW(gw);
         int ty = trackY(gh);
-        g.fill(tx, ty, tx + tw, ty + 6, 0xFF1B2A22);
+        g.fill(tx, ty, tx + tw, ty + 6, Theme.c(0xFF1B2A22));
         int filled = (int) (tw * fraction);
-        g.fill(tx, ty, tx + filled, ty + 6, 0xFF2ECC71);
+        g.fill(tx, ty, tx + filled, ty + 6, Theme.c(0xFF2ECC71));
         if (interactive) {
             g.fill(tx + filled - 3, ty - 3, tx + filled + 3, ty + 9, 0xFFFFFFFF);
         }

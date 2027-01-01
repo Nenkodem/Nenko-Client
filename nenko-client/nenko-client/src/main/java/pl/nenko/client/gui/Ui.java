@@ -59,20 +59,20 @@ public final class Ui {
         if (w <= 0 || h <= 0) {
             return;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size());
+        g.blit(RenderPipelines.GUI_TEXTURED, Theme.tex(s.id()), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size());
     }
 
     private static void blit(GuiGraphics g, Skin s, int x, int y, int w, int h, int u, int v, int uw, int vh, int tint) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size(),
+        g.blit(RenderPipelines.GUI_TEXTURED, Theme.tex(s.id()), x, y, (float) u, (float) v, w, h, uw, vh, s.size(), s.size(),
                 tint);
     }
 
     /** Rysuje caly kwadratowy obrazek (bok texSize px) w prostokacie x, y, w, h, z barwa ARGB. */
     public static void blitTinted(GuiGraphics g, Identifier id, int x, int y, int w, int h, int texSize, int tint) {
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, texSize, texSize, texSize, texSize, tint);
+        g.blit(RenderPipelines.GUI_TEXTURED, Theme.tex(id), x, y, 0f, 0f, w, h, texSize, texSize, texSize, texSize, tint);
     }
 
     /** Jak draw9, ale z barwa i przezroczystoscia (ARGB) - do bialych obrazkow, np. HUD_TINT. */
@@ -123,8 +123,8 @@ public final class Ui {
     /** Przycisk w stylu Nenko: ciemne wypelnienie, zielona ramka, zaokraglone rogi. */
     public static void nenkoButton(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean selected) {
         float t = hover || selected ? 1f : 0f;
-        draw9Tinted(g, PILL, x, y, w, h, lerpColor(0xE0101418, 0xF01B3326, t));
-        draw9Tinted(g, PILL_O, x, y, w, h, lerpColor(0xFF1F8F52, 0xFF39E58A, t));
+        draw9Tinted(g, PILL, x, y, w, h, lerpColor(0xE0101418, Theme.c(0xF01B3326), t));
+        draw9Tinted(g, PILL_O, x, y, w, h, lerpColor(Theme.c(0xFF1F8F52), Theme.c(0xFF39E58A), t));
         Minecraft mc = Minecraft.getInstance();
         float scale = Math.min(1.1f, (w - 16f) / Math.max(1, NenkoFont.width(mc.font, label)));
         if (!iconText(g, label, x, y, w, h, scale, 0xFFFFFFFF)) {

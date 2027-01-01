@@ -1,5 +1,6 @@
 package pl.nenko.client.gui;
 
+import pl.nenko.client.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -131,7 +132,7 @@ public final class NenkoFont {
             Ui.draw9(g, Ui.BTN_O, x, y, w, h);
         }
         if (!box.getHighlighted().isEmpty()) {
-            g.fill(x + 3, y + 3, x + 5 + Math.min(w - 8, width(font, box.getHighlighted())), y + h - 3, 0x663DDC84);
+            g.fill(x + 3, y + 3, x + 5 + Math.min(w - 8, width(font, box.getHighlighted())), y + h - 3, Theme.c(0x663DDC84));
         }
         drawInput(g, font, box, hint, x + 4, y + (h - 8) / 2, w - 8, textColor);
     }

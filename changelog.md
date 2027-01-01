@@ -18,6 +18,7 @@
 
 ### Menus
 * Singleplayer pauses while a client menu is open.
+* New black theme.
 
 ## Changed
 
