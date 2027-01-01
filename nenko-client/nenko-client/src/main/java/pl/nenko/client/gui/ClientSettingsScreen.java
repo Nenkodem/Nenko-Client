@@ -77,6 +77,7 @@ public class ClientSettingsScreen extends Screen {
     private final pl.nenko.client.KeyCombos.Capture capture = new pl.nenko.client.KeyCombos.Capture();
     private boolean micOpen;
     private boolean langOpen;
+    private boolean themeOpen;
     private java.util.List<String> micList = java.util.List.of();
     private final java.util.List<Cell> cells = new java.util.ArrayList<>();
     private final java.util.List<Head> heads = new java.util.ArrayList<>();
@@ -334,7 +335,7 @@ public class ClientSettingsScreen extends Screen {
         boolean boxMin = false;
         for (Cell c : cells) {
             boolean hover = Ui.inRect(mouseX, mouseY, c.x(), c.y(), c.w(), ROW_H);
-            if (hover && !langOpen && !micOpen) {
+            if (hover && !langOpen && !micOpen && !themeOpen) {
                 graphics.fill(c.x(), c.y(), c.x() + c.w(), c.y() + ROW_H - 1, 0x14FFFFFF);
             }
             Ui.text(graphics, labelOf(c.id()), c.x() + 6, c.y() + (ROW_H - 7) / 2, LABEL_SCALE, Theme.TEXT);
@@ -347,7 +348,7 @@ public class ClientSettingsScreen extends Screen {
             } else if (c.id() == LANG) {
                 Ui.valueButton(graphics, cx, cy, cw, BTN_H, languageLabel(), overCtrl || langOpen);
             } else if (c.id() == THEME) {
-                Ui.valueButton(graphics, cx, cy, cw, BTN_H, Lang.t(ClientSettings.blackTheme ? "Black" : "Green"), overCtrl);
+                Ui.valueButton(graphics, cx, cy, cw, BTN_H, Lang.t(ClientSettings.blackTheme ? "Black" : "Green"), overCtrl || themeOpen);
             } else if (c.id() == MIC) {
                 Ui.valueButton(graphics, cx, cy, cw, BTN_H, NenkoFont.plainSubstrByWidth(this.font, ClientSettings.micLabel(), cw - 10), overCtrl || micOpen);
             } else if (c.id() == DYN_INACTIVE || c.id() == DYN_MIN) {
@@ -392,6 +393,23 @@ public class ClientSettingsScreen extends Screen {
                     String label = lg == null ? "Auto (" + NAMES[Lang.fromMinecraftCode(Minecraft.getInstance().getLanguageManager().getSelected()).ordinal()] + ")"
                             : NAMES[lg.ordinal()];
                     NenkoFont.draw(graphics, this.font, label, lx + 6, iy + 3, Lang.getOverride() == lg ? Theme.ACCENT : Theme.TEXT);
+                }
+            }
+        }
+        if (themeOpen) {
+            Cell c = cell(THEME);
+            if (c != null) {
+                int lx = ctrlX(c);
+                int lw = ctrlW(c);
+                int ly = popupY(c, 2);
+                drawPopupBox(graphics, lx, ly, lw, 2);
+                for (int i = 0; i < 2; i++) {
+                    int iy = ly + 2 + i * ITEM_H;
+                    if (Ui.inRect(mouseX, mouseY, lx + 2, iy, lw - 4, ITEM_H)) {
+                        graphics.fill(lx + 2, iy, lx + lw - 2, iy + ITEM_H, 0x33FFFFFF);
+                    }
+                    NenkoFont.draw(graphics, this.font, Lang.t(i == 1 ? "Black" : "Green"), lx + 6, iy + 3,
+                            ClientSettings.blackTheme == (i == 1) ? Theme.ACCENT : Theme.TEXT);
                 }
             }
         }
@@ -474,6 +492,22 @@ public class ClientSettingsScreen extends Screen {
             langOpen = false;
             return true;
         }
+        if (themeOpen) {
+            Cell c = cell(THEME);
+            if (c != null && event.button() == 0) {
+                int ly = popupY(c, 2);
+                if (Ui.inRect(mx, my, ctrlX(c), ly, ctrlW(c), 2 * ITEM_H + 4)) {
+                    int i = (int) ((my - ly - 2) / ITEM_H);
+                    if (i >= 0 && i < 2) {
+                        ClientSettings.blackTheme = i == 1;
+                        Theme.setBlack(ClientSettings.blackTheme);
+                        NenkoConfig.save(NenkoClient.MODULES);
+                    }
+                }
+            }
+            themeOpen = false;
+            return true;
+        }
         if (micOpen) {
             Cell c = cell(MIC);
             if (c != null && event.button() == 0) {
@@ -511,10 +545,8 @@ public class ClientSettingsScreen extends Screen {
                 flip(c.id());
                 return true;
             }
-            if (c.id() == THEME && onCtrl) {
-                ClientSettings.blackTheme = !ClientSettings.blackTheme;
-                Theme.setBlack(ClientSettings.blackTheme);
-                NenkoConfig.save(NenkoClient.MODULES);
+            if (c.id() == THEME && event.button() == 0 && onCtrl) {
+                themeOpen = true;
                 return true;
             }
             if (c.id() == LANG && onCtrl) {
@@ -539,6 +571,10 @@ public class ClientSettingsScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (langOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {
             langOpen = false;
+            return true;
+        }
+        if (themeOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            themeOpen = false;
             return true;
         }
         if (micOpen && event.key() == GLFW.GLFW_KEY_ESCAPE) {

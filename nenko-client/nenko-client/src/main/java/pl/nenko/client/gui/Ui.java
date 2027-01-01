@@ -123,7 +123,7 @@ public final class Ui {
     /** Przycisk w stylu Nenko: ciemne wypelnienie, zielona ramka, zaokraglone rogi. */
     public static void nenkoButton(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean selected) {
         float t = hover || selected ? 1f : 0f;
-        draw9Tinted(g, PILL, x, y, w, h, lerpColor(0xE0101418, Theme.c(0xF01B3326), t));
+        draw9Tinted(g, PILL, x, y, w, h, lerpColor(Theme.c(0xE0101418), Theme.c(0xF01B3326), t));
         draw9Tinted(g, PILL_O, x, y, w, h, lerpColor(Theme.c(0xFF1F8F52), Theme.c(0xFF39E58A), t));
         Minecraft mc = Minecraft.getInstance();
         float scale = Math.min(1.1f, (w - 16f) / Math.max(1, NenkoFont.width(mc.font, label)));

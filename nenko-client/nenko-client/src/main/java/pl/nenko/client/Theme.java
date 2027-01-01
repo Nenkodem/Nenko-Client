@@ -4,10 +4,13 @@ import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Kolory Nenko Client: motyw zielony (domyslny) albo czarny. */
 public final class Theme {
     private static final Map<Identifier, Identifier> BLACK_TEXTURES = new HashMap<>();
+    /** Obrazki takie same w kazdym motywie: logo, kolo kolorow i przelaczniki. */
+    private static final Set<String> KEPT = Set.of("logo.png", "colorwheel.png", "track_on.png", "track_off.png", "knob.png");
     public static boolean black;
 
     public static int ACCENT = 0xFF2ECC71;
@@ -42,17 +45,21 @@ public final class Theme {
         MUTED = c(0xFFAAB5AE);
     }
 
-    /** Kolor w wybranym motywie: w czarnym zielenie zamieniaja sie w szarosci (ciemne w prawie czern). */
+    /** Kolor w wybranym motywie: w czarnym ciemne tla sa czarne, jasne zielenie biale, posrednie ciemnoszare. */
     public static int c(int argb) {
+        if (!black) {
+            return argb;
+        }
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
-        if (!black || g <= r + 3 || g <= b + 2) {
-            return argb;
-        }
         int l = Math.round(0.2126f * r + 0.7152f * g + 0.0722f * b);
-        if (l < 80) {
-            l = l * 6 / 10;
+        if (Math.max(r, Math.max(g, b)) < 72) {
+            l = l / 4;
+        } else if (g > r + 3 && g > b + 2) {
+            l = l >= 105 ? 235 : 66;
+        } else {
+            return argb;
         }
         return (argb & 0xFF000000) | l * 0x010101;
     }
@@ -60,7 +67,7 @@ public final class Theme {
     /** Obrazek interfejsu w wybranym motywie (czarne wersje leza w textures/gui/black). */
     public static Identifier tex(Identifier id) {
         if (!black || !id.getNamespace().equals(NenkoClient.MOD_ID) || !id.getPath().startsWith("textures/gui/")
-                || id.getPath().endsWith("colorwheel.png") || id.getPath().endsWith("/logo.png")) {
+                || KEPT.contains(id.getPath().substring("textures/gui/".length()))) {
             return id;
         }
         return BLACK_TEXTURES.computeIfAbsent(id, k -> Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID,
