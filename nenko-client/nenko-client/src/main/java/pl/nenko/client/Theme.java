@@ -60,7 +60,7 @@ public final class Theme {
     /** Obrazek interfejsu w wybranym motywie (czarne wersje leza w textures/gui/black). */
     public static Identifier tex(Identifier id) {
         if (!black || !id.getNamespace().equals(NenkoClient.MOD_ID) || !id.getPath().startsWith("textures/gui/")
-                || id.getPath().endsWith("colorwheel.png")) {
+                || id.getPath().endsWith("colorwheel.png") || id.getPath().endsWith("/logo.png")) {
             return id;
         }
         return BLACK_TEXTURES.computeIfAbsent(id, k -> Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID,

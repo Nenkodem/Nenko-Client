@@ -174,7 +174,7 @@ public abstract class NenkoMenuBase extends NenkoBackdropScreen {
         dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
         super.render(g, mouseX, mouseY, delta);
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pl.nenko.client.Theme.tex(LOGO), logoX(), logoY(), 0f, 0f, LOGO_W,
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, LOGO, logoX(), logoY(), 0f, 0f, LOGO_W,
                 logoH(), 1358, 340, 1358, 340);
         Item hovered = null;
         for (Item it : items()) {
