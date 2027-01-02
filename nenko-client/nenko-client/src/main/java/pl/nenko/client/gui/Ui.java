@@ -76,6 +76,14 @@ public final class Ui {
                 tint);
     }
 
+    private static final Identifier SYNC_ICON = Identifier.fromNamespaceAndPath(NenkoClient.MOD_ID, "textures/font/sync.png");
+    /** Liczba klatek obrotu ikony synchronizacji (pasek klatek 48x48). */
+    public static final int SYNC_FRAMES = 16;
+
+    public static void syncIcon(GuiGraphics g, int x, int y, int size, int frame, int tint) {
+        g.blit(RenderPipelines.GUI_TEXTURED, SYNC_ICON, x, y, frame * 48f, 0f, size, size, 48, 48, 48 * SYNC_FRAMES, 48, tint);
+    }
+
     /** Rysuje caly kwadratowy obrazek (bok texSize px) w prostokacie x, y, w, h, z barwa ARGB. */
     public static void blitTinted(GuiGraphics g, Identifier id, int x, int y, int w, int h, int texSize, int tint) {
         g.blit(RenderPipelines.GUI_TEXTURED, Theme.tex(id), x, y, 0f, 0f, w, h, texSize, texSize, texSize, texSize, tint);

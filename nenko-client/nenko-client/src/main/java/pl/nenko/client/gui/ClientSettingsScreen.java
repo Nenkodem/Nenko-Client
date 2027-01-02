@@ -62,6 +62,8 @@ public class ClientSettingsScreen extends Screen {
     private static final int THEME = 17;
     /** Wyrozniony przycisk synchronizacji ustawien w naglowku okna. */
     private static final int SYNC_H = 22;
+    private static final int SYNC_BADGE = 18;
+    private static final int SYNC_SW = 24;
     /** Kolory pol wyboru motywu: zielony i czarny. */
     private static final int[] THEME_COLORS = {0xFF2ECC71, 0xFF000000};
     private static final int DYN = 20;
@@ -257,11 +259,11 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private String syncLabel() {
-        return Lang.t(ClientSettings.shareSettings ? "Settings sync: on" : "Settings sync: off");
+        return Lang.t("Settings sync");
     }
 
     private int syncW() {
-        return NenkoFont.width(this.font, syncLabel()) + 28;
+        return 3 + SYNC_BADGE + 6 + NenkoFont.width(this.font, syncLabel()) + 8 + SYNC_SW + 6;
     }
 
     private int syncX() {
@@ -269,6 +271,49 @@ public class ClientSettingsScreen extends Screen {
     }
 
     /** Wlaczenie wymaga potwierdzenia z opisem, co to robi; wylaczenie dziala od razu. */
+    /** Karta synchronizacji: krecaca sie ikona, przelacznik, przelatujacy polysk i pulsujaca poswiata. */
+    private void drawSync(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = syncX();
+        int y = panelY + 9;
+        int w = syncW();
+        boolean on = ClientSettings.shareSettings;
+        boolean over = Ui.inRect(mouseX, mouseY, x, y, w, SYNC_H);
+        long now = System.currentTimeMillis();
+        if (!Theme.black) {
+            // Poswiata tylko w zielonym motywie (w czarnym bylaby jak biala obramowka).
+            float pulse = 0.5f + 0.5f * (float) Math.sin(now / 420.0);
+            int glow = over ? 0x60 : (int) ((on ? 0x28 : 0x14) + pulse * (on ? 0x30 : 0x1C));
+            Ui.draw9Tinted(graphics, Ui.PILL, x - 2, y - 2, w + 4, SYNC_H + 4, glow << 24 | 0x2ECC71);
+        }
+        int card = Theme.black ? (over ? 0xFF2C2C32 : 0xFF202024) : (over ? 0xFF193626 : 0xFF11261B);
+        Ui.draw9Tinted(graphics, Ui.PILL, x, y, w, SYNC_H, card);
+
+        // Polysk: ukosny pasek przelatujacy przez karte co kilka sekund.
+        int sweep = (int) (now % 2600L * (w + 60) / 1100L) - 20;
+        for (int row = 2; row < SYNC_H - 2; row++) {
+            int from = x + Math.max(8, sweep - row / 2);
+            int to = x + Math.min(w - 8, sweep - row / 2 + 14);
+            if (to > from) {
+                graphics.fill(from, y + row, to, y + row + 1, 0x14FFFFFF);
+                if (to - from > 8) {
+                    graphics.fill(from + 4, y + row, to - 4, y + row + 1, 0x14FFFFFF);
+                }
+            }
+        }
+
+        int badgeX = x + 3;
+        int badgeY = y + (SYNC_H - SYNC_BADGE) / 2;
+        Ui.draw9Tinted(graphics, Ui.PILL, badgeX, badgeY, SYNC_BADGE, SYNC_BADGE,
+                on ? Theme.ACCENT : (Theme.black ? 0xFF3A3A42 : 0xFF2A4636));
+        // Ikona kreci sie, gdy synchronizacja jest wlaczona (albo po najechaniu).
+        int frame = on || over ? (int) (now / (over ? 35L : 80L) % Ui.SYNC_FRAMES) : 0;
+        Ui.syncIcon(graphics, badgeX + 2, badgeY + 2, 14, frame, on ? 0xFF08140D : 0xFFE8E8EC);
+
+        int textX = badgeX + SYNC_BADGE + 6;
+        NenkoFont.draw(graphics, this.font, syncLabel(), textX, y + (SYNC_H - 8) / 2, Theme.TEXT);
+        Ui.toggle(graphics, x + w - SYNC_SW - 6, y + (SYNC_H - SWITCH_H) / 2, SYNC_SW, SWITCH_H, on);
+    }
+
     private void toggleSync() {
         if (ClientSettings.shareSettings) {
             setSync(false);
@@ -364,13 +409,7 @@ public class ClientSettingsScreen extends Screen {
         Icons.draw(graphics, "settings", px + PAD, panelY + 11, 20, Theme.ACCENT);
         Ui.text(graphics, Lang.t("Settings"), px + PAD + 28, panelY + 13, 1.8f, Theme.TEXT);
 
-        int syncLeft = syncX();
-        int syncTop = panelY + 9;
-        boolean overSync = Ui.inRect(mouseX, mouseY, syncLeft, syncTop, syncW(), SYNC_H);
-        // pelne wypelnienie kolorem motywu - jedyny taki przycisk w ustawieniach
-        Ui.draw9Tinted(graphics, Ui.PILL, syncLeft, syncTop, syncW(), SYNC_H,
-                overSync ? (Theme.black ? 0xFFFFFFFF : 0xFF39E58A) : Theme.ACCENT);
-        NenkoFont.draw(graphics, this.font, syncLabel(), syncLeft + 14, syncTop + (SYNC_H - 8) / 2, 0xFF08140D);
+        drawSync(graphics, mouseX, mouseY);
 
         for (Head h : heads) {
             Ui.text(graphics, h.title(), h.x() + 2, h.y() + 2, 1.0f, Theme.ACCENT);
