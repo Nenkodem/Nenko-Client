@@ -64,6 +64,9 @@ public class ClientSettingsScreen extends Screen {
     private static final int SYNC_H = 22;
     private static final int SYNC_BADGE = 18;
     private static final int SYNC_SW = 24;
+    private static final long SYNC_ANIM_MS = 900;
+    /** Moment wlaczenia synchronizacji (start jednorazowej animacji obrotu i polysku). */
+    private long syncAnimStart;
     /** Kolory pol wyboru motywu: zielony i czarny. */
     private static final int[] THEME_COLORS = {0xFF2ECC71, 0xFF000000};
     private static final int DYN = 20;
@@ -271,7 +274,7 @@ public class ClientSettingsScreen extends Screen {
     }
 
     /** Wlaczenie wymaga potwierdzenia z opisem, co to robi; wylaczenie dziala od razu. */
-    /** Karta synchronizacji: krecaca sie ikona, przelacznik, przelatujacy polysk i pulsujaca poswiata. */
+    /** Karta synchronizacji: krecaca sie ikona, przelacznik i pulsujaca poswiata; obrot i polysk tylko raz po wlaczeniu. */
     private void drawSync(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = syncX();
         int y = panelY + 9;
@@ -288,15 +291,19 @@ public class ClientSettingsScreen extends Screen {
         int card = Theme.black ? (over ? 0xFF2C2C32 : 0xFF202024) : (over ? 0xFF193626 : 0xFF11261B);
         Ui.draw9Tinted(graphics, Ui.PILL, x, y, w, SYNC_H, card);
 
-        // Polysk: ukosny pasek przelatujacy przez karte co kilka sekund.
-        int sweep = (int) (now % 2600L * (w + 60) / 1100L) - 20;
-        for (int row = 2; row < SYNC_H - 2; row++) {
-            int from = x + Math.max(8, sweep - row / 2);
-            int to = x + Math.min(w - 8, sweep - row / 2 + 14);
-            if (to > from) {
-                graphics.fill(from, y + row, to, y + row + 1, 0x14FFFFFF);
-                if (to - from > 8) {
-                    graphics.fill(from + 4, y + row, to - 4, y + row + 1, 0x14FFFFFF);
+        // Jednorazowo po wlaczeniu: ukosny polysk przez karte i pelny obrot ikony.
+        float anim = (now - syncAnimStart) / (float) SYNC_ANIM_MS;
+        boolean animating = on && anim >= 0f && anim < 1f;
+        if (animating) {
+            int sweep = (int) (anim * (w + 30)) - 14;
+            for (int row = 2; row < SYNC_H - 2; row++) {
+                int from = x + Math.max(8, sweep - row / 2);
+                int to = x + Math.min(w - 8, sweep - row / 2 + 14);
+                if (to > from) {
+                    graphics.fill(from, y + row, to, y + row + 1, 0x14FFFFFF);
+                    if (to - from > 8) {
+                        graphics.fill(from + 4, y + row, to - 4, y + row + 1, 0x14FFFFFF);
+                    }
                 }
             }
         }
@@ -305,8 +312,8 @@ public class ClientSettingsScreen extends Screen {
         int badgeY = y + (SYNC_H - SYNC_BADGE) / 2;
         Ui.draw9Tinted(graphics, Ui.PILL, badgeX, badgeY, SYNC_BADGE, SYNC_BADGE,
                 on ? Theme.ACCENT : (Theme.black ? 0xFF3A3A42 : 0xFF2A4636));
-        // Ikona kreci sie, gdy synchronizacja jest wlaczona (albo po najechaniu).
-        int frame = on || over ? (int) (now / (over ? 35L : 80L) % Ui.SYNC_FRAMES) : 0;
+        float left = 1f - anim;
+        int frame = animating ? (int) ((1f - left * left * left) * Ui.SYNC_FRAMES * 2) % Ui.SYNC_FRAMES : 0;
         Ui.syncIcon(graphics, badgeX + 2, badgeY + 2, 14, frame, on ? 0xFF08140D : 0xFFE8E8EC);
 
         int textX = badgeX + SYNC_BADGE + 6;
@@ -325,6 +332,9 @@ public class ClientSettingsScreen extends Screen {
     }
 
     private void setSync(boolean on) {
+        if (on) {
+            syncAnimStart = System.currentTimeMillis();
+        }
         ClientSettings.shareSettings = on;
         if (!on) {
             pl.nenko.client.SettingsShare.remove();
