@@ -364,13 +364,13 @@ public class ClientSettingsScreen extends Screen {
         Icons.draw(graphics, "settings", px + PAD, panelY + 11, 20, Theme.ACCENT);
         Ui.text(graphics, Lang.t("Settings"), px + PAD + 28, panelY + 13, 1.8f, Theme.TEXT);
 
-        int sx = syncX();
-        int sy = panelY + 9;
-        boolean overSync = Ui.inRect(mouseX, mouseY, sx, sy, syncW(), SYNC_H);
+        int syncLeft = syncX();
+        int syncTop = panelY + 9;
+        boolean overSync = Ui.inRect(mouseX, mouseY, syncLeft, syncTop, syncW(), SYNC_H);
         // pelne wypelnienie kolorem motywu - jedyny taki przycisk w ustawieniach
-        Ui.draw9Tinted(graphics, Ui.PILL, sx, sy, syncW(), SYNC_H,
+        Ui.draw9Tinted(graphics, Ui.PILL, syncLeft, syncTop, syncW(), SYNC_H,
                 overSync ? (Theme.black ? 0xFFFFFFFF : 0xFF39E58A) : Theme.ACCENT);
-        NenkoFont.draw(graphics, this.font, syncLabel(), sx + 14, sy + (SYNC_H - 8) / 2, 0xFF08140D);
+        NenkoFont.draw(graphics, this.font, syncLabel(), syncLeft + 14, syncTop + (SYNC_H - 8) / 2, 0xFF08140D);
 
         for (Head h : heads) {
             Ui.text(graphics, h.title(), h.x() + 2, h.y() + 2, 1.0f, Theme.ACCENT);
