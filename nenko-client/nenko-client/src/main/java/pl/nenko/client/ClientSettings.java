@@ -61,6 +61,8 @@ public final class ClientSettings {
     public static boolean minecraftFont;
     /** Czarny motyw interfejsu zamiast zielonego. */
     public static boolean blackTheme;
+    /** Ustawienia tej instalacji (gry i klienta) przejmuje kazda nowa instalacja z Nenko Client. */
+    public static boolean shareSettings;
     public static boolean dynamicFps;
     public static int dynFpsInactive = 15;
     public static int dynFpsMinimized = 5;

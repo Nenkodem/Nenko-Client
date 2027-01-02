@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import pl.nenko.client.module.BoolSetting;
+import pl.nenko.client.module.ColorSetting;
 import pl.nenko.client.module.Module;
 
 import java.io.InputStream;
@@ -28,6 +29,7 @@ import java.util.Locale;
  */
 public class SaturationModule extends Module {
     private static final int GOLD = 0xFFFFC832;
+    private static final int[] COLOR_PRESETS = {GOLD, 0xFFFF5555, 0xFF55FF55, 0xFF55AAFF, 0xFFFF77DD, 0xFFFFFFFF};
     private static final int ICON = 9;
     private static final int ICON_STEP = 8;
 
@@ -55,12 +57,14 @@ public class SaturationModule extends Module {
     private static SaturationModule instance;
 
     private final BoolSetting barOutline;
+    private final ColorSetting color;
     private final BoolSetting heldPreview;
     private final BoolSetting tooltip;
 
     public SaturationModule() {
         super("saturation", "Saturation", true);
-        barOutline = addSetting(new BoolSetting("bar", "Gold saturation outline", true));
+        barOutline = addSetting(new BoolSetting("bar", "Saturation outline", true));
+        color = addSetting(new ColorSetting("satcolor", "Saturation color", GOLD, COLOR_PRESETS));
         heldPreview = addSetting(new BoolSetting("held", "Held food preview", true));
         tooltip = addSetting(new BoolSetting("tooltip", "Tooltip", true));
         instance = this;
@@ -139,12 +143,12 @@ public class SaturationModule extends Module {
                 && !(mc.player.getVehicle() instanceof LivingEntity);
     }
 
-    /** Rysuje zlote obwodki na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
+    /** Rysuje obwodki saturacji na pasku glodu (wywolywane z HUD, po vanillowym pasku). */
     public void render(GuiGraphics graphics) {
         if (!barOutline.get() || !hungerBarVisible()) {
             return;
         }
-        drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), GOLD);
+        drawOutline(graphics, mc.player.getFoodData().getSaturationLevel(), color.get());
     }
 
     /** Koloruje czarna obwodke ikon glodu na podany kolor, tyle ikon, ile wynosi saturacja (2 punkty = 1 ikona). */
@@ -171,6 +175,14 @@ public class SaturationModule extends Module {
             graphics.blit(RenderPipelines.GUI_TEXTURED, edgeTexture, x0 + fromX, top, (float) fromX, 0f,
                     ICON - fromX, ICON, ICON, ICON, color);
         }
+    }
+
+    /** Ten sam kolor rozjasniony (podglad jedzenia trzymanego w rece). */
+    private static int lighter(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        return (r + (255 - r) * 2 / 5) << 16 | (g + (255 - g) * 2 / 5) << 8 | (b + (255 - b) * 2 / 5);
     }
 
     /** Biala maska obwodki; kolor i przezroczystosc nadaje dopiero rysowanie. */
@@ -202,16 +214,16 @@ public class SaturationModule extends Module {
     }
 
     /** Punkty jako ikony: 2 punkty = cala ikona, nieparzysty punkt = polowka (jak na pasku glodu). */
-    private static MutableComponent icons(int points, boolean saturation) {
+    private static MutableComponent icons(int points, boolean saturation, int color) {
         MutableComponent result = Component.empty();
         for (int i = 0; i < points / 2; i++) {
             result.append(saturation
-                    ? Component.literal("\ue004").withStyle(ICON_STYLE)
+                    ? Component.literal("\ue004").withStyle(ICON_STYLE.withColor(color))
                     : icon('\ue001', 0xFFFFFF));
         }
         if (points % 2 == 1) {
             result.append(saturation
-                    ? Component.literal("\ue005").withStyle(ICON_STYLE)
+                    ? Component.literal("\ue005").withStyle(ICON_STYLE.withColor(color))
                     : icon('\ue002', 0xFFFFFF));
         }
         return result;
@@ -225,10 +237,10 @@ public class SaturationModule extends Module {
         if (food == null) {
             return;
         }
-        MutableComponent line = icons(food.nutrition(), false);
+        MutableComponent line = icons(food.nutrition(), false, 0xFFFFFF);
         int sat = Math.round(food.saturation());
         if (sat > 0) {
-            line.append(Component.literal("  ")).append(icons(sat, true));
+            line.append(Component.literal("  ")).append(icons(sat, true, color.get() & 0xFFFFFF));
         }
         lines.add(1, line);
     }
@@ -281,7 +293,7 @@ public class SaturationModule extends Module {
         }
         // saturacja po zjedzeniu: polprzezroczysta zlota obwodka (aktualna, pelna, rysuje sie potem na wierzchu)
         if (saturationGain) {
-            drawOutline(graphics, newSaturation, (alpha << 24) | 0xFFE680);
+            drawOutline(graphics, newSaturation, (alpha << 24) | lighter(self.color.get()));
         }
     }
 

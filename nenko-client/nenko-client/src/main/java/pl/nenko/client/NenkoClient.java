@@ -48,6 +48,7 @@ public class NenkoClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SettingsShare.importIfNew();
         MODULES = new ModuleManager();
         Profiles.captureDefaults(MODULES);
         NenkoConfig.load(MODULES);
@@ -74,6 +75,7 @@ public class NenkoClient implements ClientModInitializer {
         FRIENDS_KEY = own("key.nenkoclient.friends", GLFW.GLFW_KEY_J);
         EMOTE_KEY = own("key.nenkoclient.emotes", GLFW.GLFW_KEY_H);
         NenkoConfig.loadKeys();
+        SettingsShare.start();
         ClientTickEvents.START_CLIENT_TICK.register(pl.nenko.client.ReplayPlayer::lockInput);
 
         // Zle zapisane klawisze (np. -1 z poprzedniej wersji w options.txt) wywalaja gre na 26.3+ (SDL: kody 0-511): zerujemy je.

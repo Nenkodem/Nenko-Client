@@ -74,6 +74,7 @@ public final class NenkoConfig {
         ClientSettings.minecraftFont = Boolean.parseBoolean(props.getProperty("client.mcfont", "false"));
         ClientSettings.blackTheme = Boolean.parseBoolean(props.getProperty("client.blacktheme", "false"));
         Theme.setBlack(ClientSettings.blackTheme);
+        ClientSettings.shareSettings = Boolean.parseBoolean(props.getProperty("client.share", "false"));
         ClientSettings.dynamicFps = Boolean.parseBoolean(props.getProperty("client.dynfps", "false"));
         ClientSettings.dynFpsInactive = clampFps(props.getProperty("client.dynfps.inactive"), 15);
         ClientSettings.dynFpsMinimized = clampFps(props.getProperty("client.dynfps.min"), 5);
@@ -198,6 +199,7 @@ public final class NenkoConfig {
         props.setProperty("client.menupause", String.valueOf(ClientSettings.pauseInMenus));
         props.setProperty("client.mcfont", String.valueOf(ClientSettings.minecraftFont));
         props.setProperty("client.blacktheme", String.valueOf(ClientSettings.blackTheme));
+        props.setProperty("client.share", String.valueOf(ClientSettings.shareSettings));
         for (var e : NenkoClient.EXTRA_KEYS.entrySet()) {
             props.setProperty("bind." + e.getKey(), e.getValue().saveString());
             String combo = KeyCombos.save(e.getValue());
@@ -223,6 +225,7 @@ public final class NenkoConfig {
             NenkoClient.LOGGER.warn("Nie udalo sie zapisac ustawien", e);
         }
         Profiles.onSaved();
+        SettingsShare.export();
     }
 
     private static int clampFps(String value, int fallback) {

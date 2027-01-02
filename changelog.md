@@ -19,6 +19,8 @@
 ### Menus
 * Singleplayer pauses while a client menu is open.
 * New black theme.
+* New option to use the same game and client settings on new versions.
+* New saturation color setting.
 
 ## Changed
 
