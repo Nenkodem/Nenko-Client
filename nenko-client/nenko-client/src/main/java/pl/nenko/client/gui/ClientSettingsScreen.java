@@ -228,7 +228,7 @@ public class ClientSettingsScreen extends Screen {
         return switch (id) {
             case LANG -> Lang.t("Language");
             case THEME -> Lang.t("Theme");
-            case SHARE -> Lang.t("Same settings on new versions");
+            case SHARE -> Lang.t("Settings sync");
             case MENU_KEY -> Lang.t("Menu key");
             case FRIENDS_KEY_ROW -> Lang.t("Friends key");
             case EMOTE_KEY_ROW -> Lang.t("Emote wheel key");

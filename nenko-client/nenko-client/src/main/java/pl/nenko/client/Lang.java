@@ -46,7 +46,7 @@ public final class Lang {
             Map.entry("Voice call...", "Rozmowa głosowa..."),
             Map.entry("Calling...", "Dzwonienie..."),
             Map.entry("Theme", "Motyw"),
-            Map.entry("Same settings on new versions", "Te same ustawienia na nowych wersjach"),
+            Map.entry("Settings sync", "Synchronizacja ustawień"),
             Map.entry("Saturation color", "Kolor saturacji"),
             Map.entry("Language", "Język"),
             Map.entry("Menu key", "Klawisz menu"),
