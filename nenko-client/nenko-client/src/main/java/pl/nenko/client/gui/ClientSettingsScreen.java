@@ -530,6 +530,13 @@ public class ClientSettingsScreen extends Screen {
             }
             int cy = c.y() + (ROW_H - BTN_H) / 2;
             boolean onCtrl = Ui.inRect(mx, my, ctrlX(c), cy, ctrlW(c), BTN_H);
+            if (c.id() == SHARE && event.button() == 0 && !ClientSettings.shareSettings) {
+                // wlaczenie wymaga potwierdzenia z opisem, co to robi
+                net.minecraft.client.Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Settings sync",
+                        "New Nenko Client installations on this computer will use the game and client settings from this version.",
+                        "Enable", () -> flip(SHARE)).safe());
+                return true;
+            }
             if (isToggle(c.id()) && event.button() == 0) {
                 flip(c.id());
                 return true;

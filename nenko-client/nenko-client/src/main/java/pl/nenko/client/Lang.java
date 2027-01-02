@@ -46,6 +46,7 @@ public final class Lang {
             Map.entry("Voice call...", "Rozmowa głosowa..."),
             Map.entry("Calling...", "Dzwonienie..."),
             Map.entry("Theme", "Motyw"),
+            Map.entry("New Nenko Client installations on this computer will use the game and client settings from this version.", "Nowe instalacje Nenko Client na tym komputerze przejmą ustawienia gry i klienta z tej wersji."),
             Map.entry("Settings sync", "Synchronizacja ustawień"),
             Map.entry("Saturation color", "Kolor saturacji"),
             Map.entry("Language", "Język"),
