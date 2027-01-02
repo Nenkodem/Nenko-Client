@@ -60,7 +60,8 @@ public class ClientSettingsScreen extends Screen {
     private static final int MENU_PAUSE = 16;
     private static final int DIST = 19;
     private static final int THEME = 17;
-    private static final int SHARE = 18;
+    /** Wyrozniony przycisk synchronizacji ustawien w naglowku okna. */
+    private static final int SYNC_H = 22;
     /** Kolory pol wyboru motywu: zielony i czarny. */
     private static final int[] THEME_COLORS = {0xFF2ECC71, 0xFF000000};
     private static final int DYN = 20;
@@ -158,7 +159,7 @@ public class ClientSettingsScreen extends Screen {
     private java.util.List<Object[]> sections() {
         java.util.List<Object[]> s = new java.util.ArrayList<>();
         // klawisz kola emotek tylko dla tych, ktorzy moga ich uzywac
-        int[] general = Borderless.nativeSupport() ? new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, MENU_PAUSE, SHARE} : new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS, MENU_PAUSE, SHARE};
+        int[] general = Borderless.nativeSupport() ? new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, MENU_PAUSE} : new int[] {LANG, THEME, MENU_KEY, FRIENDS_KEY_ROW, ANIM, FONT, SHOT, SRV, BGLOAD, BORDERLESS, MENU_PAUSE};
         if (pl.nenko.client.CapeManager.ownsSelf()) {
             java.util.List<Integer> ids = new java.util.ArrayList<>(java.util.Arrays.stream(general).boxed().toList());
             ids.add(ids.indexOf(FRIENDS_KEY_ROW) + 1, EMOTE_KEY_ROW);
@@ -228,7 +229,6 @@ public class ClientSettingsScreen extends Screen {
         return switch (id) {
             case LANG -> Lang.t("Language");
             case THEME -> Lang.t("Theme");
-            case SHARE -> Lang.t("Settings sync");
             case MENU_KEY -> Lang.t("Menu key");
             case FRIENDS_KEY_ROW -> Lang.t("Friends key");
             case EMOTE_KEY_ROW -> Lang.t("Emote wheel key");
@@ -256,14 +256,44 @@ public class ClientSettingsScreen extends Screen {
         return c.x() + c.w() - 6 - (THEME_COLORS.length - i) * (BTN_H + 6) + 6;
     }
 
+    private String syncLabel() {
+        return Lang.t(ClientSettings.shareSettings ? "Settings sync: on" : "Settings sync: off");
+    }
+
+    private int syncW() {
+        return NenkoFont.width(this.font, syncLabel()) + 28;
+    }
+
+    private int syncX() {
+        return panelX() + PAD * 2 + colW() * 2 - syncW();
+    }
+
+    /** Wlaczenie wymaga potwierdzenia z opisem, co to robi; wylaczenie dziala od razu. */
+    private void toggleSync() {
+        if (ClientSettings.shareSettings) {
+            setSync(false);
+            return;
+        }
+        net.minecraft.client.Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Settings sync",
+                "New Nenko Client installations on this computer will use the game and client settings from this version.",
+                "Enable", () -> setSync(true)).safe());
+    }
+
+    private void setSync(boolean on) {
+        ClientSettings.shareSettings = on;
+        if (!on) {
+            pl.nenko.client.SettingsShare.remove();
+        }
+        NenkoConfig.save(NenkoClient.MODULES);
+    }
+
     private boolean isToggle(int id) {
-        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == NOISE || id == MENU_PAUSE || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD || id == SHARE;
+        return id == ANIM || id == FONT || id == SHOT || id == BORDERLESS || id == SRV || id == PTT || id == NOISE || id == MENU_PAUSE || id == HIDE_REQUESTS || id == DYN || id == DIST || id == NOROT || id == BGLOAD;
     }
 
     private boolean toggleValue(int id) {
         return switch (id) {
             case ANIM -> ClientSettings.menuAnimations;
-            case SHARE -> ClientSettings.shareSettings;
             case SHOT -> ClientSettings.screenshotManager;
             case BORDERLESS -> ClientSettings.borderless;
             case SRV -> ClientSettings.serverPreview;
@@ -282,12 +312,6 @@ public class ClientSettingsScreen extends Screen {
     private void flip(int id) {
         switch (id) {
             case ANIM -> ClientSettings.menuAnimations = !ClientSettings.menuAnimations;
-            case SHARE -> {
-                ClientSettings.shareSettings = !ClientSettings.shareSettings;
-                if (!ClientSettings.shareSettings) {
-                    pl.nenko.client.SettingsShare.remove();
-                }
-            }
             case SHOT -> ClientSettings.screenshotManager = !ClientSettings.screenshotManager;
             case BORDERLESS -> {
                 ClientSettings.borderless = !ClientSettings.borderless;
@@ -339,6 +363,14 @@ public class ClientSettingsScreen extends Screen {
 
         Icons.draw(graphics, "settings", px + PAD, panelY + 11, 20, Theme.ACCENT);
         Ui.text(graphics, Lang.t("Settings"), px + PAD + 28, panelY + 13, 1.8f, Theme.TEXT);
+
+        int sx = syncX();
+        int sy = panelY + 9;
+        boolean overSync = Ui.inRect(mouseX, mouseY, sx, sy, syncW(), SYNC_H);
+        // pelne wypelnienie kolorem motywu - jedyny taki przycisk w ustawieniach
+        Ui.draw9Tinted(graphics, Ui.PILL, sx, sy, syncW(), SYNC_H,
+                overSync ? (Theme.black ? 0xFFFFFFFF : 0xFF39E58A) : Theme.ACCENT);
+        NenkoFont.draw(graphics, this.font, syncLabel(), sx + 14, sy + (SYNC_H - 8) / 2, 0xFF08140D);
 
         for (Head h : heads) {
             Ui.text(graphics, h.title(), h.x() + 2, h.y() + 2, 1.0f, Theme.ACCENT);
@@ -524,19 +556,16 @@ public class ClientSettingsScreen extends Screen {
         if (!inactiveBox.isMouseOver(mx, my) && !minimizedBox.isMouseOver(mx, my)) {
             this.setFocused(null);
         }
+        if (event.button() == 0 && Ui.inRect(mx, my, syncX(), panelY + 9, syncW(), SYNC_H)) {
+            toggleSync();
+            return true;
+        }
         for (Cell c : cells) {
             if (!Ui.inRect(mx, my, c.x(), c.y(), c.w(), ROW_H)) {
                 continue;
             }
             int cy = c.y() + (ROW_H - BTN_H) / 2;
             boolean onCtrl = Ui.inRect(mx, my, ctrlX(c), cy, ctrlW(c), BTN_H);
-            if (c.id() == SHARE && event.button() == 0 && !ClientSettings.shareSettings) {
-                // wlaczenie wymaga potwierdzenia z opisem, co to robi
-                net.minecraft.client.Minecraft.getInstance().setScreen(new ConfirmScreen(this, "Settings sync",
-                        "New Nenko Client installations on this computer will use the game and client settings from this version.",
-                        "Enable", () -> flip(SHARE)).safe());
-                return true;
-            }
             if (isToggle(c.id()) && event.button() == 0) {
                 flip(c.id());
                 return true;
